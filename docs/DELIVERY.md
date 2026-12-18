@@ -39,3 +39,12 @@ rclone lsl "gdrive:TimbreFacet/0.1.0/"
 - 目录链接：`https://drive.google.com/drive/folders/18_qJd1B8prVVipIJeD0NIdeTg3T2pe_c`
 - 校验：`rclone check --checksum` 返回 `0 differences found`、`10 matching files`。
 - 测试模式 refresh token 约 7 天过期；到期后执行 `rclone config reconnect gdrive:`。
+
+
+## 完整源码归档（2026-12-19 04:48）
+
+- `gdrive:TimbreFacet/0.1.0/source/`：167 个源码/文档/测试/工具文件（已排除 `.git`、`build`、`release`、`.venv`），`rclone check --checksum` 0 differences。
+- `gdrive:TimbreFacet/0.1.0/TimbreFacet-0.1.0-Source.zip`：由 Git HEAD 生成的源码包。
+- `gdrive:TimbreFacet/0.1.0/SOURCE-MANIFEST.sha256`：167 个源码文件的 SHA256 清单。
+- 发行根目录共 12 个文件；远端 `0.1.0/` 合计 179 objects / 58.638 MiB。
+- `README-FOR-GEMINI.md` 已随源码上传，供 Gemini 分析时阅读项目结构、当前状态与已知缺口。
