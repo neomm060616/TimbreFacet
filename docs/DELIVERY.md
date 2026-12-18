@@ -30,3 +30,12 @@ rclone lsl "gdrive:TimbreFacet/0.1.0/"
 - 本任务书副本（外部文件，不在仓库内）
 
 上传后逐项核对远端文件大小与 `SHA256-0.1.0.txt`；本机当前无法回读云盘。
+
+
+## 实际归档结果（2026-12-19 04:42）
+
+- rclone v1.76.1；Google Cloud 项目 `My Project 38677`；自建 OAuth Desktop Client；scope `drive`。
+- 上传位置：`gdrive:TimbreFacet/0.1.0/`
+- 目录链接：`https://drive.google.com/drive/folders/18_qJd1B8prVVipIJeD0NIdeTg3T2pe_c`
+- 校验：`rclone check --checksum` 返回 `0 differences found`、`10 matching files`。
+- 测试模式 refresh token 约 7 天过期；到期后执行 `rclone config reconnect gdrive:`。

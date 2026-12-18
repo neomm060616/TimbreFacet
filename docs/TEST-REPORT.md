@@ -19,7 +19,7 @@
 | T-11 安全与审查回归 | **PASS（Host 协议子集）/ Pending（全量压测）** | 运行继承的 `tests/host_protocol.ps1`：7 项全部 PASS（hello/格式/ring block/重复命令幂等/紧急停止阻塞/stale revision/身份不匹配拒绝）。H-02~H-05 与 V-03~V-05 的完整并发/负 ppm 压测未重跑；静态检查确认宿主 EXE 名已改为 `TimbreFacet.exe`、无 Match/Mean 残余分支。 |
 | T-12 构建与洁净打包 | **PASS** | `build.ps1 -Stage All -RuntimeRoot 'E:\实时变声器\软件\VoxMorph-0.9.2\免安装版'` 退出码 0；产出 `release\免安装版\TimbreFacet.exe`、`TimbreFacetCore.dll`、`TimbreFacet-0.1.0-Windows-x64.zip`、`安装包\TimbreFacet-0.1.0-Setup-x64.exe`、`SHA256-0.1.0.txt`。 |
 | T-13 GitHub 发布校验 | **PASS** | 见最终交付汇报：仓库 `neomm060616/TimbreFacet`，分支 main，Tag `v0.1.0`，Release 资产已核验；`git ls-files` 无权重/venv/凭据。 |
-| T-14 Google 云盘归档 | **Pending（授权）** | 本机无 rclone 与 Google Drive 授权，未上传；待传清单和 rclone 命令见 `docs/DELIVERY.md`（或最终汇报）。 |
+| T-14 Google 云盘归档 | **PASS** | rclone v1.76.1 + 自建 OAuth Desktop Client，`scope=drive`；已上传 `gdrive:TimbreFacet/0.1.0/` 共 10 个文件（51.100 MiB）；`rclone check --checksum`：0 differences / 10 matching files。目录：`https://drive.google.com/drive/folders/18_qJd1B8prVVipIJeD0NIdeTg3T2pe_c`。 |
 | T-15 源码缺失逆向重建 | **Partial / Pending** | 删除 `webui/workbench.py` 后自动回退 `tools/workbench.py`：启动成功、`/health` 返回 200、页面 6/7 渲染成功（独立测试）。工作台的模型列表/离线试听可用；训练/建索引依赖外部官方 RVC Python 环境与 assets，未实测。未取得 RVCPlus 群包，未进行二进制反编译；重建为干净室实现。 |
 | T-16 RVC WebUI 功能对齐 | **Partial / Pending** | 矩阵见 `docs/PARITY-RVC-VOICEMEETER.md`：模型管理/导出/试听/共享目录已对齐；训练、F0、索引训练需环境；模型融合/pymss 标不适用；无未解释的静默跳过。 |
 | T-17 RVC 实时功能对齐 | **Partial / Pending** | 输入输出/监听/音高/索引率/响度/门限/延迟参数已实现；RMVPE/FCPE、protect、检索半径缺失，物理麦克风不可用；矩阵逐项标注。 |
