@@ -18,7 +18,7 @@ models/rvc/
 - 官方 RVC 模型 `.pth`（v2 / 40 kHz / 带 F0）：在 WebUI 工作台「导入 .pth 并导出 ONNX」输入本地路径与模型名，调用 `tools/import_voice.py` 生成 `voice.onnx`。
 - 需要基座 `content.onnx` 时，把它放在 `models/rvc/_base/content.onnx` 或程序根目录；导出时会复制到新模型目录。
 - `.index` 文件：在 WebUI 工作台导入并转换为最多 4096 行的 `features.f32`（本机实时引擎的原生限制）。
-- 训练：需要将官方 RVC WebUI 源码挂载到 `webui/rvc_webui`，并准备独立 Python 环境（至少包含 PyTorch、torchaudio、onnxruntime、onnx、faiss-cpu、librosa 等 RVC 依赖）与官方 `assets/hubert_base`、`assets/rmvpe`、`assets/pretrained_v2`。工作台「训练」页会调用官方 `train/preprocess.py`、`train/dataset/extract_*.py`、`train/train.py`、`train/train_index.py`。
+- 训练：需要将官方 RVC WebUI 源码挂载到 `webui/`（保留 `workbench.py`，把官方 `webui.py`、`train/`、`infer/`、`assets/` 放入该目录），并准备独立 Python 环境（至少包含 PyTorch、torchaudio、onnxruntime、onnx、faiss-cpu、librosa 等 RVC 依赖）与官方 `assets/hubert_base`、`assets/rmvpe`、`assets/pretrained_v2`。工作台「训练」页会调用官方 `train/preprocess.py`、`train/dataset/extract_*.py`、`train/train.py`、`train/train_index.py`。
 - 数据建议：10–30 分钟干净、单人、无混响语音；采样率 40 kHz/48 kHz；避免音乐、多人、削波。
 
 ## 许可和隐私

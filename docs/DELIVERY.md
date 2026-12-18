@@ -6,7 +6,8 @@
 - 免安装版：`E:\实时变声器\软件\TimbreFacet-0.1.0\免安装版`
 - 安装包：`E:\实时变声器\软件\TimbreFacet-0.1.0\安装包\TimbreFacet-0.1.0-Setup-x64.exe`
 - 发布归档：`E:\实时变声器\软件\TimbreFacet-0.1.0\发布`
-- GitHub：`https://github.com/neomm060616/TimbreFacet`（私有仓库；Tag `v0.1.0`）
+- GitHub：`https://github.com/neomm060616/TimbreFacet`（私有仓库；Tag `v0.1.0`，提交 `c309703b84fc58f2f76bb27cda4c37224f1717af62c184e8e68b01a40a67f4f8`）
+- Release：`https://github.com/neomm060616/TimbreFacet/releases/tag/v0.1.0`（已上传 zip / Setup / SHA256 / CHANGELOG / MODEL_GUIDE / PARITY / TEST-REPORT）
 - 校验清单：`发布\SHA256-0.1.0.txt`
 
 ## Google 云盘（待授权）

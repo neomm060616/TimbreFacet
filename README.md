@@ -30,7 +30,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All
 
 ## WebUI 工作台
 
-`webui/workbench.py` 是内置重建工作台；缺少 `webui/` 时回退到 `tools/workbench.py`。它只绑定 127.0.0.1，不联网，不复制模型。训练与建索引使用可选的官方 RVC 后端（`webui/rvc_webui` 源码 + 独立 Python 环境 + 官方 assets）；没有该环境时页面会明确提示并保持模型管理与离线试听可用。
+`webui/workbench.py` 是内置重建工作台；缺少 `webui/` 时回退到 `tools/workbench.py`。它只绑定 127.0.0.1，不联网，不复制模型。训练与建索引使用可选的官方 RVC 后端（把官方 RVC WebUI 源码挂载到 `webui/`，并准备独立 Python 环境与官方 assets）；没有该环境时页面会明确提示并保持模型管理与离线试听可用。
 
 ## 与 VoxMorph 的关系
 
