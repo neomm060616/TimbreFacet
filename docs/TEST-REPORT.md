@@ -16,7 +16,7 @@
 | T-08 WebUI 退出回收 | **PASS** | 强杀启动 WebUI 的宿主进程后 3 秒内，`python.exe ... workbench.py` 数量为 0，`http://127.0.0.1:7865/health` 不可达（Job Object KILL_ON_JOB_CLOSE + 端口释放）。 |
 | T-09 显存互斥切换 | **Pending（环境）** | 代码在 `App.toggle()` 检测 `webUiRunning||webUiBusy`，弹确认后 `stopWebUi(false)`；WebUI 启动时检测 `running`，弹确认后 `stop()`。无可用物理麦克风，无法完成实时上麦侧实测。 |
 | T-10 模型目录互通 | **PASS** | 在 `models/rvc/` 新增目录后 `/api/status` 立即列出两个模型：`刷新测试`（ready=true）、`百灵女声`（ready=true）；重渲染后实时模型下拉使用同一枚举。 |
-| T-11 安全与审查回归 | **Pending（未全跑）** | 0.9.2 已通过的原生审查项继承（Host 边界/中止/事件复用等）；本次未重跑完整 H-02~H-05 / V-03~V-05 压测。静态检查确认音频宿主 EXE 名已改为 `TimbreFacet.exe`、无 Match/Mean 残余分支。 |
+| T-11 安全与审查回归 | **PASS（Host 协议子集）/ Pending（全量压测）** | 运行继承的 `tests/host_protocol.ps1`：7 项全部 PASS（hello/格式/ring block/重复命令幂等/紧急停止阻塞/stale revision/身份不匹配拒绝）。H-02~H-05 与 V-03~V-05 的完整并发/负 ppm 压测未重跑；静态检查确认宿主 EXE 名已改为 `TimbreFacet.exe`、无 Match/Mean 残余分支。 |
 | T-12 构建与洁净打包 | **PASS** | `build.ps1 -Stage All -RuntimeRoot 'E:\实时变声器\软件\VoxMorph-0.9.2\免安装版'` 退出码 0；产出 `release\免安装版\TimbreFacet.exe`、`TimbreFacetCore.dll`、`TimbreFacet-0.1.0-Windows-x64.zip`、`安装包\TimbreFacet-0.1.0-Setup-x64.exe`、`SHA256-0.1.0.txt`。 |
 | T-13 GitHub 发布校验 | **PASS** | 见最终交付汇报：仓库 `neomm060616/TimbreFacet`，分支 main，Tag `v0.1.0`，Release 资产已核验；`git ls-files` 无权重/venv/凭据。 |
 | T-14 Google 云盘归档 | **Pending（授权）** | 本机无 rclone 与 Google Drive 授权，未上传；待传清单和 rclone 命令见 `docs/DELIVERY.md`（或最终汇报）。 |

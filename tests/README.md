@@ -6,3 +6,11 @@
 - 实时麦克风、Voicemeeter 与训练/索引的测试环境和复测命令见 `docs/TEST-REPORT.md` 与 `docs/PARITY-RVC-VOICEMEETER.md`。
 
 本目录不包含模型权重、录音或凭据。
+
+## 已运行的原生子集
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\host_protocol.ps1
+```
+
+2026-12-19 结果：7 项 host protocol 校验全部 PASS。
