@@ -1,0 +1,31 @@
+# 交付与归档说明（v0.1.0）
+
+## 本机目录
+
+- 源码：`E:\实时变声器\软件\TimbreFacet-0.1.0\源码`
+- 免安装版：`E:\实时变声器\软件\TimbreFacet-0.1.0\免安装版`
+- 安装包：`E:\实时变声器\软件\TimbreFacet-0.1.0\安装包\TimbreFacet-0.1.0-Setup-x64.exe`
+- 发布归档：`E:\实时变声器\软件\TimbreFacet-0.1.0\发布`
+- GitHub：`https://github.com/neomm060616/TimbreFacet`（私有仓库；Tag `v0.1.0`）
+- 校验清单：`发布\SHA256-0.1.0.txt`
+
+## Google 云盘（待授权）
+
+本机未安装 `rclone`，也没有 Google Drive 授权，未执行上传。配置远端（例如 `gdrive`）后执行：
+
+```powershell
+$src = 'E:\实时变声器\软件\TimbreFacet-0.1.0\发布'
+rclone copy $src "gdrive:TimbreFacet/0.1.0/" --progress
+rclone lsl "gdrive:TimbreFacet/0.1.0/"
+```
+
+目标目录 `TimbreFacet/0.1.0/` 必传文件：
+
+- `TimbreFacet-0.1.0-Windows-x64.zip`
+- `TimbreFacet-0.1.0-Setup-x64.exe`
+- `CHANGELOG-0.1.0.md`
+- `SHA256-0.1.0.txt`
+- `MODEL_GUIDE.md`
+- 本任务书副本（外部文件，不在仓库内）
+
+上传后逐项核对远端文件大小与 `SHA256-0.1.0.txt`；本机当前无法回读云盘。

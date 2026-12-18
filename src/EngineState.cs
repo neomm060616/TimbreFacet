@@ -1,0 +1,77 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using F=System.Windows.FrameworkElement;
+
+class Mix {
+ public float input=0,send=0,ear=0,pitch=4,gate=-54,chunk=0,blend=20;
+ public string dir="",index="";
+ public float[] id=null;
+ public float[] k=new float[]{0,0,0,0,0,0,0,0,-48,0,-18,3,0,-1,0,0,0,0,0,6,605,0,0,4,2,80};
+}
+partial class MainWindow {
+ [DllImport(dll)] static extern void mixSettings(float[] values,int off);
+ [DllImport(dll)] static extern void readMeters([Out]float[] levels);
+ [DllImport(dll)] static extern int beginCheck();
+ [DllImport(dll)] static extern int checkState([Out]float[] data);
+ Mix mix{get{return aiMode?conf.ai:conf.current.mix;}}
+ Mix cloneMix(Mix m){return json.Deserialize<Mix>(json.Serialize(m));}
+ bool sendMuted=true,freezeMeters;
+ bool aiMode=true;
+ string modelsRoot{get{return Path.Combine(rootDir,"models","rvc");}}
+ string modelDir{
+  get{
+   if(!string.IsNullOrEmpty(conf.modelDir))return conf.modelDir;
+   try{
+    var d=Directory.Exists(modelsRoot)?Directory.GetDirectories(modelsRoot).OrderBy(x=>x).FirstOrDefault(x=>File.Exists(Path.Combine(x,"voice.onnx"))&&File.Exists(Path.Combine(x,"content.onnx"))):null;
+    if(d!=null)return d;
+   }catch{}
+   return Path.Combine(modelsRoot,"未选择模型");
+  }
+ }
+ void ensureDefaultModel(){
+  if(!aiMode)return;
+  if(!string.IsNullOrEmpty(conf.modelDir)&&missing(conf.modelDir,rvcModels)=="")return;
+  try{
+   var d=Directory.Exists(modelsRoot)?Directory.GetDirectories(modelsRoot).OrderBy(x=>x).FirstOrDefault(x=>File.Exists(Path.Combine(x,"voice.onnx"))&&File.Exists(Path.Combine(x,"content.onnx"))):null;
+   if(d!=null){conf.modelDir=conf.ai.dir=d;conf.aiName=Path.GetFileName(d);}
+  }catch{}
+ }
+ void selectEngine(bool useAI,bool reference=false){
+  if(reference)return;
+  if(takeButton!=null){error="试录中不能切换引擎";return;}
+  if(useAI==aiMode)return;
+  if(rec){error="请先停止录音再切换引擎";return;}
+  if(externalRvcActive){error="请先关闭 RVC 原窗，再使用内置引擎";return;}
+  leavePreview();
+  bool wasRunning=running;
+  if(running)stop();
+  aiMode=useAI;phase=0;workerMs=0;blocks=0;
+  error=wasRunning?"已释放原设备，确认路由后请点开始变声":"";
+  render();
+ }
+ bool syncMix(){
+  var m=mix;
+  syncConsole();
+  if(configure(m.k,null,aiMode?m.index:null)==0){error="音频主机拒绝当前参数";return false;}
+  mixSettings(new[]{m.input,m.send,m.ear,m.pitch,m.gate,m.chunk,m.blend},sendMuted?1:0);
+  return true;
+ }
+ void voice(string name){
+  if(!aiMode)return;
+  if(name!="默认音色"&&!conf.voices.ContainsKey(name)){error="音色预设不存在";return;}
+  var m=name=="默认音色"?new Mix():cloneMix(conf.voices[name]);
+  if(running&&(m.dir!=conf.modelDir||m.chunk!=mix.chunk||m.index!=mix.index||restart(m))){
+   error="模型或分块不同，请先停止变声再应用";render();return;
+  }
+  conf.ai=m;if(!string.IsNullOrEmpty(m.dir))conf.modelDir=m.dir;conf.aiName=name;error="";syncMix();save();render();
+ }
+ void resetBench(){
+  if(running){error="停止后再恢复默认";return;}
+  if(aiMode){voice("默认音色");return;}
+  conf.current.mix=new Mix();choose("自然男声");
+ }
+}

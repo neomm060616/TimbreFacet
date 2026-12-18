@@ -1,0 +1,3 @@
+vendor/miniaudio.h -text
+vendor/mobile-rvc/synth_modules.py -text
+vendor/RVC-Realtime/** -text

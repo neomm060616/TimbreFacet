@@ -1,0 +1,48 @@
+# Build & Release
+/build/
+/release/
+/docs/SHA256*.txt
+*.exe
+*.dll
+*.zip
+*.7z
+*.o
+*.map
+
+# Models & Audio (never push weights or recordings)
+*.onnx
+*.pth
+*.pt
+*.safetensors
+*.index
+*.bin
+*.wav
+*.mp3
+*.m4a
+*.flac
+/models/*
+!/models/rvc/
+/models/rvc/*
+!/models/rvc/.gitkeep
+/RvcWindow.local.txt
+
+# Python WebUI / Local Runtime
+venv/
+.venv/
+__pycache__/
+*.pyc
+/webui/runtime/
+/webui/.venv/
+/webui/_temp/
+/webui/rvc_webui/
+tools/__pycache__/
+
+# Credentials & Personal State
+/vendor/account.dat
+/vendor/username.txt
+.env*
+*.key
+*.pem
+*.log
+.vs/
+*.user
