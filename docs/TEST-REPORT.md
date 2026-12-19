@@ -25,8 +25,8 @@
 | T-09 显存互斥切换与冷却 | **Pending（硬件）** | 代码路径保留并完成端口释放/400 ms 冷却；无麦克风无法实测实时侧。 |
 | T-11 安全与宿主协议 | **PASS** | `host_protocol.ps1` 7/7 PASS；`test_workbench.py` Host/Origin 403、路径穿越 404、temp 清理 PASS。 |
 | T-12 构建与洁净打包 | **PASS** | `build.ps1 -Stage All` 退出 0；zip 禁止后缀 `bad=[]`；冷启动 PASS。 |
-| T-13 GitHub 发布校验 | **Pending（待执行）** | 本报告落盘后推送 main/Tag/Release 并回读。 |
-| T-14 Google 云盘校验 | **Pending（待执行）** | 上传 `gdrive:TimbreFacet/0.1.2/` 与 `source/` 后执行双 checksum。 |
+| T-13 GitHub 发布校验 | **PASS** | 私有仓 `neomm060616/TimbreFacet`；main 已推、Tag `v0.1.2`（`093206b417d47063333562dfd02ec65d3d59f77efd72aaee6f91407e3018f3ef`）；Release 已发布，11 个资产通过 API size/digest 回读；仓库仍 Private。 |
+| T-14 Google 云盘校验 | **PASS** | `gdrive:TimbreFacet/0.1.2/` 发行根 13 文件 + `source/` 188 文件；两次 `rclone check --checksum` 均 0 differences（13/188 matching）；总计 201 objects / 59.484 MiB；0.1.0/0.1.1 未修改。 |
 | T-15 源码缺失兜底 | **PASS** | `test_webui_host_fallback.ps1` 删除 `webui/` 后回退 `tools/workbench.py`，无 WorkingDirectory 异常。 |
 | T-16 RVC WebUI 功能对齐 | **Partial** | 异步 JOBS/诊断/目录契约已测；真实训练/索引因缺官方环境与 assets Pending。 |
 | T-17 RVC 实时功能对齐 | **Partial** | protect/radius 原生单测 PASS；F0 枚举与损坏/缺失回退 PASS；真实 RMVPE/FCPE 权重推理与听感 Pending。 |

@@ -23,14 +23,16 @@
 ## GitHub
 
 - 仓库：`https://github.com/neomm060616/TimbreFacet`（保持 Private）
-- Tag：`v0.1.2`；Release：`https://github.com/neomm060616/TimbreFacet/releases/tag/v0.1.2`
-- Release 资产与提交 SHA 在发布后回填。
+- Tag：`v0.1.2` → commit `093206b417d47063333562dfd02ec65d3d59f77efd72aaee6f91407e3018f3ef`
+- Release：`https://github.com/neomm060616/TimbreFacet/releases/tag/v0.1.2`（已发布；11 个资产，API 回读 size/digest 一致）
 
 ## Google 云盘
 
 - 目标：`gdrive:TimbreFacet/0.1.2/` 与 `gdrive:TimbreFacet/0.1.2/source/`
-- 保留 `0.1.0/` 与 `0.1.1/` 历史归档，不覆盖删除。
-- 上传后执行双向 `rclone check --checksum` 并记录结果。
+- 目录链接：`https://drive.google.com/drive/folders/1_ACXVIb0zFE1PDwGiX1RCAknMFPfDpwX`
+- 发行根：13 个文件（含本任务书副本）；source/：188 个文件；总计 201 objects / 59.484 MiB；source 6.388 MiB。
+- `rclone check --checksum --max-depth 1 发布 gdrive:TimbreFacet/0.1.2/` → 0 differences / 13 matching files；`source/` → 0 differences / 188 matching files。
+- 保留 0.1.0/0.1.1 历史归档，未覆盖删除。
 
 ## 验收
 
