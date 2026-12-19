@@ -34,13 +34,13 @@ partial class MainWindow {
   if(running||externalRvcActive)return;
   string dir=Path.Combine(modelsRoot,name??"");
   if(!localFolder(dir)||missing(dir,rvcModels)!=""){error="模型目录缺少 voice.onnx 或 content.onnx";return;}
-  conf.modelDir=conf.ai.dir=dir;conf.ai.index="";conf.aiName=name;conf.aiName=string.IsNullOrEmpty(name)?"默认音色":name;syncMix();save();error="";render();
+  conf.modelDir=conf.ai.dir=dir;tryBindModelIndex(dir,conf.ai);conf.aiName=name;conf.aiName=string.IsNullOrEmpty(name)?"默认音色":name;syncMix();save();error="";render();
  }
  void chooseModel(){
   using(var picker=new System.Windows.Forms.FolderBrowserDialog{SelectedPath=modelsRoot,Description="RVC v2 模型目录 · 含 voice.onnx 和 content.onnx"}){
    if(picker.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
    if(!localFolder(picker.SelectedPath)||(error=missing(picker.SelectedPath,rvcModels))!=""){error="请选择本地兼容目录，需 content.onnx 和 voice.onnx";return;}
-   conf.modelDir=conf.ai.dir=picker.SelectedPath;conf.ai.index="";conf.aiName=new DirectoryInfo(picker.SelectedPath).Name;error="";save();render();
+   conf.modelDir=conf.ai.dir=picker.SelectedPath;tryBindModelIndex(picker.SelectedPath,conf.ai);conf.aiName=new DirectoryInfo(picker.SelectedPath).Name;error="";save();render();
   }
  }
  void pickIndexFor(Mix target){
@@ -56,24 +56,35 @@ partial class MainWindow {
   if(models.Count==0)models.Add(current);
   var pick=combo(models,models.Contains(current)?current:models[0],selectSharedModel);pick.IsEnabled=!running&&!externalRvcActive;
   var path=T(modelDir,14,"sub");path.ToolTip=modelDir;
-  var ix=T(string.IsNullOrEmpty(m.index)?"未选择 · 可选 768 维 .f32":m.index,14,"sub");ix.ToolTip=ix.Text;
+  string indexText;
+  if(string.IsNullOrEmpty(m.index))indexText="未附带索引";
+  else{try{indexText="已自动挂载索引 ("+(new FileInfo(m.index).Length/3072)+" 行) · "+m.index;}catch{indexText="索引路径不可用";}}
+  var ix=T(indexText,14,"sub");ix.ToolTip=ix.Text;
   var choose=stack(row("96 * 8 126 8 84",T("共享模型"),pick,null,btn("导入模型目录",chooseModel),null,btn("刷新",()=>{error="";render();})),
    gap(5),row("96 * 8 126 8 84",T("模型目录"),path,null,btn("打开共享目录",()=>{try{Directory.CreateDirectory(modelsRoot);Process.Start("explorer.exe",modelsRoot);}catch{}}),null,btn("WebUI 工作台",()=>go(7),"accent")),
    gap(5),row("96 * 8 126 8 84",T("检索索引"),ix,null,btn("选择索引",()=>pickIndexFor(m)),null,btn("移除",()=>{m.index="";save();render();})));
   choose.IsEnabled=!running&&!externalRvcActive;
   return box(stack(row("160 *",title("模型与索引"),T("RVC v2 · 40 kHz ONNX · 共享目录 models/rvc/",14,"sub")),gap(8),choose),"card",14);
  }
- F rvcControls(){
+  F rvcControls(){
   var m=conf.ai;var k=m.k;
   Action touch=()=>{if(isRvc)syncMix();};
   Func<int,string,int,int,string,F> param=(i,s,l,h,u)=>dial(s,k[i],l,h,new Mix().k[i],u,x=>{k[i]=x;touch();},false,i==19||i==20||i==23||i==25);
+  var protect=dial("清辅音保护",k[26]/100f,0,0.5f,0.5f,"",x=>{k[26]=x*100f;touch();},false,false);protect.ToolTip="0.50=旁路；数值越低对气声/s/sh/f 等清辅音保护越强";
+  string rmvpe=Path.Combine(modelDir,"rmvpe.onnx");string fcpe=Path.Combine(modelDir,"fcpe.onnx");string baseDir=Path.Combine(modelsRoot,"_base");
+  bool hasR=File.Exists(rmvpe)||File.Exists(Path.Combine(baseDir,"rmvpe.onnx"));
+  bool hasF=File.Exists(fcpe)||File.Exists(Path.Combine(baseDir,"fcpe.onnx"));
+  var rm=btn("RMVPE",()=>{k[21]=2;touch();render();},k[21]==2?"selected":"");rm.IsEnabled=hasR;rm.ToolTip=hasR?"RMVPE 权重存在（原生按兼容路径尝试，验证中）":"缺 _base/rmvpe.onnx（将回退 PM）";
+  var fc=btn("FCPE",()=>{k[21]=3;touch();render();},k[21]==3?"selected":"");fc.IsEnabled=hasF;fc.ToolTip=hasF?"FCPE 权重存在（原生按兼容路径尝试，验证中）":"缺 _base/fcpe.onnx（将回退 PM）";
+  var algoNote=T((k[21]==2&&!hasR)||(k[21]==3&&!hasF)?"所选算法缺权重，将安全回退 PM":"缺 _base/rmvpe.onnx 或 _base/fcpe.onnx 时只能 PM/YIN",13,"sub");
+  F radius=string.IsNullOrEmpty(m.index)?pad(T("检索半径   ·   选取索引后可调",14,"sub"),0,6,0,6):dial("检索半径",k[27],0,1000,0,"",x=>{k[27]=x;touch();},false,true);
   var left=box(stack(title("常规设置"),line(),
-   dial("静音门限",m.gate,-80,-20,-54,"dB",x=>{m.gate=x;touch();}),
-   dial("音高偏移",m.pitch,-24,24,4,"半音",x=>{m.pitch=x;touch();}),
-   param(14,"共振峰后处理",-8,8,"半音"),
-   string.IsNullOrEmpty(m.index)?pad(T("检索比例   ·   选取索引后可调",14,"sub"),0,6,0,6):param(22,"检索比例",0,100,"%"),
-   param(15,"响度跟随",0,100,"%"),param(2,"音量增益",-18,12,"dB"),gap(8),
-   row("114 * 8 *",T("音高算法"),btn("PM",()=>{k[21]=0;touch();render();},k[21]==0?"selected":""),null,btn("YIN",()=>{k[21]=1;touch();render();},k[21]==1?"selected":""))));
+    dial("静音门限",m.gate,-80,-20,-54,"dB",x=>{m.gate=x;touch();}),
+    dial("音高偏移",m.pitch,-24,24,4,"半音",x=>{m.pitch=x;touch();}),
+    param(14,"共振峰后处理",-8,8,"半音"),
+    string.IsNullOrEmpty(m.index)?pad(T("检索比例   ·   选取索引后可调",14,"sub"),0,6,0,6):param(22,"检索比例",0,100,"%"),
+    radius,protect,param(15,"响度跟随",0,100,"%"),param(2,"音量增益",-18,12,"dB"),gap(8),
+    row("114 8 * 8 * 8 * 8",T("音高算法"),btn("PM",()=>{k[21]=0;touch();render();},k[21]==0?"selected":""),null,btn("YIN",()=>{k[21]=1;touch();render();},k[21]==1?"selected":""),null,rm,null,fc),algoNote));
   var modes=new[]{"自动选择","CPU","DirectML · NVIDIA"};var sizes=new[]{"自动","90 ms","110 ms","140 ms"};
   var chunk=combo(sizes,m.chunk==0?sizes[0]:m.chunk+" ms",x=>{m.chunk=x==sizes[0]?0:int.Parse(x.Split(' ')[0]);save();});chunk.IsEnabled=k[18]!=1;
   var reload=stack(row("114 * 8 82 *",T("推理后端"),combo(modes,modes[(int)k[18]],x=>{k[18]=Array.IndexOf(modes,x);save();render();}),null,T("GPU 分块"),chunk),

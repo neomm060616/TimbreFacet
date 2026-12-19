@@ -13,15 +13,16 @@ using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("TimbreFacet 安装程序")]
 [assembly:AssemblyProduct("TimbreFacet")]
-[assembly:AssemblyVersion("0.1.0.0")]
-[assembly:AssemblyFileVersion("0.1.0.0")]
+[assembly:AssemblyVersion(BuildInfo.AssemblyVersion)]
+[assembly:AssemblyFileVersion(BuildInfo.AssemblyVersion)]
 class Installer {
- static string key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TimbreFacetOffline010";
- static string standard=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","TimbreFacet-0.1.0");
- static string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"音棱 TimbreFacet 0.1.0.lnk");
- static string desk=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"音棱 TimbreFacet 0.1.0.lnk");
+ static string key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TimbreFacetOffline";
+ static string legacyKey=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\TimbreFacetOffline010";
+ static string standard=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","TimbreFacet-"+BuildInfo.Version);
+ static string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
+ static string desk=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string self=Assembly.GetExecutingAssembly().Location;
- static string[] names={"TimbreFacet.exe","TimbreFacetCore.dll","LICENSE.txt","Setup.exe","onnxruntime.dll","DirectML.dll","README.md","CHANGELOG.md","MODEL_GUIDE.md","tools\\import_voice.py","tools\\synth_modules.py","tools\\workbench.py","tools\\prepare-rvc-window.py","tools\\requirements-rvc-window.txt","webui\\workbench.py"};
+ static string[] names={"TimbreFacet.exe","TimbreFacetCore.dll","LICENSE.txt","Setup.exe","onnxruntime.dll","DirectML.dll","README.md","CHANGELOG.md","CHANGELOG-0.1.1.md","MODEL_GUIDE.md","README-FOR-GEMINI.md","tools\\import_voice.py","tools\\synth_modules.py","tools\\workbench.py","tools\\prepare-rvc-window.py","tools\\requirements-rvc-window.txt","webui\\workbench.py"};
  static ImageSource brandIcon(){
   try{
    using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("brandicon")){
@@ -41,10 +42,13 @@ class Installer {
  static TextBox path{get{return get<TextBox>("path");}}
  static bool same(string a,string b){return string.Equals(a,b,StringComparison.OrdinalIgnoreCase);}
  static string previous(){
-  using(var r=Registry.CurrentUser.OpenSubKey(key)){
-   string p=r==null?null:r.GetValue("InstallLocation") as string;
-   return !string.IsNullOrEmpty(p)&&File.Exists(Path.Combine(p,names[0]))&&File.Exists(Path.Combine(p,names[3]))?p:null;
+  foreach(string k in new[]{key,legacyKey}){
+   using(var r=Registry.CurrentUser.OpenSubKey(k)){
+    string p=r==null?null:r.GetValue("InstallLocation") as string;
+    if(!string.IsNullOrEmpty(p)&&File.Exists(Path.Combine(p,names[0]))&&File.Exists(Path.Combine(p,names[3])))return p;
+   }
   }
+  return null;
  }
  static string validate(string text){
   string raw=Environment.ExpandEnvironmentVariables(text.Trim().Trim('"'));
@@ -54,7 +58,8 @@ class Installer {
   var drive=new DriveInfo(p.Substring(0,3));
   if(same(p,Environment.GetFolderPath(Environment.SpecialFolder.Windows))||same(p,Environment.GetFolderPath(Environment.SpecialFolder.System)))throw new Exception("请选择应用程序目录。");
   if(!drive.IsReady||drive.DriveType==DriveType.Network)throw new Exception("请选择可用的本机磁盘。");
-  if(drive.AvailableFreeSpace<2L*new FileInfo(self).Length+100000000L)throw new Exception("磁盘剩余空间不足，请预留 约 1.9 GB。");
+  long needBytes=2L*new FileInfo(self).Length+100000000L;
+  if(drive.AvailableFreeSpace<needBytes)throw new Exception("磁盘剩余空间不足，请预留约 "+Math.Ceiling(needBytes/1048576.0)+" MB。");
   if(File.Exists(p))throw new Exception("该路径指向文件，请选择文件夹。");
   if(!same(previous(),p)&&names.Any(n=>File.Exists(Path.Combine(p,n))||Directory.Exists(Path.Combine(p,n))))throw new Exception("已有同名文件，请换一个文件夹以免覆盖。");
   if(same(self,Path.Combine(p,"Setup.exe")))throw new Exception("请从下载的安装包运行升级。");
@@ -126,7 +131,7 @@ class Installer {
   shortcut(link,app,oldApp);
   if(desktop)shortcut(desk,app,oldApp);else if(old!=null&&owned(desk,oldApp))File.Delete(desk);
   using(var r=Registry.CurrentUser.CreateSubKey(key)){
-   r.SetValue("DisplayName","音棱 TimbreFacet 0.1.0");r.SetValue("DisplayVersion","0.1.0");r.SetValue("DisplayIcon",app);
+   r.SetValue("DisplayName","音棱 TimbreFacet "+BuildInfo.Version);r.SetValue("DisplayVersion",BuildInfo.Version);r.SetValue("DisplayIcon",app);
    string localHint=Path.Combine(Path.GetDirectoryName(self),"RvcWindow.local.txt");
    if(File.Exists(localHint)&&new FileInfo(localHint).Length<=1024){
     var dir=File.ReadAllText(localHint).Trim();
@@ -135,6 +140,7 @@ class Installer {
    r.SetValue("UninstallString","\""+Path.Combine(p,"Setup.exe")+"\" /remove");r.SetValue("InstallLocation",p);
   }
   if(old!=null&&!same(p,old))removeFiles(old);
+  try{Registry.CurrentUser.DeleteSubKeyTree(legacyKey,false);}catch{}
   step(100,"安装完成");
  }
  static void check(){
@@ -169,7 +175,7 @@ class Installer {
  }
  static void ui(){
   win=(Window)XamlReader.Load(Assembly.GetExecutingAssembly().GetManifestResourceStream("wizard"));
-  win.Icon=brandIcon();
+  win.Icon=brandIcon();var intro=get<TextBlock>("intro");if(intro!=null)intro.Text="仅为当前 Windows 用户安装  ·  版本 "+BuildInfo.Version;
   var waves=get<Canvas>("waves");
   for(int j=0;j<48;j++){
    var line=new System.Windows.Shapes.Polyline{Stroke=new SolidColorBrush(j<23?Color.FromRgb(107,238,255):Color.FromRgb(232,169,255)),StrokeThickness=1.15,Opacity=.36};
@@ -205,7 +211,7 @@ class Installer {
    }
    if(args.Length==2&&args[0]=="/cleanup"&&same(Path.GetDirectoryName(self),Path.GetTempPath().TrimEnd('\\'))){
     try{Process.GetProcessById(int.Parse(args[1])).WaitForExit(5000);}catch(ArgumentException){}
-    uninstall(previous());MessageBox.Show("已卸载。配置保留在 %LOCALAPPDATA%\\TimbreFacet\\0.1.0，录音仍在原目录。");deleteSelfLater();return 0;
+    uninstall(previous());MessageBox.Show("已卸载。配置保留在 %LOCALAPPDATA%\\TimbreFacet\\"+BuildInfo.Version+"，录音仍在原目录。");deleteSelfLater();return 0;
    }
    ui();win.ShowDialog();return 0;
   }catch(Exception e){

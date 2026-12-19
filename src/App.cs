@@ -35,7 +35,7 @@ partial class Config {
  public string aiName="默认音色";
  public Dictionary<string,Mix> voices=new Dictionary<string,Mix>();
  public string modelDir="",publishId="";
- public string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet","0.1.0",Array.IndexOf(Environment.GetCommandLineArgs(),"--account")>=0?"Account":"Guest","Recordings");
+ public string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet","0.1.1",Array.IndexOf(Environment.GetCommandLineArgs(),"--account")>=0?"Account":"Guest","Recordings");
  public Dictionary<string,Preset> presets=new Dictionary<string,Preset>();
  public string selected="自然男声";
  public Preset current=new Preset{values=new float[]{-3,-2,90,1,1,0,1}};
@@ -57,13 +57,13 @@ partial class MainWindow:Window {
  [DllImport(dll,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int record(string name);
  [DllImport(dll)] static extern void finish();
  static readonly bool guest=Array.IndexOf(Environment.GetCommandLineArgs(),"--account")<0;
- static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1.0",guest?"Guest":"Account");
+ static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1.1",guest?"Guest":"Account");
  string cfg,session,log;
  Config conf=new Config();
  JavaScriptSerializer json=new JavaScriptSerializer();
  Dictionary<string,float[]> defaults=new Dictionary<string,float[]>{
  {"自然男声",new float[]{-3,-2,90,1,1,0,1}},{"清晰通话",new float[]{2,1,75,1,1,2,1}},{"低沉旁白",new float[]{-5,-3,95,0,1,1,1}}};
- string[] titles={"实时变声","设置中心","偏好与诊断","实时变声","专业调音台","RVC 参数","模型库","RVC WebUI 工作台","主页"};
+ string[] titles={"实时变声","设置中心","偏好与诊断","快速工作台","专业调音台","RVC 参数","模型库","RVC WebUI 工作台","主页"};
  string[] icons={"nav.workspace","nav.settings","settings.gear","nav.workbench","nav.mixer","nav.voice","nav.library","nav.webui"};
  static readonly bool iconFontReady=Fonts.SystemFontFamilies.Any(f=>string.Equals(f.Source,Icon084.FontName,StringComparison.OrdinalIgnoreCase));
  class Device {
@@ -183,7 +183,7 @@ partial class MainWindow:Window {
   switching084=true;bool closed=false;EventHandler confirmed=delegate{closed=true;};Closed+=confirmed;
   try{Close();}finally{Closed-=confirmed;switching084=false;}
   if(!closed){if(logged)timer.Start();return;}
-  try{string exe=Assembly.GetExecutingAssembly().Location;Process.Start(exe,guest?"--account --switch":"--switch");}catch{MessageBox.Show("原档案已关闭，新窗口未启动。请重新打开音灵 TimbreFacet。");}
+ try{string exe=Assembly.GetExecutingAssembly().Location;Process.Start(exe,guest?"--account --switch":"--switch");}catch{MessageBox.Show("原档案已关闭，新窗口未启动。请重新打开 "+BuildInfo.Title+"。");}
  }
  void logout(){
   if(!accountAvailable){MessageBox.Show("此构建仅提供本机游客。档案会保存在本机。");return;}

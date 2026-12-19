@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Runtime.InteropServices;
 using F=System.Windows.FrameworkElement;
 partial class MainWindow {
- [DllImport(dll,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int configure(float[] p,float[] id,string index);
+ [DllImport(dll,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int configureV2(float[] p,int count,float[] id,string index);
  readonly string rootDir=AppDomain.CurrentDomain.BaseDirectory;
  bool expanded,solo;
  int tab;
@@ -17,12 +17,14 @@ partial class MainWindow {
  bool restart(Mix other){return new[]{18,19,23,24,25}.Any(i=>mix.k[i]!=other.k[i]);}
  string engineInfo(){
   if(externalRvcActive)return "RVC 原窗独立管理";
+  if(!aiMode)return "基础调音（免模型旁路） · "+(running?((metrics[2]).ToString("0.00")+" ms 内部"):"未启动");
   if(!running)return kind+" · 未启动";
   if(aiMode&&phase<3)return kind+" · 预热中，静音";
   return kind+(aiMode?gpuActive()!=0?" · GPU ":" · CPU ":" · ")+(aiMode?workerMs:metrics[2]).ToString("0.00")+" ms 内部";
  }
  F dial(string caption,float value,double min,double max,float reset,string unit,Action<float> write,bool small=false,bool whole=false){
-  var s=new Slider{Minimum=min,Maximum=max,Value=value,SmallChange=whole?1:.1,LargeChange=whole?5:1,TickFrequency=whole?1:.1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};
+  double step=whole?1:(max-min<=1?.01:.1);
+  var s=new Slider{Minimum=min,Maximum=max,Value=value,SmallChange=step,LargeChange=whole?5:step*10,TickFrequency=step,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};
   var t=new TextBox{Text=value.ToString("0.##"),Height=29,FontSize=14,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,Background=color("field"),Foreground=color("ink"),BorderBrush=color("line"),CaretBrush=color("primary")};
   bindNumber084(t,s,"0.##",caption+" "+unit);
   s.ValueChanged+=delegate{write((float)s.Value);};
@@ -41,15 +43,22 @@ partial class MainWindow {
  }
  void validatePreset(Preset p){
   if(p==null||(p.schemaVersion!=1&&p.schemaVersion!=2)||!new[]{"DSP","RVC"}.Contains(p.engine))throw new Exception("预设版本或引擎不支持");
+  migrateMix(p.mix);
   validateMix(p.mix);
   if(p.engine=="DSP"&&(p.values==null||p.values.Length!=7||!p.values.Select((x,i)=>x>=new[]{-12,-8,0,0,0,-18,0}[i]&&x<=new[]{12,8,100,1,1,18,1}[i]).All(x=>x)))throw new Exception("DSP 参数错误");
  }
  void validateMix(Mix m){
-  if(m==null||m.k==null||m.k.Length!=26||(m.id!=null&&!validId(m)))throw new Exception("参数或音色特征格式错误");
-  int[] lo={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0};
-  int[] hi={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,1,100,10,3,200};
-  for(int i=0;i<26;i++)if(!(m.k[i]>=lo[i]&&m.k[i]<=hi[i]))throw new Exception("参数越界");
-  foreach(int i in new[]{0,1,3,7,9,12,18,19,20,21,23,24,25})if(m.k[i]!=Math.Round(m.k[i]))throw new Exception("整数参数无效");
+  if(m==null||m.k==null)throw new Exception("参数或音色特征格式错误");
+  migrateMix(m);
+  if(m.k.Length!=29||(m.id!=null&&!validId(m)))throw new Exception("参数或音色特征格式错误");
+  int[] lo={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0,0,0,0};
+  int[] hi={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,3,100,10,3,200,50,1000,4};
+  for(int i=0;i<29;i++)if(!(m.k[i]>=lo[i]&&m.k[i]<=hi[i]))throw new Exception("参数越界");
+  foreach(int i in new[]{0,1,3,7,9,12,18,19,20,21,23,24,25,26,27,28})if(m.k[i]!=Math.Round(m.k[i]))throw new Exception("整数参数无效");
+ }
+ static void migrateMix(Mix m){
+  if(m==null||m.k==null)return;
+  if(m.k.Length==26){var a=new float[29];Array.Copy(m.k,a,26);a[26]=50;a[27]=0;a[28]=0;m.k=a;}
  }
  Preset portablePreset(bool include){
   var p=new Preset{schemaVersion=2,engine=aiMode?"RVC":"DSP",modelId=aiMode?(string.IsNullOrEmpty(conf.modelDir)?"@SHARED":conf.modelDir):"DSP-48k",

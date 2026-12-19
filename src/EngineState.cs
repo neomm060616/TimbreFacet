@@ -10,7 +10,7 @@ class Mix {
  public float input=0,send=0,ear=0,pitch=4,gate=-54,chunk=0,blend=20;
  public string dir="",index="";
  public float[] id=null;
- public float[] k=new float[]{0,0,0,0,0,0,0,0,-48,0,-18,3,0,-1,0,0,0,0,0,6,605,0,0,4,2,80};
+ public float[] k=new float[]{0,0,0,0,0,0,0,0,-48,0,-18,3,0,-1,0,0,0,0,0,6,605,0,0,4,2,80,50,0,0};
 }
 partial class MainWindow {
  [DllImport(dll)] static extern void mixSettings(float[] values,int off);
@@ -37,8 +37,19 @@ partial class MainWindow {
   if(!string.IsNullOrEmpty(conf.modelDir)&&missing(conf.modelDir,rvcModels)=="")return;
   try{
    var d=Directory.Exists(modelsRoot)?Directory.GetDirectories(modelsRoot).OrderBy(x=>x).FirstOrDefault(x=>File.Exists(Path.Combine(x,"voice.onnx"))&&File.Exists(Path.Combine(x,"content.onnx"))):null;
-   if(d!=null){conf.modelDir=conf.ai.dir=d;conf.aiName=Path.GetFileName(d);}
+   if(d!=null){conf.modelDir=conf.ai.dir=d;conf.aiName=Path.GetFileName(d);tryBindModelIndex(d,conf.ai);}
   }catch{}
+ }
+ void tryBindModelIndex(string dir,Mix target){
+  if(target==null)return;
+  try{
+   string file=Path.Combine(dir??"","features.f32");
+   if(!string.IsNullOrEmpty(dir)&&File.Exists(file)){
+    long n=new FileInfo(file).Length;
+    if(n>0&&n%3072==0&&n<=4096L*3072L){target.index=file;return;}
+   }
+  }catch{}
+  target.index="";
  }
  void selectEngine(bool useAI,bool reference=false){
   if(reference)return;
@@ -56,7 +67,7 @@ partial class MainWindow {
  bool syncMix(){
   var m=mix;
   syncConsole();
-  if(configure(m.k,null,aiMode?m.index:null)==0){error="音频主机拒绝当前参数";return false;}
+  if(configureV2(m.k,m.k.Length,null,aiMode?m.index:null)==0){error="音频主机拒绝当前参数";return false;}
   mixSettings(new[]{m.input,m.send,m.ear,m.pitch,m.gate,m.chunk,m.blend},sendMuted?1:0);
   return true;
  }

@@ -54,6 +54,7 @@ partial class MainWindow {
    foreach(var pair in data.scenes){validateName(pair.Key);validateScene(pair.Value);}
    if(!factory.Contains(data.scene)&&!data.scenes.ContainsKey(data.scene??""))data.scene="自定义";
    conf=data;
+   save();
   }catch{canSave=false;}
  }
  bool prepareExternal(){

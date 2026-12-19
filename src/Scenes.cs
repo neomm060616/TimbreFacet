@@ -31,8 +31,8 @@ partial class MainWindow {
   switch(i){
    case 0:input[5]=1;input[6]=85;input[16]=-46;p.mix.k[9]=p.mix.k[12]=1;break;
    case 1:p.values[0]=2;p.values[1]=1;input[5]=1;input[6]=65;input[12]=25;break;
-   case 2:case 3:
-    p.engine="RVC";p.modelId="@VCTK-40k";p.values=null;
+    case 2:case 3:
+     p.engine="RVC";p.modelId="@SHARED";p.values=null;
     p.mix.pitch=i==2?4:-5;p.mix.k[14]=i==2?1:-4;break;
    case 4:
     b.b2=board.b2;b.publish2=board.publish2;b.cuts[4]=false;b.tap=9;
@@ -51,7 +51,10 @@ partial class MainWindow {
  void validateScene(Scene s){
   if(s==null||s.settings==null||s.version!=1)throw new InvalidDataException("不支持的场景版本");
   validateBoard(s.board);validatePreset(s.settings);
-  if(s.settings.engine=="RVC"&&string.IsNullOrWhiteSpace(s.settings.modelId))throw new InvalidDataException("缺少模型标识");
+  if(s.settings.engine=="RVC"){
+   if(s.settings.modelId=="@VCTK-40k")s.settings.modelId="@SHARED";
+   if(string.IsNullOrWhiteSpace(s.settings.modelId))throw new InvalidDataException("缺少模型标识");
+  }
  }
  string validateName(string text){
   string name=(text??"").Trim();
@@ -74,14 +77,19 @@ partial class MainWindow {
    validateScene(s);
    var p=s.settings;var m=p.mix;
    leavePreview();lockSend("");
-   if(p.engine=="RVC"){
-    if(p.modelId!="@VCTK-40k"&&(!localFolder(s.modelFolder)||missing(s.modelFolder,rvcModels)!="")){
+    if(p.engine=="RVC"){
+     if(p.modelId=="@VCTK-40k")p.modelId="@SHARED";
+     if(p.modelId=="@SHARED"){
+      string first=sharedModelNames().FirstOrDefault();
+      if(first==null)throw new InvalidDataException("请先在 RVC WebUI 导入模型");
+      s.modelFolder=Path.Combine(modelsRoot,first);
+     }else if(!localFolder(s.modelFolder)||missing(s.modelFolder,rvcModels)!=""){
      using(var picker=new System.Windows.Forms.FolderBrowserDialog{Description="重新匹配本机 RVC 模型 "+p.modelId}){
       if(picker.ShowDialog()!=System.Windows.Forms.DialogResult.OK||!localFolder(picker.SelectedPath)||missing(picker.SelectedPath,rvcModels)!="")throw new InvalidDataException("缺少对应 RVC 模型，未加载");
       s.modelFolder=picker.SelectedPath;
      }
     }
-    m.dir=p.modelId=="@VCTK-40k"?"":s.modelFolder;
+     m.dir=s.modelFolder;
     m.index=relink(s.indexFile,p.indexId,"索引");
     if(!string.IsNullOrEmpty(m.index)&&!localMedia(m.index))throw new InvalidDataException("本地索引失效");
    }

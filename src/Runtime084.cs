@@ -65,7 +65,7 @@ partial class MainWindow {
    menu.Items.Add("打开音棱 TimbreFacet",null,(o,e)=>show());
    menu.Items.Add("内置外发急停",null,(o,e)=>{if(logged&&!emergency)emergencyAction(false);});
    menu.Items.Add("退出",null,(o,e)=>Close());
-   tray084=new Forms.NotifyIcon{Icon=trayIcon084(),Text="音棱 TimbreFacet 0.1.0",ContextMenuStrip=menu,Visible=true};
+  tray084=new Forms.NotifyIcon{Icon=trayIcon084(),Text=BuildInfo.Title,ContextMenuStrip=menu,Visible=true};
    tray084.DoubleClick+=delegate{show();};
    try{Microsoft.Win32.SystemEvents.UserPreferenceChanged+=trayPreferenceChanged;trayPref084=true;}catch{trayPref084=false;}
   }catch{disposeTray();error="托盘不可用，主窗口仍可操作";}

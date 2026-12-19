@@ -17,8 +17,9 @@ partial class MainWindow {
   var copy=btn("复制地址",webUiRunning?copyWebUiUrl:(Action)null);
   var models=T(modelsRoot,13,"sub");models.ToolTip=modelsRoot;
   var logBox=new TextBox{Text=webUiLog.ToString(),IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=155,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=color("field"),Foreground=color("sub"),BorderBrush=color("line"),FontSize=12};
+  var diag=T(webUiDiagnostics(),13,"sub");diag.TextWrapping=TextWrapping.Wrap;diag.ToolTip=diag.Text;
   var top=box(stack(title("RVC WebUI 融合工作台"),gap(10),status,gap(),url,gap(10),wrapNote("按需拉起独立 Python 子进程，仅绑定 127.0.0.1 动态端口；训练、模型管理、建索引、离线试听与 ONNX 导出在页面内完成。退出或强杀主程序时由 Windows Job Object 回收子进程树。"),gap(),box(models,"field",9),gap(),row("* 8 * 8 * 8 *",launch,null,stop,null,open,null,copy),gap(9),row("* 8 *",btn("刷新实时模型库",delegate{error="";render();}),null,btn("打开共享模型目录",delegate{try{Directory.CreateDirectory(modelsRoot);System.Diagnostics.Process.Start("explorer.exe",modelsRoot);}catch{}},"accent"),null,null)),"card",16);
-  var logCard=box(stack(title("工作台日志"),gap(),logBox),"card",14);
+  var logCard=box(stack(title("工作台日志"),gap(),row("* 8 * 8 * 8 * 8 *",btn("复制日志",copyWebUiLog),null,btn("清空日志",clearWebUiLog),null,btn("打开日志",openWebUiLog),null,btn("环境诊断",delegate{error=webUiDiagnostics();render();})),gap(),logBox,gap(),diag),"card",14);
   var note=box(stack(title("模型与显存互斥"),gap(),wrapNote("真实上麦前如 WebUI 正在运行，程序会提示先停止 WebUI 并等待进程退出、显存回收；WebUI 启动时若实时引擎运行，会先确认并停止实时变声。"),gap(),wrapNote("共享目录："+modelsRoot),gap(),wrapNote("WebUI 源码挂载：webui/workbench.py；无 webui 目录时使用内置重建的 tools/workbench.py。")),"card",14);
   return stack(top,gap(),logCard,gap(),note);
  }

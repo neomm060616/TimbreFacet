@@ -1,4 +1,4 @@
-# 音棱 TimbreFacet 上游功能对标矩阵
+# 音棱 TimbreFacet 上游功能对标矩阵（v0.1.1）
 
 锁定日期：2026-12-19。基线只用于功能对齐，不要求超过上游。
 
@@ -7,65 +7,74 @@
 | 上游 | 版本 / Commit | 获取日期 | 许可 | 本机状态 |
 |---|---|---|---|---|
 | [RVC-Project/Retrieval-based-Voice-Conversion-WebUI](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) | `81eed5e8f68b6bed1789f682fe78cdd324495afc`（2026-08-04） | 2026-12-19 | MIT | 源码参考，未随包分发 |
-| RVC 实时模块（同仓库 `realtime_gui.py` / `infer/rtrvc.py`） | 同上；本项目 vendor 快照见 `vendor/RVC-Realtime/SHA256-upstream.txt` | 2026-12-19 | MIT | 已内置 `vendor/RVC-Realtime` 源码 |
-| VB-Audio Voicemeeter + Remote SDK | 本机未检测到 `VoicemeeterRemote64.dll` 与官方引擎，版本无法锁定；按官方公开 Remote SDK 接口对齐 | 2026-12-19 | 官方产品 / SDK 声明 | 未安装（T-05/T-18 环境 Pending） |
+| RVC 实时模块（同仓库 realtime_gui / rtrvc 语义） | 同上；vendor 快照见 `vendor/RVC-Realtime/SHA256-upstream.txt` | 2026-12-19 | MIT | 已内置 `vendor/RVC-Realtime` |
+| VB-Audio Voicemeeter + Remote SDK | 本机未安装官方引擎/Remote DLL，版本无法锁定；按公开 Remote API 对齐 | 2026-12-19 | 官方产品 | 未安装（T-05/T-18 Pending） |
 
-## 结论
+## v0.1.1 结论
 
-本机已实现并验证：实时 RVC 主链（离线转换路径）、共享模型目录、WebUI 托管、模型库刷新、模型/索引转换入口、离线试听、无 Voicemeeter 降级。**未完成对齐**：RVC 实时 `RMVPE/FCPE` 算法切换、`protect`、检索半径、稳定训练/索引实测（缺官方 Python 环境与 assets）。这些不是“暂不实现”，而是本版明确记录的缺口，详见下表。
+- **已落地并实测**：WebUI 异步 JOBS/日志/取消/409、`/api/status` 分项诊断、严格 `/health`、Host/Origin 防护、目录契约 `webui/rvc_webui` 优先 + `webui` 回退、离线 CLI 全参数化（默认 pitch=0）、自动绑定 features.f32、`protect`、`indexRadius`、Mix 26→29 迁移、`configureV2`、IPC 0x564D8402、Host 协议 7/7、WebUI 兜底/假端口跳过、Python unittest。
+- **环境受限 Pending**：物理麦克风（T-04/T-09/T-17 听感/延迟）、Voicemeeter（T-05/T-18）、官方 RVC Python 环境与 assets（真实训练/索引/ONNX 导出）、faiss（真实 kmeans 索引转换，T-22 真实转换）。
+- **明确缺口**：RMVPE/FCPE 已实现枚举与缺权重回退 PM 的框架，但**尚未接入真实 ONNX F0 推理**；UI/矩阵已标注，不伪装为已对齐。
 
 ## 矩阵
 
-状态定义：已对齐 / 部分对齐 / 缺失 / 不适用。验证列中的 Pending 表示环境受限（无物理麦克风、无 RVC Python 环境/权重、无 Voicemeeter）。
+状态定义：已对齐 / 部分对齐 / 缺失 / 不适用。验证列的 Pending 表示环境受限。
 
-| 功能域 | 上游入口 | 本产品实现 | 状态 | 验收证据 / 缺口 |
+| 功能域 | 上游能力 | v0.1.0 状态 | v0.1.1 状态 | 证据 / 缺口 |
 |---|---|---|---|---|
-| RVC WebUI · 模型列表与刷新 | `webui.py` 模型下拉、`assets/weights` | `webui/workbench.py` `/api/models`；实时页 `modelLibraryPage` / `rvcFiles`；共享 `models/rvc/` | 已对齐 | `/api/status`、`/api/models` 实测；T-10 通过 |
-| RVC WebUI · `.pth` 导出 ONNX | 官方推理/导出路径 | 工作台 `import_pth` 调用 `tools/import_voice.py` | 已对齐（入口） | 代码路径与源码挂载完成；本机缺 RVC Python 依赖，实测 Pending（附命令） |
-| RVC WebUI · `.index` 转换 | `train_index.py` / index 导入 | 工作台 `import_index` 调用 `import_voice.py`（最多 4096 行） | 已对齐（受原生 4096 行限制） | 代码路径完成；索引实测 Pending（缺 faiss/样本索引） |
-| RVC WebUI · 模型融合 / ckpt 处理 | `train/process_ckpt.py` | 未内置 | 不适用 | 本产品 v0.1.0 定位为模型管理/训练/实时上麦；模型融合由外部官方 WebUI 处理，不阻塞实时链路 |
-| RVC WebUI · 人声/伴奏分离（pymss） | `tools/pymss_webui.py` | 未内置 | 不适用 | 与实时上麦主定位无关；外部 WebUI 可独立执行 |
-| RVC WebUI · 预处理 / 切片 | `train/preprocess.py` | 工作台 `/api/train` 调用官方命令 | 已对齐（入口） | 未实测：缺 RVC Python 环境与数据集 |
-| RVC WebUI · F0 提取（训练） | `train/dataset/extract_f0.py`，算法 pm/rmvpe/fcpe 等 | `/api/train` 入口调用官方脚本；本机 RVC 资源未安装 | 部分对齐 | 入口与参数透传完成；FCPE/Harvest/CREPE 需 RVC 环境；训练实测 Pending |
-| RVC WebUI · HuBERT 特征 | `train/dataset/extract_hubert_feature.py` | `/api/train` 调用官方命令 | 已对齐（入口） | 需官方 `assets/hubert_base`；实测 Pending |
-| RVC WebUI · 训练与保存 | `train/train.py`（v2/40 kHz/f0） | `/api/train` 调用官方命令 | 已对齐（入口） | 需官方 `pretrained_v2` 与 GPU/Python 环境；实测 Pending |
-| RVC WebUI · 断点续训 | `train.py` 参数与 ckpt | 通过官方 `train.py` 入口 | 已对齐（入口） | 需官方环境；未独立回归 |
-| RVC WebUI · 索引训练 | `train/train_index.py` | `/api/train_index` 调用官方命令 | 已对齐（入口） | 需官方环境与 exp；实测 Pending |
-| RVC WebUI · 离线试听 | `webui.py` 推理试听 | 工作台 `/api/audition` → `TimbreFacet.exe --rvc-offline` | 已对齐 | 实测：`百灵女声` 输入 `tang_ref.wav` → `aud_test.wav` 成功，HTTP 返回 `/temp/aud_test.wav` |
-| RVC WebUI · 模型选择与 ONNX | 模型下拉 / `.onnx` | 共享模型库、`modelDir`、`voice.onnx`+`content.onnx` | 已对齐 | 实时页启动前扫描（T-10 代码路径） |
-| RVC 实时 · 输入/输出设备 | `realtime_gui.py` 设备选择 | `Pages.deviceBox` / `refresh()` WASAPI 设备枚举 | 已对齐（代码） | 设备枚举实测（CABLE/Realtek）；物理麦克风打开失败，T-04 Pending |
-| RVC 实时 · 监听 | `realtime_gui.py` 监听开关 | `listenButton` + `publish(0)` | 已对齐（代码） | `sendMuted`/监听开关与原生总线；缺物理麦克风无法实测 |
-| RVC 实时 · 音高 | `realtime_gui.py` 音高 | `m.pitch` ±24 半音 | 已对齐 | 参数入口；实时输出待 T-04 复测 |
-| RVC 实时 · 索引率 | `index_rate` / `rtrvc.py` | `检索比例` 0–100%，`retrieval.hpp` | 已对齐（有限制） | 最多 4096 行；无索引文件时禁用 |
-| RVC 实时 · 检索半径 | 上游检索参数 | 无独立半径控制 | 缺失 | 本机只提供检索比例与 96 维投影 top-8；后续版本需补 |
-| RVC 实时 · 音高保护 | `protect` 清辅音保护 | 未实现 | 缺失 | 原生 `rvc.hpp` 无 protect 参数；T-17 已记录 |
-| RVC 实时 · 响度/静音阈值 | `rms_mix_rate`、gate | `gate`、`响度跟随`、`输出预降噪` | 已对齐（参数语义） | 原生 `Channel` 实现；缺听感实测 |
-| RVC 实时 · f0 算法切换 | `pm / rmvpe / fcpe` 等 | `音高算法：PM / YIN` | 部分对齐 | 缺 RMVPE/FCPE；`rvc.hpp` 仅 pitch_ac + yin |
-| RVC 实时 · 延迟/缓冲 | block/crossfade/extra | `输出预填充`、`额外缓冲`、`GPU 分块`、`有效上下文` | 已对齐（参数） | 原生 605 ms 输入窗；端到端延迟待硬件复测 |
-| RVC 实时 · 热切换/录音回放 | 实时 GUI 控件 | 参数热更新、录音、打开文件夹 | 已对齐（参数） | 无物理麦克风，录音/实时 Pending |
-| Voicemeeter · 通道路由 | 官方面板/Remote API | `src/Remote.cs` 动态绑定 + `busi` 混音 | 已对齐（代码） | 本机无官方 DLL，T-18 Pending |
-| Voicemeeter · 增益/静音/独奏/单声道 | 官方参数 | `ConsoleState` / `ConsolePage` 参数读写 | 已对齐（代码） | 同上；T-06 未安装降级已测 |
-| Voicemeeter · EQ/电平表/设备 | 官方参数/电平 | `Remote.cs` / `ConsolePage` | 已对齐（代码） | 同上 |
-| Voicemeeter · 录制/回放与场景 | 官方录音/场景 | `Scenes.cs` 本地场景 + Remote 参数 | 已对齐（代码） | 官方场景未实测 |
-| Voicemeeter · 参数回读 | Remote Get/Set | `Remote.cs` 先读后写、回读核验 | 已对齐（代码） | 缺官方 DLL，T-18 Pending |
-| 模型/工作流互通 | 模型目录约定 | `models/rvc/` 共享、刷新实时模型库 | 已对齐 | T-10 通过；WebUI 模型列表可读 |
-| 缺口闭环 | 3.6 矩阵 | 本文件 | **未闭环** | T-16/T-17/T-18 中训练、实时 F0/protect/半径、Voicemeeter 硬件项为 Pending/缺失，已在上述行明示 |
+| RVC WebUI · 模型列表/刷新 | 模型下拉、assets/weights | 已对齐 | 已对齐 | `/api/models`、`/api/status`、实时页模型库；T-10 |
+| RVC WebUI · `.pth → ONNX` | 推理导出 | 入口 | 已对齐（入口） | `import_pth` + import_voice.py；实测 Pending（缺 RVC torch/onnx） |
+| RVC WebUI · `.index → f32` | 索引 | 均匀抽稀 | 已对齐（kmeans/uniform + meta） | 无依赖退出码/参数测试 PASS；faiss 真实转换 Pending |
+| RVC WebUI · 模型融合/ckpt | process_ckpt | 不适用 | 不适用 | 外部官方 WebUI 负责，非实时上麦定位 |
+| RVC WebUI · pymss 人声分离 | pymss | 不适用 | 不适用 | 外部官方 WebUI 负责 |
+| RVC WebUI · 预处理/切片 | preprocess.py | 入口 | 已对齐（入口） | `/api/train` 异步；真实训练 Pending |
+| RVC WebUI · F0 提取（训练） | pm/rmvpe/fcpe 等 | 部分 | 部分对齐 | 透传 f0/device；真实权重 Pending |
+| RVC WebUI · HuBERT 特征 | extract_hubert_feature.py | 入口 | 已对齐（入口） | 透传 CUDA/CPU；真实 assets Pending |
+| RVC WebUI · 训练与保存 | train.py | 同步阻塞 | 已对齐（异步入口） | JOBS/取消/自动导出；真实训练 Pending |
+| RVC WebUI · 断点续训 | train.py 参数 | 入口 | 部分对齐 | 透传 epochs/batch/saveEvery；resume 参数透传未独立实测 |
+| RVC WebUI · 索引训练 | train_index.py | 同步阻塞 | 已对齐（异步入口） | `/api/train_index` 异步；真实环境 Pending |
+| RVC WebUI · 离线试听 | 音高/索引/protect/算法 | 写死 +4/空索引 | 已对齐 | T-21：pitch0 vs pitch4、protect、JSON、5 参数兼容 |
+| RVC 实时 · 输入/输出设备 | 设备选择 | 代码 | 已对齐（代码） | T-04 硬件 Pending |
+| RVC 实时 · 监听 | 监听开关 | 代码 | 已对齐（代码） | T-04 Pending |
+| RVC 实时 · 音高 | 半音 | 已对齐 | 已对齐 | CLI 实测 pitch/JSON；实时待麦克风 |
+| RVC 实时 · 索引率 | index_rate | 已对齐（4096 行） | 已对齐（4096 行） | 自动绑定 features.f32；T-22 |
+| RVC 实时 · 检索半径 | 上游距离阈值 | 缺失 | **已对齐** | k[27] 映射余弦距离 0.05..1.00；T-23 超距回退 PASS |
+| RVC 实时 · 清辅音保护 | protect | 缺失 | **已对齐** | k[26] 0..50；T-23 protect=.5 零差异、protect=0 保留 orig PASS |
+| RVC 实时 · 响度/静音阈值 | rms_mix/gate | 已对齐 | 已对齐 | 参数与原生 Channel；听感待硬件 |
+| RVC 实时 · F0 算法切换 | PM/RMVPE/FCPE | 仅 PM/YIN | **部分对齐** | k[21] 0..3；RMVPE/FCPE 缺权重回退 PM 已验证；真实 ONNX F0 推理未接入 |
+| RVC 实时 · 延迟/缓冲 | block/crossfade | 已对齐（参数） | 已对齐（参数） | 端到端延迟待硬件 |
+| RVC 实时 · 热切换/录音 | 实时 GUI | 代码 | 已对齐（代码） | T-04/T-09 硬件 Pending |
+| Voicemeeter · 通道路由 | Remote API | 代码 | 已对齐（代码） | Remote.cs 核心未改；T-06 降级 PASS |
+| Voicemeeter · 增益/静音/独奏/单声道 | Remote 参数 | 代码 | 已对齐（代码） | 官方 DLL Pending |
+| Voicemeeter · EQ/电平/设备 | Remote 参数/电平 | 代码 | 已对齐（代码） | 官方 DLL Pending |
+| Voicemeeter · 录制/场景/回读 | 官方场景/Remote | 代码 | 已对齐（代码） | 官方 DLL Pending |
+| 模型/工作流互通 | models/rvc 共享 | 已对齐 | 已对齐 | T-10；自动绑定索引 |
+| 配置兼容 | preferences | v0.1.0 26 元 | **已对齐** | T-19 只读迁移 26→29，canSave=true |
+| 安全边界 | Host/Origin/temp | 无 | **已对齐** | T-11 unittest：403/404/TTL；Job/进程树 |
+| 目录契约 | rvc_webui/webui | 冲突 | **已对齐** | resolve_rvc_backend 优先 rvc_webui，回退 webui；T-16 入口 |
+| 源码缺失兜底 | workbench 回退 | 失败 | **已对齐** | T-15/T-24：删除 webui 后 tools 兜底，假端口跳过；check_sync 守卫 |
+
+## 场景/品牌清理
+
+- `Scenes.cs` 的 `@VCTK-40k` → `@SHARED`，旧场景 JSON 兼容映射；共享目录为空时给出“请先在 RVC WebUI 导入模型”。
+- DSP 场景/引擎信息明确显示“基础调音（免模型旁路）”，避免误解为已剥离的 DSP Match。
+- `src/` 品牌扫描无 `VoxMorph / MeanVC2 / Qwen / DSP Match / VocalExtract / 音灵 / TimbreFacetOffline084` 残留（历史文档/兼容旧键除外）。
 
 ## 逆向重建证据
 
-- **RVCPlus**：公开渠道未找到 GitHub/Gitee 源码仓库；B 站作者视频 `BV1yPHs6AETv` 置顶评论给出 QQ 群 833931846，未取得发行包，因此**未做二进制反汇编/反编译**，未复制其界面或资源。
-- **本产品兜底工作台**：按官方 RVC WebUI 的公开功能域（模型管理、`.pth` 导出、索引转换、试听、训练命令合同）以干净室方式重写 `webui/workbench.py`；无 `webui/` 时使用 `tools/workbench.py`。分析工具：Python 3 标准库、官方 RVC MIT 源码阅读；回归结果见 `docs/TEST-REPORT.md`。
-- **RVC 上游实时模块**：使用 `vendor/RVC-Realtime` 原始 MIT 源码，仅移植其功能概念（`extra_time`、crossfade、index、protect 作为缺口），未复制闭源二进制。
-- **Voicemeeter**：只使用公开 Remote API 的自行编写的 P/Invoke 适配；不复制、不打包官方驱动、安装器或界面素材。
+- **RVCPlus**：公开渠道未找到仓库或发行包，未做二进制反编译；未复制其界面/资源。
+- **兜底工作台**：`webui/workbench.py` 为干净室实现，`tools/workbench.py` 字节级一致（SHA256 由 check_sync 校验），无 `webui/` 时工作台仍可启动。
+- **RVC 上游实时模块**：保留 `vendor/RVC-Realtime` MIT 源码与 SHA 清单，protect/radius/F0 枚举语义按上游对齐；RMVPE/FCPE 真实 ONNX 推理未适配，明确标注为后续版本工作。
 
 ## 复测命令
 
 ```powershell
-# WebUI 与健康检查
-& .\TimbreFacet.exe --no-startup-animation
-# 工作台启动后：
-Invoke-WebRequest http://127.0.0.1:7865/health
-
-# 离线试听（无需物理麦克风）
-.\TimbreFacet.exe --rvc-offline .\models\rvc\<音色> .\input.wav .\out.wav
+# 单元与协议
+python -m unittest tests.test_workbench tests.test_import_voice_cli
+powershell -File tests\host_protocol.ps1
+g++ -std=c++17 -O2 tests\test_rvc_math.cpp -o build\test_rvc_math.exe; .\build\test_rvc_math.exe
+# WebUI 兜底/假端口/强杀
+powershell -File tests\test_webui_host_fallback.ps1
+# 离线 CLI（有模型时）
+powershell -File tests\test_offline_cli.ps1
 ```
