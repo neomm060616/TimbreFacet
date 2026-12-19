@@ -28,13 +28,13 @@ partial class MainWindow {
   return box(row("* 10 154 8 118 8 118 8 130 8 116",stack(moduleState,moduleRoute),null,run,null,moduleSend,null,listenButton(),null,btn("送麦检查",()=>go(1)),null,btn("调音台",()=>go(4))),"card",12);
  }
  IEnumerable<string> sharedModelNames(){
-  try{return Directory.Exists(modelsRoot)?Directory.GetDirectories(modelsRoot).Where(x=>File.Exists(Path.Combine(x,"voice.onnx"))&&File.Exists(Path.Combine(x,"content.onnx"))).Select(Path.GetFileName).OrderBy(x=>x):Enumerable.Empty<string>();}catch{return Enumerable.Empty<string>();}
+  try{return Directory.Exists(modelsRoot)?Directory.GetDirectories(modelsRoot).Where(x=>{string n=Path.GetFileName(x);return !n.StartsWith("_")&&!n.StartsWith(".")&&File.Exists(Path.Combine(x,"voice.onnx"))&&File.Exists(Path.Combine(x,"content.onnx"));}).Select(Path.GetFileName).OrderBy(x=>x):Enumerable.Empty<string>();}catch{return Enumerable.Empty<string>();}
  }
  void selectSharedModel(string name){
   if(running||externalRvcActive)return;
   string dir=Path.Combine(modelsRoot,name??"");
   if(!localFolder(dir)||missing(dir,rvcModels)!=""){error="模型目录缺少 voice.onnx 或 content.onnx";return;}
-  conf.modelDir=conf.ai.dir=dir;tryBindModelIndex(dir,conf.ai);conf.aiName=name;conf.aiName=string.IsNullOrEmpty(name)?"默认音色":name;syncMix();save();error="";render();
+  conf.modelDir=conf.ai.dir=dir;tryBindModelIndex(dir,conf.ai);conf.aiName=string.IsNullOrEmpty(name)?"默认音色":name;syncMix();save();error="";render();
  }
  void chooseModel(){
   using(var picker=new System.Windows.Forms.FolderBrowserDialog{SelectedPath=modelsRoot,Description="RVC v2 模型目录 · 含 voice.onnx 和 content.onnx"}){
@@ -70,7 +70,7 @@ partial class MainWindow {
   var m=conf.ai;var k=m.k;
   Action touch=()=>{if(isRvc)syncMix();};
   Func<int,string,int,int,string,F> param=(i,s,l,h,u)=>dial(s,k[i],l,h,new Mix().k[i],u,x=>{k[i]=x;touch();},false,i==19||i==20||i==23||i==25);
-  var protect=dial("清辅音保护",k[26]/100f,0,0.5f,0.5f,"",x=>{k[26]=x*100f;touch();},false,false);protect.ToolTip="0.50=旁路；数值越低对气声/s/sh/f 等清辅音保护越强";
+  var protect=dial("清辅音保护",k[26]/100f,0,0.5f,0.5f,"",x=>{k[26]=(float)Math.Round(Math.Max(0f,Math.Min(50f,x*100f)));touch();},false,false);protect.ToolTip="0.50=旁路；数值越低对气声/s/sh/f 等清辅音保护越强";
   string rmvpe=Path.Combine(modelDir,"rmvpe.onnx");string fcpe=Path.Combine(modelDir,"fcpe.onnx");string baseDir=Path.Combine(modelsRoot,"_base");
   bool hasR=File.Exists(rmvpe)||File.Exists(Path.Combine(baseDir,"rmvpe.onnx"));
   bool hasF=File.Exists(fcpe)||File.Exists(Path.Combine(baseDir,"fcpe.onnx"));

@@ -22,7 +22,7 @@ class Installer {
  static string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string desk=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string self=Assembly.GetExecutingAssembly().Location;
- static string[] names={"TimbreFacet.exe","TimbreFacetCore.dll","LICENSE.txt","Setup.exe","onnxruntime.dll","DirectML.dll","README.md","CHANGELOG.md","CHANGELOG-0.1.1.md","MODEL_GUIDE.md","README-FOR-GEMINI.md","tools\\import_voice.py","tools\\synth_modules.py","tools\\workbench.py","tools\\prepare-rvc-window.py","tools\\requirements-rvc-window.txt","webui\\workbench.py"};
+ static string[] names={"TimbreFacet.exe","TimbreFacetCore.dll","LICENSE.txt","Setup.exe","onnxruntime.dll","DirectML.dll","README.md","CHANGELOG.md","CHANGELOG-"+BuildInfo.Version+".md","MODEL_GUIDE.md","README-FOR-GEMINI.md","tools\\import_voice.py","tools\\synth_modules.py","tools\\workbench.py","tools\\prepare-rvc-window.py","tools\\requirements-rvc-window.txt","webui\\workbench.py"};
  static ImageSource brandIcon(){
   try{
    using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("brandicon")){

@@ -67,11 +67,11 @@ if($Stage -in 'All','Package'){
  Copy-Item -LiteralPath tools\import_voice.py,tools\workbench.py,tools\prepare-rvc-window.py,tools\requirements-rvc-window.txt -Destination "$portable\tools" -Force
  Copy-Item -LiteralPath vendor\mobile-rvc\synth_modules.py -Destination "$portable\tools\synth_modules.py" -Force
  Copy-Item -LiteralPath webui\workbench.py -Destination "$portable\webui\workbench.py" -Force
- foreach($doc in @('MODEL_GUIDE.md','README.md','CHANGELOG.md','CHANGELOG-0.1.1.md','README-FOR-GEMINI.md')){
+ foreach($doc in @('MODEL_GUIDE.md','README.md','CHANGELOG.md',('CHANGELOG-'+$Version+'.md'),'README-FOR-GEMINI.md')){
   if(Test-Path -LiteralPath (Join-Path $PSScriptRoot $doc)){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $doc) -Destination $portable -Force}
   else{throw "Missing release document: $doc"}
  }
- $files=@('TimbreFacet.exe','TimbreFacetCore.dll','onnxruntime.dll','DirectML.dll','LICENSE.txt','MODEL_GUIDE.md','README.md','CHANGELOG.md','CHANGELOG-0.1.1.md','README-FOR-GEMINI.md','tools\import_voice.py','tools\synth_modules.py','tools\workbench.py','tools\prepare-rvc-window.py','tools\requirements-rvc-window.txt','webui\workbench.py')
+ $files=@('TimbreFacet.exe','TimbreFacetCore.dll','onnxruntime.dll','DirectML.dll','LICENSE.txt','MODEL_GUIDE.md','README.md','CHANGELOG.md',('CHANGELOG-'+$Version+'.md'),'README-FOR-GEMINI.md','tools\import_voice.py','tools\synth_modules.py','tools\workbench.py','tools\prepare-rvc-window.py','tools\requirements-rvc-window.txt','webui\workbench.py')
  $wizard=@('/nologo','/utf8output','/codepage:65001','/platform:x64','/optimize+',"/lib:$fx\WPF",'/r:PresentationFramework.dll,WindowsBase.dll,PresentationCore.dll,System.Xaml.dll,Microsoft.CSharp.dll,System.Windows.Forms.dll,System.Drawing.dll','/resource:src\Installer.xaml,wizard','/resource:src\TimbreFacet.ico,brandicon')+@($files|ForEach-Object {"/resource:$portable\$_,$_"} )
  & "$fx\csc.exe" @wizard /win32icon:src\TimbreFacet.ico /target:winexe "/out:$setup" src\BuildInfo.generated.cs src\Setup.cs
  if($LASTEXITCODE){throw 'Installer compilation failed'}
@@ -83,7 +83,7 @@ if($Stage -in 'All','Package'){
  if(!(Test-Path -LiteralPath $zip)){throw 'Portable zip packaging failed'}
  Write-Host "Packaged $zip"
  $hashLines=@()
- foreach($item in @($zip,$setup,(Join-Path $portable 'CHANGELOG.md'),(Join-Path $portable 'CHANGELOG-0.1.1.md'))){
+ foreach($item in @($zip,$setup,(Join-Path $portable 'CHANGELOG.md'),(Join-Path $portable ('CHANGELOG-'+$Version+'.md')))){
   if(Test-Path -LiteralPath $item){$hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $item).Hash.ToLowerInvariant();$hashLines += "$hash  $([IO.Path]::GetFileName($item))"}
  }
  $hashLines | Set-Content -LiteralPath (Join-Path $OutputRoot "SHA256-$Version.txt") -Encoding utf8

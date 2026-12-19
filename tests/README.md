@@ -1,4 +1,4 @@
-# TimbreFacet v0.1.1 回归测试
+# TimbreFacet v0.1.2 回归测试
 
 所有命令在仓库根目录执行；构建产物位于 `release\免安装版`。
 
@@ -27,6 +27,11 @@ powershell -File tests\test_webui_host_fallback.ps1
 
 # 8) 离线 CLI 参数化（有兼容模型时执行模型断言；无模型输出 Pending）
 powershell -File tests\test_offline_cli.ps1
+
+# 9) v0.1.2 新增回归
+powershell -File tests\test_protect_steps.ps1
+powershell -File tests\test_f0_fallback.ps1
+powershell -File tests\test_base_filter.ps1
 ```
 
-当前结果（2026-12-19）：check_sync 0；Python 12 tests OK；host protocol 7/7；rvc math PASS；config migration PASS；auto index PASS；WebUI fallback PASS；offline CLI PASS（使用本地测试模型 `百灵女声`）。真实 faiss kmeans、官方 RVC 训练与物理麦克风/Voicemeeter 受环境限制，详见 `docs/TEST-REPORT.md`。
+当前结果（2026-12-19）：check_sync 0；Python 12 tests OK；host protocol 7/7；rvc math PASS；config migration（0.1.1/0.1.0→0.1.2 + ThemeImages）PASS；auto index PASS；WebUI fallback PASS；offline CLI PASS；protect 51 步与自愈 PASS；F0 损坏/缺失回退 PASS；`_base` 过滤/Setup 动态清单 PASS。真实 faiss kmeans、官方 RVC 训练、真实 RMVPE/FCPE 权重与物理麦克风/Voicemeeter 受环境限制，详见 `docs/TEST-REPORT.md`。
