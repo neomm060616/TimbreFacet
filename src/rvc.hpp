@@ -10,6 +10,7 @@
 #include <string>
 
 #include "retrieval.hpp"
+#include "f0.hpp"
 namespace vc {
 constexpr int window=9680, frame=400;
 inline HMODULE runtimeHandle=nullptr;
@@ -53,9 +54,12 @@ struct Model {
  std::mt19937 rng{772};
  std::normal_distribution<float> normal;
  std::wstring modelDir;
+ std::unique_ptr<F0Onnx> f0;
  Retrieval index;
  Model(const std::wstring& dir){
   modelDir=dir;
+  int f0request=int(knobs[PitchAlgo]+0.5f);
+  if(f0request==2||f0request==3){f0.reset(new F0Onnx(dir,f0request));if(!f0->ok)fprintf(stderr,"F0 %s unavailable (%s); fallback PM\n",f0request==2?"rmvpe":"fcpe",f0->reason.c_str());}
   opts.SetIntraOpNumThreads(opt(Threads,6));opts.SetInterOpNumThreads(1);
   opts.AddConfigEntry("session.intra_op.allow_spinning","0");
   opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
@@ -104,23 +108,25 @@ struct Model {
   rvc::PitchAcParams cfg;cfg.time_step=.010;cfg.pitch_floor=60;
   double first=0;
   int requestedF0=int(knobs[PitchAlgo]+0.5f);
-  int algo=effectiveF0(requestedF0,modelDir);
-  bool useYin=(algo==1);
+  bool useYin=(requestedF0==1);
+  bool useOnnx=(requestedF0==2||requestedF0==3)&&f0.get()!=nullptr&&f0->ok;
+  bool onnxOk=false;
+  float hz[60]{};
   static bool warnedOnnxF0=false;
-  if(requestedF0==2||requestedF0==3){
-   // RMVPE/FCPE weights are optional external assets. Until a compatible
-   // ONNX graph is supplied and validated, keep the safe PM fallback.
-   if(!warnedOnnxF0){warnedOnnxF0=true;fprintf(stderr,"F0 algorithm %d unavailable; falling back to PM\n",requestedF0);}
-   useYin=false;
-   algo=0;
+  if(useOnnx){
+   onnxOk=f0->infer(samples.data(),(int)samples.size(),hz,60);
+   if(!onnxOk&&!warnedOnnxF0){warnedOnnxF0=true;fprintf(stderr,"F0 ONNX inference failed; falling back to PM\n");}
+  }else if((requestedF0==2||requestedF0==3)&&!warnedOnnxF0){
+   warnedOnnxF0=true;fprintf(stderr,"F0 algorithm %d unavailable; falling back to PM\n",requestedF0);
   }
+  if(!onnxOk&&(requestedF0==2||requestedF0==3))useYin=false;
   decltype(rvc::pitch_ac(x.data(),x.size(),16000,cfg,&first)) f;
-  if(!useYin)f=rvc::pitch_ac(x.data(),x.size(),16000,cfg,&first);
+  if(!onnxOk&&!useYin)f=rvc::pitch_ac(x.data(),x.size(),16000,cfg,&first);
   float ratio=exp2f(modelShift.load()/12.f),threshold=powf(10.f,gateDb.load()/10.f);
-  int64_t pitch[60];float hz[60];
+  int64_t pitch[60];
   for(int i=0;i<60;i++){
    int at=(int)std::round((i*.01+.005-first)*100);
-   hz[i]=useYin?yin(samples.data()+clamp(i*160-214,0,window-588)):f.empty()?0:float(f[std::clamp(at,0,(int)f.size()-1)]);
+   if(!onnxOk)hz[i]=useYin?yin(samples.data()+clamp(i*160-214,0,window-588)):f.empty()?0:float(f[std::clamp(at,0,(int)f.size()-1)]);
    hz[i]*=ratio; // Pitch conditioning only, +4 semitones by default
    float mel=1127*log1pf(hz[i]/700);
    const float lo=1127*log1pf(50.f/700),hi=1127*log1pf(1100.f/700);
@@ -181,5 +187,3 @@ struct Model {
  }
 };
 }
-
-

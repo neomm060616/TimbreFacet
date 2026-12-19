@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Stdlib-only regression tests for webui/workbench.py (v0.1.1)."""
+"""Stdlib-only regression tests for webui/workbench.py (v0.1.2)."""
 import hashlib
 import http.client
 import importlib.util
@@ -27,7 +27,7 @@ class WorkbenchTests(unittest.TestCase):
         (root / "webui" / "_temp").mkdir(parents=True)
         (root / "models" / "rvc").mkdir(parents=True)
         (root / "tools").mkdir()
-        (root / "VERSION").write_text("0.1.1\n", encoding="utf-8")
+        (root / "VERSION").write_text("0.1.2\n", encoding="utf-8")
         wb.CFG.update(root=str(root), models=str(root / "models" / "rvc"), webui=str(root / "webui"))
         cls.root = root
         model = root / "models" / "rvc" / "testvoice"
@@ -55,7 +55,7 @@ class WorkbenchTests(unittest.TestCase):
         data = json.loads(self.get("/health").read().decode())
         self.assertTrue(data["ok"])
         self.assertEqual(data["app"], "TimbreFacet")
-        self.assertEqual(data["version"], "0.1.1")
+        self.assertEqual(data["version"], "0.1.2")
         st = json.loads(self.get("/api/status").read().decode())
         self.assertIn("checks", st)
         self.assertIn("rvcBackendDir", st)

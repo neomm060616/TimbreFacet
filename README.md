@@ -1,4 +1,4 @@
-# 音棱 TimbreFacet v0.1.1
+# 音棱 TimbreFacet v0.1.2
 
 从 VoxMorph 0.9.2 拆分出的独立桌面软件，聚焦 **RVC 实时变声 + Voicemeeter 路由 + RVC WebUI 工作台**。DSP Match、MeanVC2、Qwen3-TTS 与 AI 人声提取已从本产品剥离，另行维护。
 
@@ -6,10 +6,10 @@
 
 - **RVC 实时主链**：48 kHz WASAPI、内置五路调音台、DirectML 自动探测 NVIDIA GPU；沿用 RVC 实时 ONNX 推理、SOLA 拼接与音频宿主隔离。
 - **独立 RVC WebUI 工作台**：按需拉起 Python 子进程，默认绑定 `127.0.0.1` 动态端口；Job Object 在退出或强杀主程序时回收子进程树。工作台提供模型管理、`.pth → voice.onnx` 导出、`.index → features.f32`（kmeans/uniform + meta）、参数化离线试听、异步训练/索引任务、日志与取消。
-- **v0.1.1 实时增强**：`Mix.k` 26→29 兼容扩展，新增清辅音保护 `protect`、独立检索半径、F0 PM/YIN/RMVPE/FCPE 枚举与安全回退；旧配置自动只读迁移。
+- **v0.1.2 实时增强**：`Mix.k` 26→29 兼容扩展，新增清辅音保护 `protect`、独立检索半径、F0 PM/YIN/RMVPE/FCPE 枚举与安全回退；旧配置自动只读迁移。
 - **共享模型目录**：`models/rvc/<音色名>/` 下放置 `voice.onnx`、`content.onnx`，可选 `features.f32`；实时页与 WebUI 共用同一目录。
 - **Voicemeeter 联动**：`VoicemeeterRemote64.dll` 仅在用户本机存在时动态加载；未安装时显示指引，不阻塞 RVC 实时上麦与内置调音台。
-- **独立身份**：互斥体 `Local\TimbreFacetDesktop01`、数据目录 `LocalAppData\TimbreFacet\0.1.1`、文档目录 `Documents\TimbreFacet\0.1.1`，可与 VoxMorph 0.9.x 并存；首次启动从 0.1.0 只读复制配置。
+- **独立身份**：互斥体 `Local\TimbreFacetDesktop01`、数据目录 `LocalAppData\TimbreFacet\0.1.2`、文档目录 `Documents\TimbreFacet\0.1.2`，可与 VoxMorph 0.9.x 并存；首次启动从 0.1.0 只读复制配置。
 - **本地优先**：游客直接启动；可选 `init-account.ps1` 生成离线本地账号（PBKDF2-SHA256）。无设备指纹、IP/地区锁定、验证码、2FA 或账号封禁策略。
 
 ## 快速开始
@@ -43,6 +43,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All -Runt
 
 ## 升级与测试
 
-- v0.1.0 的 `preferences.json` 首次启动自动只读复制到 0.1.1 数据目录；`k[0..25]` 原值不变并补 `[50, 0, 0]`，0.1.0 原件与录音保留。
+- v0.1.0 的 `preferences.json` 首次启动自动只读复制到 0.1.2 数据目录；`k[0..25]` 原值不变并补 `[50, 0, 0]`，0.1.0 原件与录音保留。
 - 回归：`powershell -File tools\check_sync.ps1`、`python -m unittest tests.test_workbench`、`tests\host_protocol.ps1`、`tests\test_rvc_math.cpp`、`tests\test_config_migration.ps1`、`tests\test_offline_cli.ps1`、`tests\test_webui_host_fallback.ps1`。
 - T-01 ~ T-24 结果见 `docs/TEST-REPORT.md`；硬件/环境缺失项诚实标 Pending/Partial。

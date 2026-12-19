@@ -35,7 +35,7 @@ def import_index(source, target, sampling="kmeans", json_mode=False):
     try:
         import faiss
     except Exception as e:
-        fail(10, "missing dependency faiss-cpu: " + str(e), json_mode)
+        fail(10, "missing dependency faiss-cpu: " + str(e) + " (install faiss-cpu, or pass --sampling uniform if faiss is available)", json_mode)
     try:
         index = faiss.read_index(str(source))
     except Exception as e:
@@ -77,6 +77,8 @@ def import_index(source, target, sampling="kmeans", json_mode=False):
     if max_abs > 100:
         fail(12, "index values exceed safe range", json_mode)
     data = rows.astype("<f4", copy=False).tobytes()
+    if len(data) % 3072 != 0 or not (1 <= rows.shape[0] <= 4096) or rows.shape[1] != 768:
+        fail(11, "features.f32 invariant failed: bytes=%d rows=%s dim=%s" % (len(data), rows.shape[0], rows.shape[1]), json_mode)
     features = target / "features.f32"
     atomic_write_bytes(features, data)
     meta = {

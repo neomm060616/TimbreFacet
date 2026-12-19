@@ -16,11 +16,26 @@ partial class MainWindow {
  void migrateLegacyHome(){
   try{
    if(File.Exists(cfg))return;
-   string legacy=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1."+"0",guest?"Guest":"Account","preferences.json");
-   if(!File.Exists(legacy))return;
-   Directory.CreateDirectory(home);
-   File.Copy(legacy,cfg,false);
-   File.AppendAllText(log,"["+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"] migrated preferences from 0.1."+"0 (read-only copy): "+legacy+"\r\n");
+   string baseDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet");
+   foreach(string ver in new[]{"0.1.1","0.1.0"}){
+    string legacyDir=Path.Combine(baseDir,ver,guest?"Guest":"Account");
+    string legacy=Path.Combine(legacyDir,"preferences.json");
+    if(!File.Exists(legacy))continue;
+    Directory.CreateDirectory(home);
+    File.Copy(legacy,cfg,false);
+    string oldThemes=Path.Combine(legacyDir,"ThemeImages");
+    if(Directory.Exists(oldThemes)){
+     string newThemes=Path.Combine(home,"ThemeImages");Directory.CreateDirectory(newThemes);
+     foreach(string file in Directory.GetFiles(oldThemes,"*",SearchOption.AllDirectories)){
+      string rel=file.Substring(oldThemes.Length).TrimStart('\\');string dest=Path.Combine(newThemes,rel);
+      if(File.Exists(dest))continue;
+      Directory.CreateDirectory(Path.GetDirectoryName(dest));
+      File.Copy(file,dest,false);
+     }
+    }
+    File.AppendAllText(log,"["+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"] migrated preferences from "+ver+" (read-only copy): "+legacy+"\r\n");
+    return;
+   }
   }catch{}
  }
  void openProfile(){

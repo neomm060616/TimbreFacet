@@ -87,7 +87,7 @@ partial class MainWindow {
     try{
      var ob=json.Deserialize<Dictionary<string,object>>(body);
      if(ob==null||!ob.ContainsKey("ok")||!(ob["ok"] is bool)||!(bool)ob["ok"])return false;
-     if(!ob.ContainsKey("app")||Convert.ToString(ob["app"])!="TimbreFacet"){appendWebUiLog("[warn] /health 缺少 app=TimbreFacet，按旧版兼容接受");return true;}
+     if(!ob.ContainsKey("app")||Convert.ToString(ob["app"])!="TimbreFacet"){appendWebUiLog("[warn] /health 缺少 app=TimbreFacet，拒绝该端口");return false;}
      return true;
     }catch{return false;}
    }
@@ -153,7 +153,7 @@ partial class MainWindow {
    for(int i=0;i<150;i++){
     await Task.Delay(200);
     if(webUiProcess==null||webUiProcess.HasExited)break;
-    if(webUiHealthy(port)){webUiUrl="http://127.0.0.1:"+port+"/";webUiBusy=false;error="";webUiFetchStatus();appendWebUiLog("WebUI ready: "+webUiUrl+" python="+py+" script="+script);render();return;}
+    if(webUiHealthy(port)){webUiUrl="http://127.0.0.1:"+port+"/";webUiBusy=false;error="";webUiFetchStatus();appendWebUiLog("WebUI ready: "+webUiUrl+" pid="+(webUiProcess==null?0:webUiProcess.Id)+" port="+port+" python="+py+" script="+script);render();return;}
    }
    webUiBusy=false;
    if(webUiRunning){error="WebUI 未在 30 秒内就绪，请查看日志";}

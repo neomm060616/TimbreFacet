@@ -35,7 +35,7 @@ partial class Config {
  public string aiName="默认音色";
  public Dictionary<string,Mix> voices=new Dictionary<string,Mix>();
  public string modelDir="",publishId="";
- public string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet","0.1.1",Array.IndexOf(Environment.GetCommandLineArgs(),"--account")>=0?"Account":"Guest","Recordings");
+ public string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet","0.1.2",Array.IndexOf(Environment.GetCommandLineArgs(),"--account")>=0?"Account":"Guest","Recordings");
  public Dictionary<string,Preset> presets=new Dictionary<string,Preset>();
  public string selected="自然男声";
  public Preset current=new Preset{values=new float[]{-3,-2,90,1,1,0,1}};
@@ -57,7 +57,7 @@ partial class MainWindow:Window {
  [DllImport(dll,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int record(string name);
  [DllImport(dll)] static extern void finish();
  static readonly bool guest=Array.IndexOf(Environment.GetCommandLineArgs(),"--account")<0;
- static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1.1",guest?"Guest":"Account");
+ static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1.2",guest?"Guest":"Account");
  string cfg,session,log;
  Config conf=new Config();
  JavaScriptSerializer json=new JavaScriptSerializer();
@@ -266,7 +266,7 @@ partial class MainWindow:Window {
  }
  void folder(){try{Directory.CreateDirectory(conf.path);Process.Start("explorer.exe","\""+conf.path+"\"");}catch(Exception e){MessageBox.Show(e.Message);}}
  TimeSpan priorCpu=TimeSpan.Zero;DateTime priorSample=DateTime.UtcNow;
- string report(){using(var process=Process.GetCurrentProcess()){var now=DateTime.UtcNow;var cpu=process.TotalProcessorTime;var load=priorCpu==TimeSpan.Zero?0:(cpu-priorCpu).TotalSeconds/Math.Max(.001,(now-priorSample).TotalSeconds)/Environment.ProcessorCount*100;priorCpu=cpu;priorSample=now;return "engine="+(aiMode?"RVC":"DSP")+" via="+outputMode()+" sendFrames="+endpoints[1]+" earFrames="+endpoints[2]+" blocks="+blocks+" worker_ms="+workerMs+" PTS="+metrics[3]+" callback_ms="+metrics[2].ToString("F3")+" callback_p50_p95_ms="+metrics[22]+","+metrics[23]+" fault="+metrics[4]+" wavDrops="+metrics[5]+" gapPTS="+metrics[6]+" overload="+metrics[9]+" rss="+process.WorkingSet64+" cpu_pct="+load.ToString("F2");}}
+  string report(){using(var process=Process.GetCurrentProcess()){var now=DateTime.UtcNow;var cpu=process.TotalProcessorTime;double dt=(now-priorSample).TotalSeconds;if(dt<.001)dt=.001;double load=priorCpu==TimeSpan.Zero||cpu<priorCpu?0:(cpu-priorCpu).TotalSeconds/dt/Environment.ProcessorCount*100;if(load<0||double.IsNaN(load)||double.IsInfinity(load))load=0;priorCpu=cpu;priorSample=now;double bufferEst=aiMode?(workerMs+metrics[2]+Math.Max(0,mix.k[25])+(mix.chunk==0?90:mix.chunk)):metrics[2];return "engine="+(aiMode?"RVC":"DSP")+" via="+outputMode()+" sendFrames="+endpoints[1]+" earFrames="+endpoints[2]+" blocks="+blocks+" worker_ms="+workerMs.ToString("F3")+" buffer_est_ms="+bufferEst.ToString("F1")+" PTS="+metrics[3]+" callback_ms="+metrics[2].ToString("F3")+" callback_p50_p95_ms="+metrics[22]+","+metrics[23]+" fault="+metrics[4]+" wavDrops="+metrics[5]+" gapPTS="+metrics[6]+" overload="+metrics[9]+" rss="+process.WorkingSet64+" cpu_pct="+load.ToString("F2");}}
  void update(){
   if(!logged)return;
   monitor084();

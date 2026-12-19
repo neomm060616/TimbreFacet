@@ -43,9 +43,24 @@ partial class MainWindow {
  }
  void loadPreferences(){
   if(!File.Exists(cfg))return;
+  string raw;
+  try{raw=File.ReadAllText(cfg);}catch{canSave=false;return;}
   try{
-   var data=json.Deserialize<Config>(File.ReadAllText(cfg));
+   loadConfigData(raw,false);save();
+  }catch(Exception ex){
+   string backup=cfg+".bad-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff");
+   try{File.WriteAllText(backup,raw);note("loadPreferences backup: "+backup+" ("+ex.Message+")");}catch{}
+   try{
+    loadConfigData(raw,true);save();note("loadPreferences field repair succeeded");
+   }catch(Exception ex2){canSave=false;note("loadPreferences failed after repair: "+ex2.Message);}
+  }
+ }
+ void loadConfigData(string raw,bool repair){
+   var data=json.Deserialize<Config>(raw);
    if(data==null||data.current==null||data.ai==null||data.board==null||data.presets==null||data.voices==null)throw new InvalidDataException();
+   if(repair){
+    foreach(var m in new[]{data.ai,data.current.mix}.Concat(data.voices.Values).Concat(data.presets.Values.Select(x=>x.mix))){migrateMix(m);normalizeMix(m);}
+   }
    validatePreset(data.current);
    foreach(var x in data.presets.Values)validatePreset(x);
    foreach(var x in data.voices.Values.Concat(new[]{data.ai}))validateMix(x);
@@ -54,8 +69,6 @@ partial class MainWindow {
    foreach(var pair in data.scenes){validateName(pair.Key);validateScene(pair.Value);}
    if(!factory.Contains(data.scene)&&!data.scenes.ContainsKey(data.scene??""))data.scene="自定义";
    conf=data;
-   save();
-  }catch{canSave=false;}
  }
  bool prepareExternal(){
   if(rec){error="请先结束当前录音";return false;}

@@ -50,6 +50,7 @@ partial class MainWindow {
  void validateMix(Mix m){
   if(m==null||m.k==null)throw new Exception("参数或音色特征格式错误");
   migrateMix(m);
+  normalizeMix(m);
   if(m.k.Length!=29||(m.id!=null&&!validId(m)))throw new Exception("参数或音色特征格式错误");
   int[] lo={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0,0,0,0};
   int[] hi={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,3,100,10,3,200,50,1000,4};
@@ -59,6 +60,18 @@ partial class MainWindow {
  static void migrateMix(Mix m){
   if(m==null||m.k==null)return;
   if(m.k.Length==26){var a=new float[29];Array.Copy(m.k,a,26);a[26]=50;a[27]=0;a[28]=0;m.k=a;}
+ }
+ void normalizeMix(Mix m){
+  if(m==null||m.k==null||m.k.Length<29)return;
+  bool changed=false;
+  foreach(int i in new[]{21,26,27,28}){
+   float r=(float)Math.Round(m.k[i]);
+   if(Math.Abs(m.k[i]-r)<=1e-3f&&m.k[i]!=r){m.k[i]=r;changed=true;}
+  }
+  if(m.k[26]<0)m.k[26]=0;else if(m.k[26]>50)m.k[26]=50;
+  if(m.k[27]<0)m.k[27]=0;else if(m.k[27]>1000)m.k[27]=1000;
+  if(m.k[28]<0)m.k[28]=0;else if(m.k[28]>4)m.k[28]=4;
+  if(changed){try{note("normalizeMix: rounded k[21/26/27/28] tolerance 1e-3");}catch{}}
  }
  Preset portablePreset(bool include){
   var p=new Preset{schemaVersion=2,engine=aiMode?"RVC":"DSP",modelId=aiMode?(string.IsNullOrEmpty(conf.modelDir)?"@SHARED":conf.modelDir):"DSP-48k",
