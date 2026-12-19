@@ -125,7 +125,7 @@ partial class MainWindow {
  }
  void export(){
   var d=new Microsoft.Win32.SaveFileDialog{FileName="TimbreFacet-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".txt",Filter="诊断日志|*.txt"};
-  if(d.ShowDialog()==true){note(report());File.WriteAllText(d.FileName,"音棱 TimbreFacet 0.1.0 WASAPI 48000 stereo\n"+mic+" / "+dest+" / "+head+"\n"+File.ReadAllText(log));MessageBox.Show("已导出至 "+d.FileName);}
+  if(d.ShowDialog()==true){note(report());File.WriteAllText(d.FileName,"音棱 TimbreFacet "+BuildInfo.Version+" WASAPI 48000 stereo\n"+mic+" / "+dest+" / "+head+"\n"+File.ReadAllText(log));MessageBox.Show("已导出至 "+d.FileName);}
  }
  F settings(){
   var path=T(conf.path,14,"sub");path.ToolTip=conf.path;
@@ -135,7 +135,7 @@ partial class MainWindow {
   var account=box(stack(title("账号"),gap(18),row("* 140",label("account.user",user),btn(accountAction,logout))));
   var left=stack(preferences084(),gap(16),performancePanel(),gap(16),appearance,gap(16),files,gap(16),account);
   diag=T("",16);diag.LineHeight=36;
-  return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             0.1.0"),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("RVC WebUI 工作台",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
+  return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             "+BuildInfo.Version),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("RVC WebUI 工作台",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
  }
  void go(int n){navigateSection084(n,-1);}
  void navigateSection084(int target,int section){
@@ -162,7 +162,7 @@ partial class MainWindow {
   };
   Action focusAfterRender=delegate{if(restore==null||!restore.IsEnabled)return;System.Windows.Input.FocusManager.SetFocusedElement(this,restore);if(hadKeyboard&&IsActive)restore.Focus();};
   finishTake(false);theme();routeLabel=null;
-  var nav=stack(T("音棱",25,"ink",true),gap(5),T("TimbreFacet 0.1.0",14,"sub"),gap(31));
+  var nav=stack(T("音棱",25,"ink",true),gap(5),T("TimbreFacet "+BuildInfo.Version,14,"sub"),gap(31));
   foreach(int i in new[]{0,7,6,4,1}){
    int n=i;string caption=titles[i];var b=btn(label(icons[i],caption,"ink"),()=>go(n));b.Height=50;b.HorizontalContentAlignment=H.Stretch;
    System.Windows.Automation.AutomationProperties.SetName(b,local084(caption));identify(b,"nav-"+i);

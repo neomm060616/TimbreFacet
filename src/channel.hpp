@@ -1,20 +1,25 @@
 #pragma once
 #include <string>
 // One control writer (UI); audio parameters sampled per callback.
-enum Control {InputOff,EffectOff,PostGain,Eq,Bass,Mid,Treble,Gate,Floor,Compressor,Knee,Ratio,Limiter,Ceiling,Formant,Loudness,InNoise,OutNoise,Backend,Threads,Context,PitchAlgo,RetrievalKey,Water,Flow,Reserve,ControlCount};
+enum Control {InputOff,EffectOff,PostGain,Eq,Bass,Mid,Treble,Gate,Floor,Compressor,Knee,Ratio,Limiter,Ceiling,Formant,Loudness,InNoise,OutNoise,Backend,Threads,Context,PitchAlgo,RetrievalKey,Water,Flow,Reserve,Protect,IndexRadius,F0Reserve,ControlCount};
 atomic<float> knobs[ControlCount]{};
-inline constexpr float controlLow[ControlCount]={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0};
-inline constexpr float controlHigh[ControlCount]={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,1,100,10,3,200};
+inline constexpr float controlLow[ControlCount]={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0,0,0,0};
+inline constexpr float controlHigh[ControlCount]={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,3,100,10,3,200,50,1000,4};
 atomic<bool> useReference{false};
 float identityVector[256]{};
 wstring featuresFile;
 int opt(int key,int fallback){int v=int(knobs[key].load());return v?v:fallback;}
 void invalidateCheck();
 bool sourceMuted(){return mute||knobs[InputOff]||knobs[EffectOff];}
-API int configure(float* p,const float* spk,const wchar_t* index){
- if(!p)return 0;
- for(int i=0;i<ControlCount;i++)if(!isfinite(p[i])||(p[i]!=0&&(p[i]<controlLow[i]||p[i]>controlHigh[i])))return 0;
- for(int i=0;i<ControlCount;i++)knobs[i]=p[i]!=0?clamp(p[i],controlLow[i],controlHigh[i]):0;
+API int configureV2(const float* p,int count,const float* spk,const wchar_t* index){
+ if(!p||count<26||count>int(ControlCount))return 0;
+ float next[ControlCount]{};
+ for(int i=0;i<count;i++){
+  if(!isfinite(p[i])||(p[i]!=0&&(p[i]<controlLow[i]||p[i]>controlHigh[i])))return 0;
+  next[i]=p[i]!=0?clamp(p[i],controlLow[i],controlHigh[i]):0;
+ }
+ if(count<ControlCount){next[Protect]=50;next[IndexRadius]=0;next[F0Reserve]=0;}
+ for(int i=0;i<ControlCount;i++)knobs[i]=next[i];
  if(sourceMuted())invalidateCheck();
  if(!active){
   featuresFile=index?index:L"";
@@ -23,6 +28,7 @@ API int configure(float* p,const float* spk,const wchar_t* index){
  }
  return 1;
 }
+API int configure(float* p,const float* spk,const wchar_t* index){return configureV2(p,26,spk,index);}
 struct Channel {
  float lp=0,body=0,envelope=0,dyn=1,ng=1;
  DSP::Band moved[3],base[3];

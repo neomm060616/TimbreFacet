@@ -8,16 +8,26 @@ using System.Windows.Media.Imaging;
 using System.Threading;
 [assembly:AssemblyTitle("音棱 TimbreFacet")]
 [assembly:AssemblyProduct("TimbreFacet")]
-[assembly:AssemblyVersion("0.1.0.0")]
-[assembly:AssemblyFileVersion("0.1.0.0")]
+[assembly:AssemblyVersion(BuildInfo.AssemblyVersion)]
+[assembly:AssemblyFileVersion(BuildInfo.AssemblyVersion)]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 partial class MainWindow {
  bool accountAvailable;
+ void migrateLegacyHome(){
+  try{
+   if(File.Exists(cfg))return;
+   string legacy=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1."+"0",guest?"Guest":"Account","preferences.json");
+   if(!File.Exists(legacy))return;
+   Directory.CreateDirectory(home);
+   File.Copy(legacy,cfg,false);
+   File.AppendAllText(log,"["+DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"] migrated preferences from 0.1."+"0 (read-only copy): "+legacy+"\r\n");
+  }catch{}
+ }
  void openProfile(){
-  logged=true;loadPreferences();loadLocale();loadWindowHint();refresh();ensureDefaultModel();page=0;showLive=true;
+  migrateLegacyHome();logged=true;loadPreferences();loadLocale();loadWindowHint();refresh();ensureDefaultModel();page=0;showLive=true;
  }
  MainWindow(){
-  Title="音棱 TimbreFacet 0.1.0";Icon=Brand084.Mark();FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=16;
+   Title=BuildInfo.Title;Icon=Brand084.Mark();FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=16;
   Width=Math.Min(1456,SystemParameters.WorkArea.Width*.94);Height=Math.Min(939,SystemParameters.WorkArea.Height*.94);
   MinWidth=Math.Min(1000,Width);MinHeight=Math.Min(650,Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
   var asm=Assembly.GetExecutingAssembly();
@@ -73,7 +83,7 @@ partial class MainWindow {
   }
   bool first;using(var singleton=new Mutex(true,"Local\\TimbreFacetDesktop01",out first)){
    if(!first&&Array.IndexOf(Environment.GetCommandLineArgs(),"--switch")>=0){try{first=singleton.WaitOne(5000);}catch(AbandonedMutexException){first=true;}}
-   if(!first){MessageBox.Show("TimbreFacet 或旧版程序正在运行。请先退出旧窗口，再打开 0.1.0。");return;}
+   if(!first){MessageBox.Show("TimbreFacet 或旧版程序正在运行。请先退出旧窗口，再打开 "+BuildInfo.Version+"。");return;}
    var app=new Application();
    app.DispatcherUnhandledException+=delegate(object s,System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e){halt();MessageBox.Show(e.Exception.Message,"操作失败，音频已停止");};
    try{

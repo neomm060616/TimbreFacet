@@ -1,6 +1,7 @@
 # Build & Release
 /build/
 /release/
+/src/BuildInfo.generated.cs
 /docs/SHA256*.txt
 *.exe
 *.dll

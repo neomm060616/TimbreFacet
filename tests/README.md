@@ -1,16 +1,32 @@
-# TimbreFacet 0.1.0 验收与回归
+# TimbreFacet v0.1.1 回归测试
 
-- 构建：`build.ps1 -Stage All -RuntimeRoot <含 onnxruntime.dll 和 DirectML.dll 的目录>`。
-- 离线 RVC：`TimbreFacet.exe --rvc-offline <modelDir> <input.wav> <output.wav>`，用于无物理麦克风环境验证原生 RVC 推理。
-- WebUI：启动主程序 → RVC WebUI → 启动工作台 → `GET /health`、`GET /api/status`；关闭主程序或强杀后检查 `python.exe` 无 `workbench.py` 残留、端口释放。
-- 实时麦克风、Voicemeeter 与训练/索引的测试环境和复测命令见 `docs/TEST-REPORT.md` 与 `docs/PARITY-RVC-VOICEMEETER.md`。
-
-本目录不包含模型权重、录音或凭据。
-
-## 已运行的原生子集
+所有命令在仓库根目录执行；构建产物位于 `release\免安装版`。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\host_protocol.ps1
+# 1) 单一真源与双份 workbench 一致性
+powershell -File tools\check_sync.ps1
+
+# 2) Python 回归（标准库，12 tests）
+python -m unittest tests.test_workbench tests.test_import_voice_cli
+
+# 3) Host 协议 7 项
+powershell -File tests\host_protocol.ps1
+
+# 4) 原生 protect/半径/F0 降级
+g++ -std=c++17 -O2 tests\test_rvc_math.cpp -o build\test_rvc_math.exe
+.\build\test_rvc_math.exe
+
+# 5) 26→29 配置迁移（使用本机 0.1.0 配置备份/恢复）
+powershell -File tests\test_config_migration.ps1
+
+# 6) 自动绑定 features.f32
+powershell -File tests\test_auto_index.ps1
+
+# 7) WebUI 兜底、假端口跳过、强杀回收
+powershell -File tests\test_webui_host_fallback.ps1
+
+# 8) 离线 CLI 参数化（有兼容模型时执行模型断言；无模型输出 Pending）
+powershell -File tests\test_offline_cli.ps1
 ```
 
-2026-12-19 结果：7 项 host protocol 校验全部 PASS。
+当前结果（2026-12-19）：check_sync 0；Python 12 tests OK；host protocol 7/7；rvc math PASS；config migration PASS；auto index PASS；WebUI fallback PASS；offline CLI PASS（使用本地测试模型 `百灵女声`）。真实 faiss kmeans、官方 RVC 训练与物理麦克风/Voicemeeter 受环境限制，详见 `docs/TEST-REPORT.md`。
