@@ -21,7 +21,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All -Runt
 | `TimbreFacetCore.dll` | 1,591,808 | 见 `SHA256-0.1.1.txt` / 构建目录 |
 | `TimbreFacet-0.1.1-Windows-x64.zip` | 16,072,498 | `2eec797f14ca4d414d624d928e3a3b6de70721c844864b93ab0cd3462472f95c` |
 | `TimbreFacet-0.1.1-Setup-x64.exe` | 37,584,384 | `6620f061dd6644d5102aef8ed52b1df8d965532accbcafddb786db112e0c37a3` |
-| `TimbreFacet-0.1.1-Source.zip` | 1,359,519 | `3ab7bb559a15150c634db3fba46b3559dc0a08dc81e47fc1c32d3a6a3e281e5a` |
+| `TimbreFacet-0.1.1-Source.zip` | 见 `SHA256-0.1.1.txt` | 见 `SHA256-0.1.1.txt` |
 | `SOURCE-MANIFEST.sha256` | 17,298 | 随文件生成，逐文件清单见文件正文 |
 
 构建脚本退出码 0；zip 禁止后缀扫描 `bad=[]`；模型权重、venv、token、preferences 均未进入发行包。
