@@ -24,11 +24,11 @@
 | T-10 共享模型目录互通 | **PASS** | `models/rvc/` 新增模型后 `/api/status`、`/api/models` 立即列出；`tests/test_workbench.py::test_model_index_meta` 验证 `voice.onnx/content.onnx` + 索引/元数据；实时页共用 `sharedModelNames()`。 |
 | T-11 安全与宿主协议回归 | **PASS** | `tests/host_protocol.ps1` 7/7 PASS；`test_workbench.py` Host/Origin 403、路径穿越 404、`_temp` 清理 PASS；无 token/权重入仓。 |
 | T-12 构建与洁净打包 | **PASS** | `build.ps1 -Stage All -RuntimeRoot <VoxMorph-0.9.2\免安装版>` 退出 0；产出 exe、DLL、zip、Setup、Source.zip、manifest、SHA256；zip 禁止后缀扫描 `bad=[]`；冷启动 PASS。 |
-| T-13 GitHub 同名仓发布校验 | **Pending（待执行）** | 本报告落盘后推送 main / Tag / Release 并回读资产；见最终交付汇报与 `docs/DELIVERY.md`。 |
-| T-14 Google 云盘归档校验 | **Pending（待执行）** | rclone OAuth 当前可用；上报后上传 `gdrive:TimbreFacet/0.1.1/` 与 `source/`，并执行双 checksum。 |
+| T-13 GitHub 同名仓发布校验 | **PASS** | 私有仓 `neomm060616/TimbreFacet`；`main` 已推、Tag `v0.1.1`（构建提交 `b7d28308f85a97121f6e07266394ff900e1d29f05346734567c99b8e36358115`）；Release `https://github.com/neomm060616/TimbreFacet/releases/tag/v0.1.1` 已发布，11 个资产并通过 API size/digest 回读；仓库仍为 Private。 |
+| T-14 Google 云盘归档校验 | **PASS** | `gdrive:TimbreFacet/0.1.1/` 发行根 13 文件 + `source/` 181 文件 + 任务书副本；`rclone check --checksum`：0 differences / 13 matching（发行根）、0 differences / 181 matching（source）；总计 194 objects / 59.999 MiB；未修改 0.1.0。 |
 | T-15 源码缺失兜底回退 | **PASS** | `tests/test_webui_host_fallback.ps1` 删除 `webui/` 后由 `tools/workbench.py` 启动，无 WorkingDirectory 异常，`/health` 200，页面 6/7 渲染正常。 |
-| T-16 RVC WebUI 功能对齐 | **Partial** | 异步 JOBS、诊断、目录契约、假端口跳过、`/health` 已实测；真实训练/索引因缺官方 Python 环境与 assets 标 Pending。 |
-| T-17 RVC 实时功能对齐 | **Partial** | `protect`/`indexRadius` 原生数学测试 PASS；F0 枚举 0..3 与缺权重回退 PM 已实现并测试；真实实时上麦、RMVPE/FCPE ONNX 推理未实测/未适配。 |
+| T-16 RVC WebUI 功能对齐 | **Partial** | 异步 JOBS、诊断、目录契约、假端口跳过、`/health`、无后端 400/409 已实测；真实训练/索引因缺官方 Python 环境与 assets 标 Pending。 |
+| T-17 RVC 实时功能对齐 | **Partial** | `protect`/`indexRadius` 原生数学测试 PASS；F0 枚举 0..3 与缺权重回退 PM 已实现并测试；真实实时上麦、RMVPE/FCPE ONNX 推理未实测/未适配（明确缺口）。 |
 | T-18 Voicemeeter 功能对齐 | **Pending（环境）** | Remote 代码入口保留、`External.cs` 注册表键改为新键+旧键回退；官方 DLL 缺失，T-05/T-18 待安装复测。 |
 | T-19 26→29 配置平滑迁移 | **PASS** | `tests/test_config_migration.ps1`：0.1.0 26 元配置启动后迁移为 29 元、`k[26..28]=[50,0,0]`、原 0..25 不变，`canSave=True`。 |
 | T-20 WebUI 异步 JOBS 引擎 | **PASS** | `python -m unittest tests.test_workbench tests.test_import_voice_cli`：12 tests OK；覆盖异步生命周期、取消、并发 409、Host/Origin、temp 清理、XSS escape、双份一致性。 |
