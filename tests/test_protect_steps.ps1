@@ -2,7 +2,8 @@
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $rt=Join-Path $root 'release\免安装版'
 if(!(Test-Path (Join-Path $rt 'TimbreFacet.exe'))){throw '请先构建 release\免安装版'}
-$base=Join-Path $env:LOCALAPPDATA 'TimbreFacet\0.1.2\Guest'
+$base=Join-Path $root 'build\protect-profile\0.1.3\Guest'
+$env:TF_PROBE_HOME=$base
 $cfg=Join-Path $base 'preferences.json'
 $backup=Join-Path $env:TEMP ('tf12-protect-'+[guid]::NewGuid().ToString('N')+'.json')
 $had=Test-Path $cfg

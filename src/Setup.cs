@@ -22,7 +22,8 @@ class Installer {
  static string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string desk=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string self=Assembly.GetExecutingAssembly().Location;
- static string[] names={"TimbreFacet.exe","TimbreFacetCore.dll","LICENSE.txt","Setup.exe","onnxruntime.dll","DirectML.dll","README.md","CHANGELOG.md","CHANGELOG-"+BuildInfo.Version+".md","MODEL_GUIDE.md","README-FOR-GEMINI.md","tools\\import_voice.py","tools\\synth_modules.py","tools\\workbench.py","tools\\prepare-rvc-window.py","tools\\requirements-rvc-window.txt","webui\\workbench.py"};
+ static string[] baseNames={"TimbreFacet.exe","TimbreFacetCore.dll","LICENSE.txt","Setup.exe","onnxruntime.dll","DirectML.dll","README.md","CHANGELOG.md","CHANGELOG-"+BuildInfo.Version+".md","MODEL_GUIDE.md","README-FOR-GEMINI.md","tools\\import_voice.py","tools\\f0_worker.py","tools\\rvc_model_tools.py","tools\\speaker_index.py","tools\\separate.py","models\\rvc\\_base\\content.onnx","tools\\synth_modules.py","tools\\rvc_train_worker.py","tools\\ffmpeg\\ffmpeg.exe","models\\rvc\\_base\\rmvpe.onnx","models\\rvc\\_base\\fcpe.onnx"};
+ static string[] names=baseNames.Concat(SourceManifest.Names).ToArray();
  static ImageSource brandIcon(){
   try{
    using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("brandicon")){
@@ -76,7 +77,12 @@ class Installer {
   dynamic sc=shell.CreateShortcut(file);sc.TargetPath=app;sc.WorkingDirectory=Path.GetDirectoryName(app);sc.Save();
  }
  static void removeFiles(string p){
-  foreach(var n in names)File.Delete(Path.Combine(p,n));
+  foreach(var n in names){string f=Path.Combine(p,n);if(File.Exists(f))File.Delete(f);}
+  if(Directory.Exists(p)){
+   foreach(string d in Directory.EnumerateDirectories(p,"*",SearchOption.AllDirectories).OrderByDescending(x=>x.Length)){
+    if(!Directory.EnumerateFileSystemEntries(d).Any())Directory.Delete(d);
+   }
+  }
   if(Directory.Exists(p)&&!Directory.EnumerateFileSystemEntries(p).Any())Directory.Delete(p);
  }
  static void uninstall(string p){
@@ -119,8 +125,7 @@ class Installer {
     }throw;
    }
   }finally{
-   foreach(var n in names){File.Delete(Path.Combine(stage,n));File.Delete(Path.Combine(stage,n+".bak"));}
-   Directory.Delete(stage);
+   if(Directory.Exists(stage))Directory.Delete(stage,true);
   }
  }
  static void install(string p,bool desktop,Action<int,string> step){
@@ -132,11 +137,6 @@ class Installer {
   if(desktop)shortcut(desk,app,oldApp);else if(old!=null&&owned(desk,oldApp))File.Delete(desk);
   using(var r=Registry.CurrentUser.CreateSubKey(key)){
    r.SetValue("DisplayName","音棱 TimbreFacet "+BuildInfo.Version);r.SetValue("DisplayVersion",BuildInfo.Version);r.SetValue("DisplayIcon",app);
-   string localHint=Path.Combine(Path.GetDirectoryName(self),"RvcWindow.local.txt");
-   if(File.Exists(localHint)&&new FileInfo(localHint).Length<=1024){
-    var dir=File.ReadAllText(localHint).Trim();
-    if(dir.Length>3&&dir[1]==':'&&dir[2]=='\\'&&new DriveInfo(dir.Substring(0,3)).DriveType==DriveType.Fixed&&File.Exists(Path.Combine(dir,"realtime_gui.py")))r.SetValue("RvcWindow",dir);
-   }
    r.SetValue("UninstallString","\""+Path.Combine(p,"Setup.exe")+"\" /remove");r.SetValue("InstallLocation",p);
   }
   if(old!=null&&!same(p,old))removeFiles(old);
@@ -164,7 +164,7 @@ class Installer {
    label("heading").Text="正在安装";label("detail").Text=target;btn("install").Content="安装中…";
    bool desktop=get<CheckBox>("desktop").IsChecked==true;
    install(target,desktop,(v,s)=>{get<ProgressBar>("bar").Value=v;label("status").Text=s;win.Dispatcher.Invoke(DispatcherPriority.Background,new Action(delegate{}));});
-   done=true;label("heading").Text="安装完成";label("intro").Text="从开始菜单也可以打开 TimbreFacet。";label("status").Text="已安装到以下位置";btn("install").Content="完成";label("foot").Text="点击右上角关闭，可稍后启动。";
+   done=true;label("heading").Text="安装完成";label("intro").Text="训练与扩展算法请解压 PythonRuntime 到安装目录，分离权重请复制免安装版的 assets 文件夹。";label("status").Text="已安装到以下位置";btn("install").Content="完成";label("foot").Text="点击右上角关闭，可稍后启动。";
   }catch(Exception e){
    get<StackPanel>("options").Visibility=Visibility.Visible;get<StackPanel>("progressPanel").Visibility=Visibility.Collapsed;
    label("heading").Text="重新选择安装位置";check();MessageBox.Show(win,e.Message,"未能完成安装");

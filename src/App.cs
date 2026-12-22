@@ -34,8 +34,20 @@ partial class Config {
  public Mix ai=new Mix();
  public string aiName="默认音色";
  public Dictionary<string,Mix> voices=new Dictionary<string,Mix>();
- public string modelDir="",publishId="";
- public string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet","0.1.2",Array.IndexOf(Environment.GetCommandLineArgs(),"--account")>=0?"Account":"Guest","Recordings");
+ public string modelDir="",publishId="",inferInput="",inferOutput="";
+ public int inferResample=0;
+ public string trainDataset="",trainExp="",trainF0="rmvpe";
+ public string trainMode="single",trainSr="40k",trainVersion="v2";
+ public int trainEpochs=20,trainBatch=4,trainSaveEvery=10;
+ public int trainSpkId=0,trainNp=4,trainIndexCpu=4,trainExportSpeaker=-1;
+ public bool trainUseF0=true,trainIndex=true,trainExport=true;
+ public bool trainSaveLatest=false,trainCacheGpu=false,trainSaveWeights=false;
+ public bool trainResume=true,trainMultiUseManifest=false;
+ public double trainPer=3.7;
+ public string trainGpus="0",trainFeatureGpus="0",trainRmvpeGpus="0";
+ public string trainPreG="",trainPreD="",trainIndexMode="auto";
+ public string trainMultiRows="";
+ public string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet",BuildInfo.Version,Array.IndexOf(Environment.GetCommandLineArgs(),"--account")>=0?"Account":"Guest","Recordings");
  public Dictionary<string,Preset> presets=new Dictionary<string,Preset>();
  public string selected="自然男声";
  public Preset current=new Preset{values=new float[]{-3,-2,90,1,1,0,1}};
@@ -57,14 +69,14 @@ partial class MainWindow:Window {
  [DllImport(dll,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int record(string name);
  [DllImport(dll)] static extern void finish();
  static readonly bool guest=Array.IndexOf(Environment.GetCommandLineArgs(),"--account")<0;
- static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet","0.1.2",guest?"Guest":"Account");
+ static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet",BuildInfo.Version,guest?"Guest":"Account");
  string cfg,session,log;
  Config conf=new Config();
  JavaScriptSerializer json=new JavaScriptSerializer();
  Dictionary<string,float[]> defaults=new Dictionary<string,float[]>{
  {"自然男声",new float[]{-3,-2,90,1,1,0,1}},{"清晰通话",new float[]{2,1,75,1,1,2,1}},{"低沉旁白",new float[]{-5,-3,95,0,1,1,1}}};
- string[] titles={"实时变声","设置中心","偏好与诊断","快速工作台","专业调音台","RVC 参数","模型库","RVC WebUI 工作台","主页"};
- string[] icons={"nav.workspace","nav.settings","settings.gear","nav.workbench","nav.mixer","nav.voice","nav.library","nav.webui"};
+ string[] titles={"实时变声","设置中心","偏好与诊断","快速工作台","专业调音台","RVC 参数","模型库","模型推理","训练与索引"};
+ string[] icons={"nav.workspace","nav.settings","settings.gear","nav.workbench","nav.mixer","nav.voice","nav.library","nav.webui","nav.workbench"};
  static readonly bool iconFontReady=Fonts.SystemFontFamilies.Any(f=>string.Equals(f.Source,Icon084.FontName,StringComparison.OrdinalIgnoreCase));
  class Device {
  public int index;public string name,id;public bool cable,vm;
@@ -79,7 +91,10 @@ partial class MainWindow:Window {
  int page,ticks;
  string error="";
  double[] metrics=new double[24];
- TextBlock state,clock,diag,latency,warning,engine;
+ TextBlock state,clock,diag,latency,warning,engine,perf;
+ [DllImport(dll)] static extern void streamStats([Out]int[] stats);
+ readonly int[] liveStats=new int[5];
+ static readonly string[] pitchNames={"PM","YIN","RMVPE","FCPE","Harvest","CREPE"};
  Border[] levels=new Border[2];TextBlock[] perc=new TextBlock[2];
  DispatcherTimer timer=new DispatcherTimer();
  float[] val {get{return conf.current.values;}}
@@ -235,12 +250,10 @@ partial class MainWindow:Window {
  }
  void toggle(){
   if(!retrying084)retried084=false;
-  if(clipBusy)return;
+ if(clipBusy)return;
  error="";
-  if(!running&&(webUiRunning||webUiBusy)){
-   if(MessageBox.Show(this,"RVC WebUI 工作台正在运行。启动实时变声会先停止工作台并释放显存，继续吗？","显存互斥",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-   stopWebUi(false);
-  }
+  if(!running&&trainBusy){error="训练正在运行，请等待完成后再启动实时变声";render();return;}
+  if(!running&&inferenceBusy){error="模型推理正在运行，请等待完成后再启动实时变声";render();return;}
   if(running)stop();
   else if(needScan)refresh();
   else if(externalRvcActive)error="RVC 原窗管理设备，请先在原窗停止并关闭";
@@ -248,7 +261,7 @@ partial class MainWindow:Window {
   else if(dest==null&&outputs.Count>0&&(!string.IsNullOrEmpty(conf.current.output)||string.IsNullOrEmpty(board.b2)))error="请选择主输出或重新选择设备";
   else if(viaMixer&&publication==null){error="请在设备页指定混音面板的最终发布麦克风";page=1;}
   else if((error=missingEngine()).Length==0&&(error=validatePlan()).Length==0){
-   leavePreview();sendMuted=true;sync();syncMix();plan();state.Text="●  启动中";
+   leavePreview();sendMuted=true;if(aiMode&&conf.ai.speakerModel!=modelDir)tryBindModelIndex(modelDir,conf.ai);sync();syncMix();plan();state.Text="●  启动中";
    int h=head==null?-1:head.index,v=routed?dest.index:-1;
    if(!prepareEffect084()){render();return;}
    int result;
@@ -284,6 +297,11 @@ partial class MainWindow:Window {
   if(page==0){
    for(int i=0;i<2;i++){int n=Math.Min(100,(int)(metrics[i]*100));if(levels[i]!=null&&levels[i].Parent!=null)levels[i].Width=Math.Max(0,((Border)levels[i].Parent).ActualWidth*n/100);if(perc[i]!=null)perc[i].Text=n+"%";}
    if(clock!=null)clock.Text=rec?TimeSpan.FromSeconds(metrics[7]/48000).ToString(@"hh\:mm\:ss"):"00:00";
+   if(perf!=null&&aiMode&&running&&blocks>0){
+    streamStats(liveStats);
+    int f=Math.Max(0,Math.Min(5,liveStats[4]));
+    perf.Text=(gpuActive()!=0?"DirectML":"CPU")+" · "+pitchNames[f]+(f!=mix.k[21]?"（回退，检查权重或 f0-worker.log）":"")+" · 分块 "+liveStats[0]+" ms · 排队 "+liveStats[1]+" ms\n超时块 "+liveStats[3]+" / "+blocks+" · 欠载 "+liveStats[2]+" 次";
+   }
    if(latency!=null)latency.Text=running&&(!aiMode||blocks>0)?(aiMode?workerMs:metrics[2]).ToString("F2")+" ms":"未测量";
   }
   if(page==5)updateModule();

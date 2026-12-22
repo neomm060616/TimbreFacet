@@ -16,45 +16,51 @@ inline int effectiveF0(int requested,const std::wstring& dir){
  if(requested==3)return f0AssetExists(dir,L"fcpe.onnx")?3:0;
  return requested;
 }
-// Bounded raw 768-float ContentVec rows. Search a 96-dimensional projection,
-// then refine the best candidates with full distances.
+// Bounded raw ContentVec rows (256-d v1 or 768-d v2). Search a 96-dimensional
+// projection, then refine the best candidates with full distances.
 struct Retrieval {
  vector<float> rows;
- Retrieval(){
+ int dim=768;
+ void load(int dimension){
+  dim=dimension;
+  rows.clear();
   if(featuresFile.empty())return;
   FILE* f=_wfopen(featuresFile.c_str(),L"rb");
   if(!f)throw runtime_error("index inaccessible");
   fseek(f,0,SEEK_END);long size=ftell(f);rewind(f);
-  if(size<=0||size%3072||size>3072*4096){fclose(f);throw runtime_error("index size");}
+  long stride=long(dim)*4;
+  if(dim!=256&&dim!=768||size<=0||size%stride||size>stride*4096){fclose(f);throw runtime_error("index size");}
   rows.resize(size/4);bool ok=fread(rows.data(),4,rows.size(),f)==rows.size();fclose(f);
   if(!ok||any_of(rows.begin(),rows.end(),[](float x){return !isfinite(x)||abs(x)>100;}))throw runtime_error("index data");
  }
   void apply(float* a,float protect=0.5f,float radius=0.f,float f0=0.f){
-   float orig[768];copy_n(a,768,orig);
+   if(rows.empty()||knobs[RetrievalKey]<=0)return;
+   vector<float> orig(a,a+dim);
    float r=knobs[RetrievalKey]/100;if(rows.empty()||r<=0)return;
-   for(int i=0;i<768;i++)if(!isfinite(a[i]))return;
+   for(int i=0;i<dim;i++)if(!isfinite(a[i]))return;
    pair<double,int> top[8];for(auto& p:top)p={1e300,0};
    double limit=0;if(radius>0){float t=std::clamp((radius-1.f)/999.f,0.f,1.f);limit=0.05+0.95*t;}
    int kept=0;
-   for(int j=0;j<int(rows.size());j+=768){
+   int proj=std::min(96,dim);
+   for(int j=0;j<int(rows.size());j+=dim){
     double d=0,an=0,bn=0,dot=0;
-    for(int i=0;i<96;i++){double e=double(a[i])-rows[j+i];d+=e*e;an+=double(a[i])*a[i];bn+=double(rows[j+i])*rows[j+i];dot+=double(a[i])*rows[j+i];}
+    for(int i=0;i<proj;i++){double e=double(a[i])-rows[j+i];d+=e*e;an+=double(a[i])*a[i];bn+=double(rows[j+i])*rows[j+i];dot+=double(a[i])*rows[j+i];}
     if(limit>0){double denom=sqrt(an*bn);double cos=denom>1e-9?dot/denom:0;double cd=1-cos;if(cd>limit)continue;}
     kept++;
     if(d<top[7].first){top[7]={d,j};for(int k=7;k&&top[k]<top[k-1];k--)swap(top[k],top[k-1]);}
    }
    if(kept==0)return;
-   double total=0,sum[768]{};
+   double total=0;vector<double> sum(dim,0.0);
   for(auto p:top)if(p.first<1e300){
    double d=.0001;auto b=rows.data()+p.second;
-   for(int i=0;i<768;i++){double e=double(a[i])-b[i];d+=e*e;}
+   for(int i=0;i<dim;i++){double e=double(a[i])-b[i];d+=e*e;}
    double w=1/(d*d);
    if(!(w>0)||!isfinite(w))continue;
-   total+=w;for(int i=0;i<768;i++)sum[i]+=w*b[i];
+   total+=w;for(int i=0;i<dim;i++)sum[i]+=w*b[i];
   }
    if(!(total>0)||!isfinite(total))return;
    float wProtect=(f0<1.f)?std::clamp(protect*2.f,0.f,1.f):1.f;
-   for(int i=0;i<768;i++){
+   for(int i=0;i<dim;i++){
     double blended=sum[i]/total;
     if(!isfinite(blended))return;
     double v=double(a[i])+double(r)*(blended-double(a[i]));

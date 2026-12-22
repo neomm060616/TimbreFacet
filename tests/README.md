@@ -22,8 +22,18 @@ powershell -File tests\test_config_migration.ps1
 # 6) 自动绑定 features.f32
 powershell -File tests\test_auto_index.ps1
 
-# 7) WebUI 兜底、假端口跳过、强杀回收
-powershell -File tests\test_webui_host_fallback.ps1
+# 7) 原生 RVC 推理页（WPF 页面渲染 + C++ ONNX 推理 + 输出 WAV）
+powershell -File tests\test_native_inference.ps1 -InputWav <non-silent.wav>
+
+# 7b) 原生训练页（WPF 页面 → 上游 train/ 源码 + venv → 索引 → ONNX）
+powershell -File tests\test_native_training.ps1 -Dataset <dataset-dir> -Exp qa_wpf_full
+# 其他训练规格（ExpectExport=0 表示该规格按 import_voice 限制明确跳过 ONNX，仅保留 .pth）
+powershell -File tests\test_native_training.ps1 -Dataset <dataset-dir> -Exp qa_wpf_48 -Sr 48k -ExpectExport 0
+powershell -File tests\test_native_training.ps1 -Dataset <dataset-dir> -Exp qa_wpf_v1 -Version v1 -ExpectExport 0
+powershell -File tests\test_native_training.ps1 -Dataset <dataset-dir> -Exp qa_wpf_32nof0 -Sr 32k -UseF0 0 -ExpectExport 0
+powershell -File tests\test_native_training.ps1 -Dataset <多说话人根目录> -Exp qa_wpf_multi -Mode multi -ExpectExport 1 -ExpectSpeakerId 0
+# 从头训练备份（旧实验目录/模型/索引移动到 *_bak_* 与 models/rvc/_backup_*）
+powershell -File tests\test_native_training.ps1 -Dataset <dataset-dir> -Exp qa_wpf_full -Resume 0
 
 # 8) 离线 CLI 参数化（有兼容模型时执行模型断言；无模型输出 Pending）
 powershell -File tests\test_offline_cli.ps1
@@ -34,4 +44,16 @@ powershell -File tests\test_f0_fallback.ps1
 powershell -File tests\test_base_filter.ps1
 ```
 
-当前结果（2026-12-19）：check_sync 0；Python 12 tests OK；host protocol 7/7；rvc math PASS；config migration（0.1.1/0.1.0→0.1.2 + ThemeImages）PASS；auto index PASS；WebUI fallback PASS；offline CLI PASS；protect 51 步与自愈 PASS；F0 损坏/缺失回退 PASS；`_base` 过滤/Setup 动态清单 PASS。真实 faiss kmeans、官方 RVC 训练、真实 RMVPE/FCPE 权重与物理麦克风/Voicemeeter 受环境限制，详见 `docs/TEST-REPORT.md`。
+2026-12-22 训练流水线补齐实测（当前 0.1.3 开发版，WPF 页面真实执行 startTraining → worker → train/）：
+
+- 40k/v2/F0=1/单说话人（PM）：PASS，`progress=100`，导出 `voice.onnx`、`content.onnx`、`features.f32`、`voice.meta.json`（speakerId=0, speakerCount=109）。
+- 48k/v2/F0=1（PM）：PASS，训练并建索引成功；ONNX 按限制跳过（`ExpectExport=0`）。
+- 32k/v2/F0=0（PM）：PASS，无 F0 filelist（3 段格式）；ONNX 按限制跳过。
+- 多说话人/40k/v2/F0=1（PM，alice_0_1 + bob_1_1）：PASS，manifest speakers=2、spk_embed_dim=110、speaker_info 正确；导出 speakerId=0, speakerCount=110。
+- v1/40k/F0=1（PM）：worker 直接实测 PASS，feature shape (1893,256)，保留 .pth 并跳过 ONNX。
+- 续训：同实验 `-Resume 1, epochs=2` 日志加载 `G_13.pth (epoch 1)` 后训练至 `Epoch: 2`；从头训练 `-Resume 0` 生成 `logs/<exp>_bak_<时间>` 与 `models/rvc/_backup_<时间>/`。
+- 清单：`tests/manifest_probe.cs` 验证 WPF「按目录生成清单」「按编辑行生成清单」；`--rows-file` 行格式 `音频文件夹路径|说话人名称|ID|重复次数`。
+- 取消：`tests/train_cancel_probe.cs` 在出现 `Training epoch` 后 stopTraining，结果 `busy=False stage=已取消`，无残留 `python.exe`（命令行含 qa_cancel）。
+- 静音样本：worker 自动生成 `logs/mute/{0_gt_wavs,1_16k_wavs,2a_f0,2b-f0nsf,3_feature256|768}` 等价资产；单说话人 filelist 含 2 条 mute 行。
+
+回归（2026-12-19/2026-12-22）：check_sync 0；Python 12 tests OK；host protocol 7/7；rvc math PASS；config migration PASS；auto index PASS；offline CLI PASS；protect 51 步与自愈 PASS；F0 损坏/缺失回退 PASS；`_base` 过滤/Setup 动态清单 PASS；`tests\test_native_inference.ps1` 于 2026-12-20 PASS（需重跑最终 0.1.3 产物）。真实 faiss kmeans、官方 RVC 训练在 2026-12-22 已阶段实测（见上）；Voicemeeter 与部分硬件项仍受环境限制，详见 `docs/TEST-REPORT-0.1.3.md`。

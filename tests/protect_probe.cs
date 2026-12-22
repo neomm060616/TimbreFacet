@@ -8,7 +8,10 @@ class ProtectProbe {
  [STAThread] static void Main(){
   try{
    var app=new Application();SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-   var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");var w=(Window)Activator.CreateInstance(t,true);
+   var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");
+   string sandbox=Environment.GetEnvironmentVariable("TF_PROBE_HOME");
+   if(!String.IsNullOrEmpty(sandbox))t.GetField("home",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,sandbox);
+   var w=(Window)Activator.CreateInstance(t,true);
    object conf=t.GetField("conf",flags).GetValue(w);
    object ai=conf.GetType().GetField("ai").GetValue(conf);
    float[] k=(float[])ai.GetType().GetField("k").GetValue(ai);

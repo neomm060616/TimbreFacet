@@ -36,6 +36,8 @@ API int profileVoice(const wchar_t* runtime,const wchar_t* dir,float* samples,in
 atomic<bool> cancelRender{false};
 API void interruptRender(int value){cancelRender=value!=0;}
 // Snapshot render, available only with the device graph stopped.
+static int lastClipF0=0;
+API int clipF0(){return lastClipF0;}
 API int convertClip(float* samples,int n,float* out,Params* params,const wchar_t* runtime,const wchar_t* dir){
  if(active||n<=0||n>48000*60||!samples||!out||!params||(!runtime&&dir))return 0;
  cancelRender=false;
@@ -55,7 +57,7 @@ API int convertClip(float* samples,int n,float* out,Params* params,const wchar_t
   if(!dir){if(!processor.process({0,n,input.data(),out}))return 0;}
   else{
    vc::loadRuntime(runtime);
-  vc::Model m(dir);infer(m);
+  vc::Model m(dir);infer(m);lastClipF0=m.actualF0;
   }
   float follow=0;
   for(int i=0;i<n;i+=240){

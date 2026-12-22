@@ -16,8 +16,8 @@ partial class MainWindow {
  void migrateLegacyHome(){
   try{
    if(File.Exists(cfg))return;
-   string baseDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TimbreFacet");
-   foreach(string ver in new[]{"0.1.1","0.1.0"}){
+   string baseDir=Directory.GetParent(home).Parent.FullName;
+   foreach(string ver in new[]{"0.1.2","0.1.1","0.1.0"}){
     string legacyDir=Path.Combine(baseDir,ver,guest?"Guest":"Account");
     string legacy=Path.Combine(legacyDir,"preferences.json");
     if(!File.Exists(legacy))continue;
@@ -61,8 +61,8 @@ partial class MainWindow {
   timer.Interval=TimeSpan.FromMilliseconds(100);timer.Tick+=delegate{if(logged){remoteTick();if(++externalTicks%10==0)pollExternal();}update();};timer.Start();
   Closing+=(sender,e)=>{
    if(clipBusy){error="文件仍在处理中，请稍后关闭";e.Cancel=true;return;}
-   timer.Stop();if(switching084||!logged)return;
-   save();finishTake(false);stop();closeExternal();stopWebUi(false);leavePreview();
+   timer.Stop();stopTraining();if(switching084||!logged)return;
+   save();finishTake(false);stop();closeExternal();stopInferencePlayback();leavePreview();
   };
  }
  [System.Runtime.InteropServices.DllImport(dll,CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)]
@@ -73,6 +73,7 @@ partial class MainWindow {
  static extern int previewPlay084(string output,IntPtr clip);
  [STAThread] static void Main(){
   var cmd=Environment.GetCommandLineArgs();
+  if(cmd.Length>1&&cmd[1]=="--tts"){Environment.ExitCode=speechWorker();return;}
   if(cmd.Length>1&&cmd[1]=="--offline-084"){Environment.ExitCode=worker084();return;}
   if(cmd.Length>1&&cmd[1]=="--rvc-offline"){Environment.ExitCode=rvcOfflineCli(cmd);return;}
   if(cmd.Length>1&&cmd[1]=="--factory-worker-084"){Environment.ExitCode=scanWorker084();return;}

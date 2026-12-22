@@ -10,7 +10,10 @@ class IndexBindProbe {
   try{
    var app=new Application();
    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-   var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");var w=(Window)Activator.CreateInstance(t,true);
+   var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");
+   string sandbox=Environment.GetEnvironmentVariable("TF_PROBE_HOME");
+   if(!String.IsNullOrEmpty(sandbox))t.GetField("home",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,sandbox);
+   var w=(Window)Activator.CreateInstance(t,true);
    object mix=Activator.CreateInstance(asm.GetType("Mix"));
    string good=args[0],bad=args[1];
    t.GetMethod("tryBindModelIndex",flags).Invoke(w,new object[]{good,mix});

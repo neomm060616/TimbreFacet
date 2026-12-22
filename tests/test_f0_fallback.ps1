@@ -11,11 +11,13 @@ foreach($base in @((Join-Path $rt 'models\rvc'),$qa)){
  if($model){break}
 }
 if(!$model){Write-Host 'Pending F0 fallback: no compatible model'; exit 0}
-$input='C:\Users\ZhuanZ\Documents\deepseek-harness\default-workspace\tang_ref.wav'
+$input=Join-Path $root 'build\speech.wav'
 if(!(Test-Path $input)){Write-Host 'Pending F0 fallback: no input wav'; exit 0}
 $tmp=Join-Path $env:TEMP ('tf12-f0-'+[guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-$rmvpe=Join-Path $model.FullName 'rmvpe.onnx'
+foreach($f in 'voice.onnx','content.onnx'){Copy-Item -LiteralPath (Join-Path $model.FullName $f) -Destination $tmp}
+$model=Get-Item $tmp
+$rmvpe=Join-Path $tmp 'rmvpe.onnx'
 $had=Test-Path $rmvpe
 $backup=Join-Path $tmp 'rmvpe.backup'
 if($had){Copy-Item -LiteralPath $rmvpe -Destination $backup -Force}

@@ -10,6 +10,9 @@ class ConfigProbe {
    var app=new Application();
    SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
    var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");
+   string sandbox=Environment.GetEnvironmentVariable("TF_PROBE_HOME");
+   if(!String.IsNullOrEmpty(sandbox))t.GetField("home",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,sandbox);
+   
    var w=(Window)Activator.CreateInstance(t,true);
    bool canSave=(bool)t.GetField("canSave",flags).GetValue(w);
    object conf=t.GetField("conf",flags).GetValue(w);

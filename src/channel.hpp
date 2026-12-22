@@ -4,7 +4,7 @@
 enum Control {InputOff,EffectOff,PostGain,Eq,Bass,Mid,Treble,Gate,Floor,Compressor,Knee,Ratio,Limiter,Ceiling,Formant,Loudness,InNoise,OutNoise,Backend,Threads,Context,PitchAlgo,RetrievalKey,Water,Flow,Reserve,Protect,IndexRadius,F0Reserve,ControlCount};
 atomic<float> knobs[ControlCount]{};
 inline constexpr float controlLow[ControlCount]={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0,0,0,0};
-inline constexpr float controlHigh[ControlCount]={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,3,100,10,3,200,50,1000,4};
+inline constexpr float controlHigh[ControlCount]={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,5,100,10,3,200,50,1000,65536};
 atomic<bool> useReference{false};
 float identityVector[256]{};
 wstring featuresFile;

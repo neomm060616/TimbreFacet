@@ -10,11 +10,14 @@ class ModelFilterProbe {
  [STAThread] static void Main(){
   try{
    var app=new Application();SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-   var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");var w=(Window)Activator.CreateInstance(t,true);
+   var asm=Assembly.LoadFrom("TimbreFacet.exe");var t=asm.GetType("MainWindow");
+   string sandbox=Environment.GetEnvironmentVariable("TF_PROBE_HOME");
+   if(!String.IsNullOrEmpty(sandbox))t.GetField("home",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,sandbox);
+   var w=(Window)Activator.CreateInstance(t,true);
+   if(!String.IsNullOrEmpty(sandbox))t.GetMethod("save",flags).Invoke(w,null);
    string root=(string)t.GetProperty("modelsRoot",flags).GetValue(w);
    Directory.CreateDirectory(Path.Combine(root,"_base"));
-   File.WriteAllBytes(Path.Combine(root,"_base","voice.onnx"),new byte[8]);
-   File.WriteAllBytes(Path.Combine(root,"_base","content.onnx"),new byte[8]);
+   if(!File.Exists(Path.Combine(root,"_base","fcpe.onnx")))throw new Exception("Missing bundled F0");
    var names=(IEnumerable)t.GetMethod("sharedModelNames",flags).Invoke(w,null);
    bool found=false;foreach(var n in names)if((string)n=="_base")found=true;
    Console.WriteLine("modelsRoot="+root+" baseFiltered="+(!found));
@@ -23,3 +26,4 @@ class ModelFilterProbe {
   }catch(Exception e){Console.WriteLine("FAIL "+e);Environment.ExitCode=2;}
  }
 }
+

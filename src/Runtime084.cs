@@ -15,7 +15,7 @@ partial class Config {
 }
 partial class MainWindow {
  readonly string[] speedNames={"极速","均衡","高音质","录音棚","自定义"};
- readonly int[] water084={2,3,4,6},chunk084={90,90,110,140},reserve084={0,0,20,40};
+ readonly int[] water084={2,3,4,6},chunk084={70,90,110,140},reserve084={0,0,20,40};
  bool retried084,retrying084;
  TextBlock resources084;
  void updateReaders(){}

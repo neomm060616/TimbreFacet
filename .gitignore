@@ -35,7 +35,10 @@ __pycache__/
 /webui/runtime/
 /webui/.venv/
 /webui/_temp/
-/webui/rvc_webui/
+/webui/rvc_webui/.venv/
+/webui/rvc_webui/assets/
+/webui/rvc_webui/logs/
+/webui/rvc_webui/TEMP/
 tools/__pycache__/
 
 # Credentials & Personal State

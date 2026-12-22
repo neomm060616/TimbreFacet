@@ -81,7 +81,7 @@ partial class MainWindow {
      if(p.modelId=="@VCTK-40k")p.modelId="@SHARED";
      if(p.modelId=="@SHARED"){
       string first=sharedModelNames().FirstOrDefault();
-      if(first==null){error="请先在 RVC WebUI 导入模型（共享模型库为空），当前配置未改变";render();return;}
+      if(first==null){error="请先把模型放入共享模型库（当前为空），当前配置未改变";render();return;}
       s.modelFolder=Path.Combine(modelsRoot,first);
      }else if(!localFolder(s.modelFolder)||missing(s.modelFolder,rvcModels)!=""){
      using(var picker=new System.Windows.Forms.FolderBrowserDialog{Description="重新匹配本机 RVC 模型 "+p.modelId}){

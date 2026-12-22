@@ -7,7 +7,10 @@ using System.Windows;
 using System.Windows.Controls;
 using F=System.Windows.FrameworkElement;
 
+partial class Config { public int inferSpeakerId=-1; public string inferSpeakerModel=""; }
 class Mix {
+ public int speakerId;
+ public string speakerModel="";
  public float input=0,send=0,ear=0,pitch=0,gate=-54,chunk=0,blend=20;
  public string dir="",index="";
  public float[] id=null;
@@ -33,6 +36,52 @@ partial class MainWindow {
    return Path.Combine(modelsRoot,"未选择模型");
   }
  }
+ public class SpName {public int id{get;set;} public string name{get;set;}}
+ public class SpMeta {public int speakerCount=1,speakerId; public SpName[] speakerInfo;}
+ static SpMeta speakers(string d){
+  try{var s=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<SpMeta>(File.ReadAllText(Path.Combine(d,"voice.meta.json")));
+   if(s.speakerCount>0&&s.speakerCount<=65536){if(s.speakerId<0||s.speakerId>=s.speakerCount)s.speakerId=0;return s;}
+  }catch{}return new SpMeta();
+ }
+ static string speakerFile(string d,int id){
+  var s=speakers(d);
+  string f=Path.Combine(d,"features_spkid"+id+".f32");
+  if(File.Exists(f))return f;
+  string alt=Path.Combine(d,"_s"+id,"features.f32");
+  if(File.Exists(alt))return alt;
+  if(Directory.Exists(d)){
+   var raw=Directory.GetFiles(d,"*_spkid"+id+".index").FirstOrDefault();
+   if(raw!=null){
+    string root=AppDomain.CurrentDomain.BaseDirectory;
+    string py=Path.Combine(root,"runtime","python","python.exe");
+    if(!File.Exists(py))py=Path.Combine(root,"webui","rvc_webui",".venv","Scripts","python.exe");
+    try{
+     var psi=new System.Diagnostics.ProcessStartInfo(py,"-IB \""+Path.Combine(root,"tools","speaker_index.py")+"\" \""+raw+"\" \""+alt+"\""){UseShellExecute=false,CreateNoWindow=true};
+     using(var proc=System.Diagnostics.Process.Start(psi)){if(!proc.WaitForExit(60000))proc.Kill();}
+    }catch(Exception e){System.Diagnostics.Debug.WriteLine(e);}
+    return alt;
+   }
+  }
+  if(id!=s.speakerId)return alt;
+  return Path.Combine(d,"features.f32");
+ }
+ F speakerPicker(bool offline){
+  var d=modelDir;var s=speakers(d);var m=conf.ai;
+  if(conf.inferSpeakerModel!=d||conf.inferSpeakerId<0||conf.inferSpeakerId>=s.speakerCount){conf.inferSpeakerId=s.speakerId;conf.inferSpeakerModel=d;}
+  if(!offline&&(m.speakerModel!=d||m.speakerId<0||m.speakerId>=s.speakerCount))tryBindModelIndex(d,m);
+  var names=Enumerable.Range(0,s.speakerCount).Select(i=>i+"").ToList();
+  foreach(var n in s.speakerInfo??new SpName[0])if(n!=null&&n.id>=0&&n.id<names.Count)names[n.id]+=" "+n.name;
+  int id=offline?conf.inferSpeakerId:m.speakerId;
+  var pick=combo(names,names[id],v=>{
+   int next=names.IndexOf(v);if(next<0||next==id)return;
+   if(offline)conf.inferSpeakerId=next;
+   else{string prev=m.index;m.speakerId=next;tryBindModelIndex(d,m);
+    if(running&&prev!=m.index){stop();toggle();}else syncMix();}
+   save();render();
+  });
+  pick.IsEnabled=names.Count>1&&!inferenceBusy;
+  return row("108 * 160",T("Speaker"),pick,T(File.Exists(speakerFile(d,id))?"已找到索引":"无对应索引",12,"sub"));
+ }
  void ensureDefaultModel(){
   if(!aiMode)return;
   if(!string.IsNullOrEmpty(conf.modelDir)&&missing(conf.modelDir,rvcModels)=="")return;
@@ -41,21 +90,34 @@ partial class MainWindow {
    if(d!=null){conf.modelDir=conf.ai.dir=d;conf.aiName=Path.GetFileName(d);tryBindModelIndex(d,conf.ai);}
   }catch{}
  }
+ int modelFeatureDim084(string dir){
+  try{
+   string f=Path.Combine(dir??"","voice.meta.json");
+   if(File.Exists(f)){
+    var meta=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(f));
+    if(meta!=null&&meta.ContainsKey("featureDim")){int d=Convert.ToInt32(meta["featureDim"]);if(d==256||d==768)return d;}
+   }
+  }catch{}
+  return 768;
+ }
  void tryBindModelIndex(string dir,Mix target){
   if(target==null)return;
   try{
-   string file=Path.Combine(dir??"","features.f32");
+   var metaSp=speakers(dir);
+   if(target.speakerModel!=dir||target.speakerId<0||target.speakerId>=metaSp.speakerCount)target.speakerId=metaSp.speakerId;
+   target.speakerModel=dir;target.k[28]=target.speakerId+1;
+   string file=speakerFile(dir,target.speakerId);
    if(!string.IsNullOrEmpty(dir)&&File.Exists(file)){
     long n=new FileInfo(file).Length;
-    long rows=n/3072;string metaFile=Path.Combine(dir,"features.meta.json");
+    int dim=modelFeatureDim084(dir);long stride=(long)dim*4;long rows=n/stride;string metaFile=Path.ChangeExtension(file,"meta.json");
     bool metaOk=true;
     if(File.Exists(metaFile)){
      try{
       var meta=json.Deserialize<Dictionary<string,object>>(File.ReadAllText(metaFile));
-      if(meta==null||!meta.ContainsKey("dim")||Convert.ToInt32(meta["dim"])!=768||!meta.ContainsKey("savedRows")||Convert.ToInt64(meta["savedRows"])!=rows)metaOk=false;
+      if(meta==null||!meta.ContainsKey("dim")||Convert.ToInt32(meta["dim"])!=dim||!meta.ContainsKey("savedRows")||Convert.ToInt64(meta["savedRows"])!=rows)metaOk=false;
      }catch{metaOk=false;}
     }
-    if(n>0&&n%3072==0&&n<=4096L*3072L&&rows>=1&&metaOk){target.index=file;return;}
+    if(n>0&&n%stride==0&&n<=4096L*stride&&rows>=1&&metaOk){target.index=file;return;}
    }
   }catch{}
   target.index="";

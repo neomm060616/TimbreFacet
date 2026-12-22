@@ -44,11 +44,12 @@ partial class MainWindow {
   }
  }
  void pickIndexFor(Mix target){
-  var d=new Microsoft.Win32.OpenFileDialog{Filter="ContentVec 768 维 float32 索引|*.f32"};
+  int dim=modelFeatureDim084(target==null?modelDir:target.dir);long stride=(long)dim*4;
+  var d=new Microsoft.Win32.OpenFileDialog{Filter="ContentVec "+dim+" 维 float32 索引|*.f32"};
   if(d.ShowDialog()!=true)return;
   if(!localFolder(Path.GetDirectoryName(d.FileName))){error="请选择本地索引";return;}
   var n=new FileInfo(d.FileName).Length;
-  if(n<=0||n%3072!=0||n>4096*3072){error="索引需 1–4096 个 768 维向量";return;}
+  if(n<=0||n%stride!=0||n>4096*stride){error="索引需 1–4096 个 "+dim+" 维向量";return;}
   target.index=d.FileName;save();render();
  }
  F rvcFiles(){
@@ -58,13 +59,13 @@ partial class MainWindow {
   var path=T(modelDir,14,"sub");path.ToolTip=modelDir;
   string indexText;
   if(string.IsNullOrEmpty(m.index))indexText="未附带索引";
-  else{try{indexText="已自动挂载索引 ("+(new FileInfo(m.index).Length/3072)+" 行) · "+m.index;}catch{indexText="索引路径不可用";}}
+  else{try{indexText="已自动挂载索引 ("+(new FileInfo(m.index).Length/((long)modelFeatureDim084(modelDir)*4))+" 行) · "+m.index;}catch{indexText="索引路径不可用";}}
   var ix=T(indexText,14,"sub");ix.ToolTip=ix.Text;
   var choose=stack(row("96 * 8 126 8 84",T("共享模型"),pick,null,btn("导入模型目录",chooseModel),null,btn("刷新",()=>{error="";render();})),
-   gap(5),row("96 * 8 126 8 84",T("模型目录"),path,null,btn("打开共享目录",()=>{try{Directory.CreateDirectory(modelsRoot);Process.Start("explorer.exe",modelsRoot);}catch{}}),null,btn("WebUI 工作台",()=>go(7),"accent")),
+   gap(5),row("96 * 8 126 8 84",T("模型目录"),path,null,btn("打开共享目录",()=>{try{Directory.CreateDirectory(modelsRoot);Process.Start("explorer.exe",modelsRoot);}catch{}}),null,btn("模型推理",()=>go(7),"accent")),
    gap(5),row("96 * 8 126 8 84",T("检索索引"),ix,null,btn("选择索引",()=>pickIndexFor(m)),null,btn("移除",()=>{m.index="";save();render();})));
   choose.IsEnabled=!running&&!externalRvcActive;
-  return box(stack(row("160 *",title("模型与索引"),T("RVC v2 · 40 kHz ONNX · 共享目录 models/rvc/",14,"sub")),gap(8),choose),"card",14);
+  return box(stack(row("160 *",title("模型与索引"),T("RVC v1/v2 · 32/40/48 kHz · F0/无 F0 · 共享目录 models/rvc/",14,"sub")),gap(8),choose,gap(5),speakerPicker(false)),"card",14);
  }
   F rvcControls(){
   var m=conf.ai;var k=m.k;
@@ -74,9 +75,9 @@ partial class MainWindow {
   string rmvpe=Path.Combine(modelDir,"rmvpe.onnx");string fcpe=Path.Combine(modelDir,"fcpe.onnx");string baseDir=Path.Combine(modelsRoot,"_base");
   bool hasR=File.Exists(rmvpe)||File.Exists(Path.Combine(baseDir,"rmvpe.onnx"));
   bool hasF=File.Exists(fcpe)||File.Exists(Path.Combine(baseDir,"fcpe.onnx"));
-  var rm=btn("RMVPE",()=>{k[21]=2;touch();render();},k[21]==2?"selected":"");rm.IsEnabled=hasR;rm.ToolTip=hasR?"RMVPE 权重存在（原生按兼容路径尝试，验证中）":"缺 _base/rmvpe.onnx（将回退 PM）";
-  var fc=btn("FCPE",()=>{k[21]=3;touch();render();},k[21]==3?"selected":"");fc.IsEnabled=hasF;fc.ToolTip=hasF?"FCPE 权重存在（原生按兼容路径尝试，验证中）":"缺 _base/fcpe.onnx（将回退 PM）";
-  var algoNote=T((k[21]==2&&!hasR)||(k[21]==3&&!hasF)?"所选算法缺权重，将安全回退 PM":"缺 _base/rmvpe.onnx 或 _base/fcpe.onnx 时只能 PM/YIN",13,"sub");
+  var rm=btn("RMVPE",()=>{k[21]=2;touch();render();},k[21]==2?"selected":"");rm.IsEnabled=hasR;rm.ToolTip=hasR?"RMVPE 权重存在，切换后请重启变声":"缺 _base/rmvpe.onnx（将回退 PM）";
+  var fc=btn("FCPE",()=>{k[21]=3;touch();render();},k[21]==3?"selected":"");fc.IsEnabled=hasF;fc.ToolTip=hasF?"FCPE 权重存在，切换后请重启变声":"缺 _base/fcpe.onnx（将回退 PM）";
+  var algoNote=T((k[21]==2&&!hasR)||(k[21]==3&&!hasF)?"所选算法缺权重，将安全回退 PM":"切换神经音高算法后请重新启动变声，实际算法见实时电平",13,"sub");
   F radius=string.IsNullOrEmpty(m.index)?pad(T("检索半径   ·   选取索引后可调",14,"sub"),0,6,0,6):dial("检索半径",k[27],0,1000,0,"",x=>{k[27]=x;touch();},false,true);
   var left=box(stack(title("常规设置"),line(),
     dial("静音门限",m.gate,-80,-20,-54,"dB",x=>{m.gate=x;touch();}),
@@ -84,20 +85,20 @@ partial class MainWindow {
     param(14,"共振峰后处理",-8,8,"半音"),
     string.IsNullOrEmpty(m.index)?pad(T("检索比例   ·   选取索引后可调",14,"sub"),0,6,0,6):param(22,"检索比例",0,100,"%"),
     radius,protect,param(15,"响度跟随",0,100,"%"),param(2,"音量增益",-18,12,"dB"),gap(8),
-    row("114 8 * 8 * 8 * 8",T("音高算法"),btn("PM",()=>{k[21]=0;touch();render();},k[21]==0?"selected":""),null,btn("YIN",()=>{k[21]=1;touch();render();},k[21]==1?"selected":""),null,rm,null,fc),algoNote));
-  var modes=new[]{"自动选择","CPU","DirectML · NVIDIA"};var sizes=new[]{"自动","90 ms","110 ms","140 ms"};
+    row("114 8 * 8 * 8 * 8 *",T("音高算法"),btn("PM",()=>{k[21]=0;touch();render();},k[21]==0?"selected":""),null,btn("YIN",()=>{k[21]=1;touch();render();},k[21]==1?"selected":""),null,rm,null,fc),row("* 8 *",btn("Harvest",()=>{k[21]=4;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==4?"selected":""),null,btn("CREPE",()=>{k[21]=5;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==5?"selected":"")),algoNote));
+  var modes=new[]{"自动选择","CPU","DirectML · GPU"};var sizes=new[]{"自动","70 ms","90 ms","110 ms","140 ms"};
   var chunk=combo(sizes,m.chunk==0?sizes[0]:m.chunk+" ms",x=>{m.chunk=x==sizes[0]?0:int.Parse(x.Split(' ')[0]);save();});chunk.IsEnabled=k[18]!=1;
   var reload=stack(row("114 * 8 82 *",T("推理后端"),combo(modes,modes[(int)k[18]],x=>{k[18]=Array.IndexOf(modes,x);save();render();}),null,T("GPU 分块"),chunk),
    param(19,"CPU 线程",1,12,"个"),param(23,"输出预填充",2,10,"块"),param(25,"额外缓冲",0,200,"ms"));reload.IsEnabled=!running;
   var right=box(stack(title("性能设置"),line(),reload,T("以上下次启动生效 · CPU 分块固定 140 ms",14,"sub"),line(),
    dial("交叉淡化",m.blend,10,20,20,"ms",x=>{m.blend=x;touch();},false,true),param(20,"有效上下文",250,605,"ms"),
-   wrapNote("ONNX 输入窗为 605 ms，超出所选范围的历史帧补零。RVC 模型索引与训练请在 WebUI 工作台完成。")));
+   wrapNote("ONNX 输入窗为 605 ms，超出所选范围的历史帧补零。RVC 模型索引与单次推理请在「模型推理」页完成。")));
   return stack(row("* 12 *",left,null,right),gap(10),box(row("* 18 *",noiseFor(m,16,"输入降噪"),null,noiseFor(m,17,"输出降噪")),"card",12));
  }
  F rvcPage(){
   var ex=btn(board.exclusive?"外发优先独占":"外发共享",()=>{board.exclusive=!board.exclusive;save();render();});
   var cap=btn(board.micExclusive?"麦克风独占":"麦克风共享",()=>{board.micExclusive=!board.micExclusive;save();render();});ex.IsEnabled=cap.IsEnabled=!running&&!externalRvcActive;
   var dev=box(stack(row("* 132 8 145",title("音频设备"),cap,null,ex),line(),wrapNote("WASAPI · 48 kHz 固定混音，设备格式自动转换。更改下次启动生效。麦克风独占失败时不自动切换。"),gap(),btn("监听与发布设备",()=>go(1))));
-  return stack(box(row("* 8 *",title("RVC 调参"),btn("返回实时变声",()=>go(0),"accent"),null,btn("RVC WebUI 工作台",()=>go(7),"main"))),gap(),rvcFiles(),gap(10),row("* 12 *",deviceBox(false),null,dev),gap(10),rvcControls(),gap(),processors(false),gap(10),liveControls());
+  return stack(box(row("* 8 *",title("RVC 调参"),btn("返回实时变声",()=>go(0),"accent"),null,btn("模型推理",()=>go(7),"main"))),gap(),rvcFiles(),gap(10),row("* 12 *",deviceBox(false),null,dev),gap(10),rvcControls(),gap(),processors(false),gap(10),liveControls());
  }
 }

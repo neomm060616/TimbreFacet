@@ -11,7 +11,7 @@ inline bool setLive(const Frame& f){
  modelShift=std::clamp(f.shift,-24.f,24.f);
  gateDb=std::clamp(f.gate,-80.f,-20.f);
  blendMs=std::clamp(f.blend,0,20);
- chunkMs=(f.chunk==90||f.chunk==110||f.chunk==140)?f.chunk:0;
+ chunkMs=(f.chunk==70||f.chunk==90||f.chunk==110||f.chunk==140)?f.chunk:0;
  for(int j=0;j<ControlCount;++j)knobs[j]=f.controls[j]==0.f?0.f:std::clamp(f.controls[j],controlLow[j],controlHigh[j]);
  return true;
 }
@@ -21,7 +21,7 @@ template<class Model> int serve(Frame& f,Model& m,HANDLE request,HANDLE response
  f.backend=m.gpu;f.hop=n;f.future=m.future;
  SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
  for(int i=0;i<(m.gpu?4:1);i++)m.convert(f.in,f.out);
- if constexpr(is_same_v<Model,vc::Model>)fill_n(m.tail,800,0.f);
+ if constexpr(is_same_v<Model,vc::Model>)fill(m.tail.begin(),m.tail.end(),0.f);
  f.ack=0;unsigned expected=0;
  HANDLE events[]={owner,request};
  for(;;){
@@ -29,7 +29,8 @@ template<class Model> int serve(Frame& f,Model& m,HANDLE request,HANDLE response
   if(WaitForMultipleObjects(2,events,FALSE,INFINITE)!=WAIT_OBJECT_0+1||f.stop)return 0;
   if(f.magic!=version||f.hop!=n||f.seq!=++expected)return 7;
   if(!setLive(f))return 7;
-  m.convert(f.in,f.out);f.alignment=m.alignment;f.ack=expected;
+  m.convert(f.in,f.out);if constexpr(is_same_v<Model,vc::Model>)f.actualF0=m.actualF0;
+  f.alignment=m.alignment;f.ack=expected;
  }
 }
 }

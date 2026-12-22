@@ -1,5 +1,5 @@
 #pragma once
-// R51 stage-1 inference stream protocol (version 0x08410002; Mix.k 26 -> 29).
+// R51 stage-1 inference stream protocol (version 0x08410003; Mix.k 26 -> 29).
 // One unnamed shared mapping and four inherited handles are passed to the child:
 // mapping, request event, response event, and owner (parent process handle).
 // Exactly one block is outstanding. The parent sets magic/bytes/dir/index and
@@ -8,12 +8,12 @@
 // max(500, hop/48*4) ms. The owner handle detects parent death. A layout or
 // semantic change must bump version and update both sides and the test double.
 namespace isolated084 {
-constexpr unsigned version=0x08410002;
+constexpr unsigned version=0x08410003;
 constexpr int controlSlots=29;
 constexpr int maxBlockSamples=6720;
 struct Frame {
  unsigned magic,bytes,seq,ack;
- int backend,hop,future,alignment,ref,chunk,blend,error,stop;
+ int backend,hop,future,alignment,ref,chunk,blend,error,stop,actualF0;
  float controls[controlSlots],shift,gate,identity[256];
  wchar_t dir[32768],index[32768];
  float in[maxBlockSamples],out[maxBlockSamples];

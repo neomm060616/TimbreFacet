@@ -49,7 +49,7 @@ inline void spawn084(const wstring& root,const wstring& exe,wstring cmd,Handle& 
 struct Bridge {
  Handle file,request,response,owner,process,job;
  View view;
- bool gpu=false;int hop=0,future=0,alignment=0;
+ bool gpu=false;int hop=0,future=0,alignment=0,actualF0=0;
  atomic<bool>& cancelled;
  unsigned seq=0;
  explicit Bridge(atomic<bool>& q):cancelled(q){}
@@ -106,7 +106,7 @@ struct Bridge {
   if(!SetEvent(request.h))throw Failure{7};
   wait(max(500,hop/48*4));
   if(f.hop!=hop||!all_of(f.out,f.out+hop,[](float v){return isfinite(v);}))throw Failure{7};
-  alignment=f.alignment;copy_n(f.out,hop,out);
+  actualF0=f.actualF0;alignment=f.alignment;copy_n(f.out,hop,out);
  }
 };
 }

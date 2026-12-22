@@ -200,17 +200,20 @@ class Encoder(nn.Module):
 
 
 class TextEncoder(nn.Module):
-    def __init__(self, in_channels, out_channels, hidden, filter_channels, n_heads, n_layers, kernel_size):
+    def __init__(self, in_channels, out_channels, hidden, filter_channels, n_heads, n_layers, kernel_size, f0=True):
         super().__init__()
         self.out_channels = out_channels
         self.hidden = hidden
         self.emb_phone = Linear(in_channels, hidden)
-        self.emb_pitch = Embedding(256, hidden)
+        if f0:
+            self.emb_pitch = Embedding(256, hidden)
         self.encoder = Encoder(hidden, filter_channels, n_heads, n_layers, kernel_size)
         self.proj = Conv1d(hidden, out_channels * 2, 1)
 
-    def forward(self, phone, pitch):
-        x = self.emb_phone(phone) + self.emb_pitch(pitch)
+    def forward(self, phone, pitch=None):
+        x = self.emb_phone(phone)
+        if pitch is not None:
+            x = x + self.emb_pitch(pitch)
         x = F.leaky_relu(x * math.sqrt(self.hidden), 0.1)
         x = self.encoder(x.transpose(1, -1))
         stats = self.proj(x)
@@ -351,8 +354,9 @@ class GeneratorNSF(nn.Module):
     """NSF-HiFiGAN decoder; ``har`` is the (already tanh(linear)-merged) sine source."""
 
     def __init__(self, initial_channel, resblock, resblock_kernel_sizes, resblock_dilation_sizes,
-                 upsample_rates, upsample_initial_channel, upsample_kernel_sizes, gin_channels):
+                 upsample_rates, upsample_initial_channel, upsample_kernel_sizes, gin_channels, f0=True):
         super().__init__()
+        self.use_f0 = f0
         self.num_kernels = len(resblock_kernel_sizes)
         self.num_upsamples = len(upsample_rates)
         self.conv_pre = Conv1d(initial_channel, upsample_initial_channel, 7, 1, padding=3)
@@ -361,11 +365,12 @@ class GeneratorNSF(nn.Module):
         for i, (u, k) in enumerate(zip(upsample_rates, upsample_kernel_sizes)):
             c_cur = upsample_initial_channel // (2 ** (i + 1))
             self.ups.append(WNConvTranspose1d(upsample_initial_channel // (2 ** i), c_cur, k, u, (k - u) // 2))
-            if i + 1 < len(upsample_rates):
-                s = math.prod(upsample_rates[i + 1 :])
-                self.noise_convs.append(Conv1d(1, c_cur, s * 2, stride=s, padding=s // 2))
-            else:
-                self.noise_convs.append(Conv1d(1, c_cur, 1))
+            if f0:
+                if i + 1 < len(upsample_rates):
+                    s = math.prod(upsample_rates[i + 1 :])
+                    self.noise_convs.append(Conv1d(1, c_cur, s * 2, stride=s, padding=s // 2))
+                else:
+                    self.noise_convs.append(Conv1d(1, c_cur, 1))
         rb = ResBlock1 if str(resblock) == "1" else ResBlock2
         self.resblocks = nn.ModuleList()
         ch = upsample_initial_channel
@@ -376,12 +381,13 @@ class GeneratorNSF(nn.Module):
         self.conv_post = Conv1d(ch, 1, 7, 1, padding=3, bias=False)
         self.cond = Conv1d(gin_channels, upsample_initial_channel, 1)
 
-    def forward(self, x, har, g):
+    def forward(self, x, har=None, g=None):
         x = self.conv_pre(x) + _point_conv(self.cond, g)
         for i in range(self.num_upsamples):
             x = F.leaky_relu(x, LRELU_SLOPE)
             x = self.ups[i](x)
-            x = x + _source_conv(self.noise_convs[i], har)
+            if self.use_f0:
+                x = x + _source_conv(self.noise_convs[i], har)
             xs = None
             for j in range(self.num_kernels):
                 r = self.resblocks[i * self.num_kernels + j](x)
@@ -395,16 +401,17 @@ class GeneratorNSF(nn.Module):
 class MobileSynth(nn.Module):
     """Holds enc_p / flow / dec with RVC parameter names."""
 
-    def __init__(self, cfg: List, phone_dim: int):
+    def __init__(self, cfg: List, phone_dim: int, f0=True):
         super().__init__()
         (spec_channels, segment_size, inter_channels, hidden_channels, filter_channels, n_heads, n_layers,
          kernel_size, p_dropout, resblock, resblock_kernel_sizes, resblock_dilation_sizes, upsample_rates,
          upsample_initial_channel, upsample_kernel_sizes, spk_embed_dim, gin_channels, sr) = cfg[:18]
         self.inter_channels = inter_channels
-        self.enc_p = TextEncoder(phone_dim, inter_channels, hidden_channels, filter_channels, n_heads, n_layers, kernel_size)
+        self.f0 = f0
+        self.enc_p = TextEncoder(phone_dim, inter_channels, hidden_channels, filter_channels, n_heads, n_layers, kernel_size, f0=f0)
         self.flow = ResidualCouplingBlock(inter_channels, hidden_channels, 5, 1, 3, gin_channels)
         self.dec = GeneratorNSF(inter_channels, resblock, resblock_kernel_sizes, resblock_dilation_sizes,
-                                upsample_rates, upsample_initial_channel, upsample_kernel_sizes, gin_channels)
+                                upsample_rates, upsample_initial_channel, upsample_kernel_sizes, gin_channels, f0=f0)
         self.upp = math.prod(upsample_rates)
 
 

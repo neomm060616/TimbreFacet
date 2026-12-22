@@ -30,7 +30,7 @@ API void mixSettings(float* values,int off){
  if(sendOff||!sendGain||!preGain)invalidateCheck();
  if(active&&(sendOff||!sendGain))sendAfter=pts.load();
  modelShift=clamp(values[3],-24.f,24.f);gateDb=clamp(values[4],-80.f,-20.f);
- int h=int(clamp(values[5],-1.f,500.f));chunkMs=(h==90||h==110||h==140)?h:0;
+ int h=int(clamp(values[5],-1.f,500.f));chunkMs=(h==70||h==90||h==110||h==140)?h:0;
  blendMs=clamp(int(clamp(values[6],10.f,20.f)),10,20);
 }
 API void readMeters(float* out){

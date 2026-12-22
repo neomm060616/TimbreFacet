@@ -1,0 +1,107 @@
+using System;
+using System.Linq;
+using System.Speech.Synthesis;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Threading.Tasks;
+
+partial class MainWindow {
+ static int speechWorker(){
+  Console.SetOut(new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false)){AutoFlush=true});
+  try{
+   var data=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string,string>>(new StreamReader(Console.OpenStandardInput(),Encoding.UTF8).ReadToEnd());
+   using(var s=new SpeechSynthesizer()){
+    var voice=s.GetInstalledVoices().Where(x=>x.Enabled).Select(x=>x.VoiceInfo).First(x=>x.Culture.Name+" "+x.Name==data["voice"]);
+    s.SelectVoice(voice.Name);s.Rate=int.Parse(data["rate"]);s.Volume=int.Parse(data["volume"]);
+    int pitch=int.Parse(data["pitch"]);if(Math.Abs(pitch)>10||string.IsNullOrWhiteSpace(data["text"]))throw new ArgumentException("检查文本和音高");
+    string path=Path.GetFullPath(data["output"]);Directory.CreateDirectory(Path.GetDirectoryName(path));
+    string tmp=path+"."+Guid.NewGuid()+".wav";
+    try{
+     s.SetOutputToWaveFile(tmp);
+     s.SpeakProgress+=delegate(object o,SpeakProgressEventArgs e){Console.WriteLine("朗读 "+e.Text);};
+     s.SpeakSsml("<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\""+voice.Culture.Name+"\"><prosody pitch=\""+(pitch>=0?"+":"")+pitch+"st\">"+System.Security.SecurityElement.Escape(data["text"])+"</prosody></speak>");
+     s.SetOutputToNull();File.Copy(tmp,path,true);Console.WriteLine(path);
+    }finally{if(File.Exists(tmp))File.Delete(tmp);}
+   }
+   return 0;
+  }catch(Exception ex){Console.WriteLine(ex.Message);return 1;}
+ }
+ void workbench(string kind){
+  var panel=new StackPanel{Margin=new Thickness(20)};
+  var win=new Window{Owner=this,Title=kind,Width=680,Height=740,Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};
+  var fields=new Dictionary<string,Func<string>>();
+  Action<string,string,string,string> field=(key,label,value,type)=>{
+   panel.Children.Add(new TextBlock{Text=label,Margin=new Thickness(0,8,0,3)});
+   if(type=="list"){
+    var c=new ComboBox{ItemsSource=value.Split('|'),SelectedIndex=0,MinHeight=28};
+    panel.Children.Add(c);fields[key]=()=>Convert.ToString(c.SelectedItem);return;
+   }
+   var line=new DockPanel();panel.Children.Add(line);
+   var t=new TextBox{Text=value,MinHeight=28,AcceptsReturn=key=="text",TextWrapping=TextWrapping.Wrap};
+   if(type!=""){
+    var browse=new Button{Content="浏览",Width=65};
+    DockPanel.SetDock(browse,Dock.Right);line.Children.Add(browse);
+    browse.Click+=delegate{
+     if(type=="dir"){using(var d=new System.Windows.Forms.FolderBrowserDialog())if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK)t.Text=d.SelectedPath;}
+     else{Microsoft.Win32.FileDialog d=type=="save"?(Microsoft.Win32.FileDialog)new Microsoft.Win32.SaveFileDialog{DefaultExt=".wav"}:new Microsoft.Win32.OpenFileDialog();if(d.ShowDialog(win)==true)t.Text=d.FileName;}
+    };
+   }
+   line.Children.Add(t);fields[key]=()=>t.Text;
+  };
+  string script="rvc_model_tools.py";
+  if(kind=="模型处理"){
+   field("op","操作  merge 融合 / extract 提取 / info 修改说明 / inspect 查看","merge|extract|info|inspect","list");
+   field("a","模型 A 或训练检查点","","file");field("b","模型 B（融合）","","file");
+   field("alpha","A 权重","0.5","");field("sr","采样率","40k|32k|48k","list");
+   field("version","版本","v2|v1","list");field("f0","F0","1|0","list");
+   field("name","另存名称（不含扩展名）","","");field("info","说明","","");
+  }
+  if(kind=="人声分离"){
+   script="separate.py";
+   field("input","音频文件","","file");field("batch","批量目录（优先）","","dir");
+   field("output","输出目录","","dir");field("model","分离模型","去伴奏|去混响|去混响（激进）|去伴奏（激进）|提主旋律","list");
+   field("format","输出格式","wav|flac|mp3|m4a","list");field("dtype","DirectML 精度","auto|fp16|fp32","list");
+  }
+  if(kind=="TTS"){
+   using(var synth=new SpeechSynthesizer()){
+    var voices=synth.GetInstalledVoices().Where(x=>x.Enabled).Select(x=>x.VoiceInfo.Culture.Name+" "+x.VoiceInfo.Name).ToArray();
+    if(voices.Length==0){MessageBox.Show("未找到 Windows 离线语音，请在系统语言设置中安装语音包");return;}
+    field("voice","语言与音色",string.Join("|",voices),"list");
+   }
+   field("text","合成文本","","");field("rate","语速 -10 至 10","0","");field("pitch","音高 -10 至 10 半音","0","");
+   field("volume","音量 0 至 100","90","");field("output","WAV 文件",Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),"speech-"+DateTime.Now.ToString("yyyyMMddHHmmss")+".wav"),"save");
+  }
+  var log=new TextBox{IsReadOnly=true,Height=150,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+  var bar=new ProgressBar{Height=6,Margin=new Thickness(0,12,0,8)};
+  panel.Children.Add(bar);
+  var actions=new StackPanel{Orientation=Orientation.Horizontal};panel.Children.Add(actions);panel.Children.Add(log);
+  var start=new Button{Content="开始",Width=100};var cancel=new Button{Content="停止",Width=100,IsEnabled=false};
+  actions.Children.Add(start);actions.Children.Add(cancel);
+  if(kind=="TTS"){
+   actions.Children.Add(btn("试听",()=>{try{new System.Media.SoundPlayer(fields["output"]()).Play();}catch(Exception ex){log.Text=ex.Message;}}));
+   actions.Children.Add(btn("打开目录",()=>{try{Process.Start("explorer.exe","\""+Path.GetDirectoryName(fields["output"]())+"\"");}catch(Exception ex){log.Text=ex.Message;}}));
+  }
+  bool cancelled=false;Process proc=null;Microsoft.Win32.SafeHandles.SafeFileHandle job=null;
+  Action kill=()=>{if(job!=null)job.Dispose();};
+  cancel.Click+=delegate{cancelled=true;cancel.IsEnabled=false;kill();};win.Closing+=delegate{kill();};
+  start.Click+=async delegate{
+   try{
+    var data=new Dictionary<string,string>();foreach(var item in fields)data[item.Key]=item.Value();
+    var psi=new ProcessStartInfo(importPython084(),"-X utf8 -IBu \""+Path.Combine(rootDir,"tools",script)+"\""){WorkingDirectory=rootDir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
+    if(kind=="TTS"){psi.FileName=Path.Combine(rootDir,"TimbreFacet.exe");psi.Arguments="--tts";}
+    var bytes=Encoding.UTF8.GetBytes(json.Serialize(data));log.Text="启动中…\r\n";
+    cancelled=false;proc=Process.Start(psi);job=bindOffline084(proc);start.IsEnabled=false;cancel.IsEnabled=bar.IsIndeterminate=true;
+    DataReceivedEventHandler append=(s,e)=>{if(e.Data!=null)log.Dispatcher.BeginInvoke(new Action(()=>{log.AppendText(e.Data+"\r\n");log.ScrollToEnd();}));};
+    proc.OutputDataReceived+=append;proc.ErrorDataReceived+=append;proc.BeginOutputReadLine();proc.BeginErrorReadLine();
+    proc.StandardInput.BaseStream.Write(bytes,0,bytes.Length);proc.StandardInput.Close();
+    await Task.Run(()=>proc.WaitForExit());log.AppendText(cancelled?"已取消\r\n":proc.ExitCode==0?"完成\r\n":"停止或失败 "+proc.ExitCode+"\r\n");
+   }catch(Exception ex){log.AppendText(ex.Message);}
+   finally{kill();job=null;if(proc!=null)proc.Dispose();proc=null;start.IsEnabled=true;cancel.IsEnabled=bar.IsIndeterminate=false;}
+  };
+  win.ShowDialog();
+ }
+}

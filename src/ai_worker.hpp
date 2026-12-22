@@ -37,7 +37,8 @@ struct AiWorker {
  Packet current{};
  int position=0;
  i64 consumed=0,discardUntil=0;
- int stalled=0;
+ int stalled=0,ramp=0;
+ atomic<int> underruns{0},actualF0{0},overBudget{0};
  bool playing=false;
  explicit AiWorker(wstring runtime,wstring dir){
   worker=thread([this,runtime,dir]{
@@ -46,7 +47,7 @@ struct AiWorker {
     auto stream=[&](auto& model){
     SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
     processId=GetProcessId(model.process.h);
-    gpu=model.gpu;hop=model.hop;preload=(gpu?hop/48+70:400)+int(knobs[Reserve]);
+    gpu=model.gpu;hop=model.hop;preload=(gpu?hop/48+(hop==3360?65:95):400)+int(knobs[Reserve]);
     vector<float> in(hop),out(hop);
     state=2;
     int used=0;i64 startAt=0;
@@ -66,6 +67,8 @@ struct AiWorker {
       auto t=chrono::steady_clock::now();
       model.convert(in.data(),out.data());
       lastMs=chrono::duration<float,milli>(chrono::steady_clock::now()-t).count();
+      actualF0=model.actualF0;
+      if(lastMs>hop/48.f)overBudget++;
       runs++;
       if(quit)return;
       for(int k=0;k<hop;k+=240){
@@ -102,9 +105,12 @@ struct AiWorker {
    if(position>=current.n){
     if(!output.get(current)){
      gap=b.pts+i;stalled+=b.n-i;
-     if(state.exchange(2)==3)silenceSend();
-     discardUntil=max(discardUntil,b.pts+b.n);
-     fill_n(b.out,b.n,0.f);
+     if(state.exchange(2)==3){underruns++;silenceSend();}
+     ramp=240;
+     // Retain valid samples and taper into the zero-filled remainder.
+     // Mute boundaries remain enforced independently by discardUntil.
+     int fade=min(i,120);
+     for(int j=0;j<fade;j++)b.out[i-1-j]*=float(j)/fade;
      if(stalled>hop){fault=8;return false;}
      return true;
     }
@@ -112,6 +118,7 @@ struct AiWorker {
    }
    if(current.pts+position>=discardUntil){
     b.out[i]=current.data[position];
+    if(ramp>0){b.out[i]*=(240-ramp)/240.f;--ramp;}
     if(waiting){state=3;waiting=false;}
    }
    position++;
@@ -122,6 +129,11 @@ struct AiWorker {
 AiWorker* ai=nullptr;
 API unsigned inferencePid084(){return ai?ai->processId.load():0;}
 API int inferenceHop084(){return ai&&ai->state>=2?ai->hop:0;}
+API void streamStats(int* stats){
+ if(!ai||ai->state<2)return;
+ stats[0]=ai->hop/48;stats[1]=ai->output.size()*5;
+ stats[2]=ai->underruns;stats[3]=ai->overBudget;stats[4]=ai->actualF0;
+}
 API int gpuActive(){return ai&&ai->state>=2&&ai->gpu;}
 API int aiStatus(float* ms,int* count){
  if(!ai)return 0;

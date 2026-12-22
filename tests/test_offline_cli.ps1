@@ -8,7 +8,7 @@ if(!$model){
  $qa=Join-Path (Split-Path $root -Parent) '_qa-runtime\models\rvc'
  if(Test-Path $qa){$model=Get-ChildItem $qa -Directory -ErrorAction SilentlyContinue | Where-Object { (Test-Path (Join-Path $_.FullName 'voice.onnx')) -and (Test-Path (Join-Path $_.FullName 'content.onnx')) } | Select-Object -First 1}
 }
-$input='C:\Users\ZhuanZ\Documents\deepseek-harness\default-workspace\tang_ref.wav'
+$input=Join-Path $root 'build\speech.wav'
 if(!$model -or !(Test-Path $input)){
  Write-Host 'Pending offline CLI: 缺兼容模型或输入 WAV；参数校验另行执行'
  & $exe --rvc-offline 2>$null

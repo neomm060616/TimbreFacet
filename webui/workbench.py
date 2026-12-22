@@ -116,6 +116,8 @@ def run(args, timeout=600, cwd=None):
 
 def python_for_rvc():
     cands = [os.environ.get("RVC_WEBUI_PYTHON", ""),
+             os.path.join(CFG["webui"], "rvc_webui", ".venv", "Scripts", "python.exe"),
+             os.path.join(CFG["webui"], "rvc_webui", "runtime", "python.exe"),
              os.path.join(CFG["webui"], ".venv", "Scripts", "python.exe"),
              os.path.join(CFG["webui"], "runtime", "python.exe"),
              os.path.join(CFG["root"], "runtime", "python.exe")]

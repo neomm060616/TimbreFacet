@@ -53,7 +53,7 @@ partial class MainWindow {
   normalizeMix(m);
   if(m.k.Length!=29||(m.id!=null&&!validId(m)))throw new Exception("参数或音色特征格式错误");
   int[] lo={0,0,-18,0,-12,-12,-12,0,-80,0,-48,1,0,-18,-8,0,-80,-80,0,1,250,0,0,2,1,0,0,0,0};
-  int[] hi={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,3,100,10,3,200,50,1000,4};
+  int[] hi={1,1,12,1,12,12,12,1,-15,1,-3,12,1,0,8,100,0,0,2,12,605,5,100,10,3,200,50,1000,65536};
   for(int i=0;i<29;i++)if(!(m.k[i]>=lo[i]&&m.k[i]<=hi[i]))throw new Exception("参数越界");
   foreach(int i in new[]{0,1,3,7,9,12,18,19,20,21,23,24,25,26,27,28})if(m.k[i]!=Math.Round(m.k[i]))throw new Exception("整数参数无效");
  }
@@ -70,7 +70,7 @@ partial class MainWindow {
   }
   if(m.k[26]<0)m.k[26]=0;else if(m.k[26]>50)m.k[26]=50;
   if(m.k[27]<0)m.k[27]=0;else if(m.k[27]>1000)m.k[27]=1000;
-  if(m.k[28]<0)m.k[28]=0;else if(m.k[28]>4)m.k[28]=4;
+  if(m.k[28]<0)m.k[28]=0;else if(m.k[28]>65536)m.k[28]=0;
   if(changed){try{note("normalizeMix: rounded k[21/26/27/28] tolerance 1e-3");}catch{}}
  }
  Preset portablePreset(bool include){

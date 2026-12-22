@@ -1,1 +1,1 @@
-# Shared RVC model directory. Put each voice in models/rvc/<name>/ with voice.onnx and content.onnx.
+# Keep models/rvc directory

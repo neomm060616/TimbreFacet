@@ -80,16 +80,17 @@ partial class MainWindow {
   var b=btn(listening?"●  已开启":"○  已关闭",delegate{listening=!listening;raw=solo=false;apply();render();},listening?"selected":"");b.IsEnabled=running&&hasMonitor();return b;
  }
  F desk(){
-  var run=btn(externalRvcActive?"管理 RVC 原窗":running?"停止变声":needScan?"重新检测":"开始变声",()=>{if(externalRvcActive)go(1);else toggle();},"main");run.Height=48;
+  var run=btn(running?"停止变声":needScan?"重新检测":"开始变声",()=>{toggle();},"main");run.Height=48;
   var mute=btn(muted?"解除静音":"全局静音",delegate{muted=!muted;if(muted)lockSend("");apply();render();},muted?"selected":"");mute.IsEnabled=running;
-  engine=T(externalRvcActive?"原窗管理":kind+" · "+(missingEngine()!=""?"模型缺失":mic!=null&&!needScan?"已就绪":"待检测"),15,"sub");engine.HorizontalAlignment=H.Right;
+  engine=T(kind+" · "+(missingEngine()!=""?"模型缺失":mic!=null&&!needScan?"已就绪":"待检测"),15,"sub");engine.HorizontalAlignment=H.Right;
+  perf=T(aiMode?"开始变声后显示后端、队列和欠载统计":"DSP 直通处理",13,"sub");
   latency=T("未测量",15);latency.HorizontalAlignment=H.Right;
   var modes=box(stack(row("* 160",title("变声引擎"),btn("RVC 调参",()=>go(5),"accent")),gap(14),
-   row("* 6 * 6 *",btn("内置 RVC",()=>selectEngine(true),aiMode?"selected":""),null,btn("低延迟 DSP",()=>selectEngine(false),!aiMode?"selected":""),null,btn("RVC WebUI 工作台",()=>go(7),"accent")),
-   gap(12),T(externalRvcActive?"请在原窗设置设备和启停，关闭后再启动内置引擎。":aiMode?"RVC v2   /   本地 ONNX 模型，可在 WebUI 工作台训练、建索引和导出":"原生 DSP   /   适合低延迟通话，支持音高和共振峰调节",14,"sub")));
+   row("* 6 * 6 *",btn("内置 RVC",()=>selectEngine(true),aiMode?"selected":""),null,btn("低延迟 DSP",()=>selectEngine(false),!aiMode?"selected":""),null,btn("模型推理",()=>go(7),"accent")),
+   gap(12),T(aiMode?"RVC v2   /   本地 ONNX 模型，可在模型推理页单次转换、在模型库管理":"原生 DSP   /   适合低延迟通话，支持音高和共振峰调节",14,"sub")));
   var left=stack(modes,gap(),deviceBox(false),gap(),box(row("1.2* 10 114 *",run,null,mute,engine)),gap(),
    box(stack(row("* 140",title("实时电平"),btn("混音与送麦",()=>go(4),"accent")),gap(14),meter(0),gap(12),meter(1),line(),
-   row("* 130",label("metrics.latency",aiMode?"单块推理耗时":"内部处理耗时"),latency))));
+   row("* 130",label("metrics.latency",aiMode?"单块推理耗时":"内部处理耗时"),latency),gap(6),perf)));
   var list=aiMode?combo(conf.voices.Keys.Concat(new[]{"默认音色",conf.aiName}).Distinct(),conf.aiName,x=>voice(x)):combo(defaults.Keys.Concat(conf.presets.Keys).Concat(new[]{conf.selected}).Distinct(),conf.selected,x=>choose(x));
   var presets=box(stack(row("* 108",title("当前音色"),btn("另存预设",storePreset)),gap(13),list,gap(),
     T(aiMode?(string.IsNullOrEmpty(conf.modelDir)?"共享模型库 · "+modelsRoot:"自选模型   ·   "+new DirectoryInfo(modelDir).Name):"音高 "+val[0].ToString("+0.#;-0.#;0")+" 半音     共振峰 "+val[1].ToString("+0.#;-0.#;0")+"     强度 "+val[2].ToString("0")+"%",15,"sub"),gap(),
@@ -135,7 +136,7 @@ partial class MainWindow {
   var account=box(stack(title("账号"),gap(18),row("* 140",label("account.user",user),btn(accountAction,logout))));
   var left=stack(preferences084(),gap(16),performancePanel(),gap(16),appearance,gap(16),files,gap(16),account);
   diag=T("",16);diag.LineHeight=36;
-  return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             "+BuildInfo.Version),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("RVC WebUI 工作台",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
+  return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             "+BuildInfo.Version),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("模型推理",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
  }
  void go(int n){navigateSection084(n,-1);}
  void navigateSection084(int target,int section){
@@ -163,7 +164,7 @@ partial class MainWindow {
   Action focusAfterRender=delegate{if(restore==null||!restore.IsEnabled)return;System.Windows.Input.FocusManager.SetFocusedElement(this,restore);if(hadKeyboard&&IsActive)restore.Focus();};
   finishTake(false);theme();routeLabel=null;
   var nav=stack(T("音棱",25,"ink",true),gap(5),T("TimbreFacet "+BuildInfo.Version,14,"sub"),gap(31));
-  foreach(int i in new[]{0,7,6,4,1}){
+  foreach(int i in new[]{0,7,6,8,4,1}){
    int n=i;string caption=titles[i];var b=btn(label(icons[i],caption,"ink"),()=>go(n));b.Height=50;b.HorizontalContentAlignment=H.Stretch;
    System.Windows.Automation.AutomationProperties.SetName(b,local084(caption));identify(b,"nav-"+i);
    nav.Children.Add(b);nav.Children.Add(gap(5));
@@ -176,7 +177,7 @@ partial class MainWindow {
   var themeButton=btn(new[]{"极昼白","星云紫","录音棚黑","赛博霓虹"}[paletteId],()=>setPalette((paletteId+1)%4));identify(themeButton,"theme");
   var header=row("Auto 12 156 * 111 10 52",T(titles[page],27,"ink",true),null,state,warning,themeButton,null,settingsButton);
   refreshBoard=null;showOfficial=null;remoteTab=false;
-  F body=page==0?desk():page==1?routing():page==2?settings():page==4?consolePage():page==5?rvcPage():page==6?modelLibraryPage():webUiPage();
+  F body=page==0?desk():page==1?routing():page==2?settings():page==4?consolePage():page==5?rvcPage():page==6?modelLibraryPage():page==7?inferencePage():page==8?trainPage():desk();
   var panel=new DockPanel();DockPanel.SetDock(header,Dock.Top);panel.Children.Add(pad(header,0,17,0,18));
   if(page==4){panel.Children.Add(pad(body,19,0,19,14));var consoleRoot=row("Auto *",box(side,"side",14,0,false),panel);side.Width=175;consoleRoot.Background=Background;Content=consoleRoot;update();focusAfterRender();return;}
   body.MinWidth=page==0||page==5?1050:960;

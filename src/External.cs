@@ -69,7 +69,9 @@ partial class MainWindow {
   SetForegroundWindow(h);
  }
  static IntPtr rvcWindow(){return FindWindow(null,"RVC - GUI");}
- bool externalRvcActive{get{return alive(ownedRvc)||alive(observedRvc)||rvcWindow()!=IntPtr.Zero;}}
+ // Native migration: RVC realtime is provided by the built-in C++ engine; the
+ // legacy external RVC window is never treated as an engine anymore.
+ bool externalRvcActive{get{return false;}}
  string externalRvcStatus{get{
   if(alive(ownedRvc))return closingRvc?"正在请求关闭":rvcWindow()==IntPtr.Zero?"进程已启动，等待原窗":"原窗已打开 · 发送状态由原窗显示";
   if(externalRvcActive)return "外部启动 · 请在原窗操作";
@@ -115,48 +117,8 @@ partial class MainWindow {
    return "上次保存 · "+(val("pth_path")==""?"未选模型":Path.GetFileName(val("pth_path")))+"   "+val("sg_input_device")+" → "+val("sg_output_device");
   }catch{return "配置暂不可读，请在原窗核对实际设置";}
  }
- bool chooseRvc(){
-  var d=new OpenFileDialog{Title="选择可信的官方 RVC 目录内的原版入口",Filter="RVC 2.3.260718|realtime_gui.py",CheckFileExists=true};
-  if(d.ShowDialog()!=true)return false;
-  var dir=Path.GetDirectoryName(d.FileName);
-  if(!localFolder(dir)||!Path.GetFileName(d.FileName).Equals("realtime_gui.py",StringComparison.OrdinalIgnoreCase)){
-   error="请选择本地官方包的 realtime_gui.py";return false;
-  }
-  conf.rvcGuiRoot=dir;lastRvc="";error=checkGui(dir);save();render();return error=="";
- }
- void launchRvc(){
-  if(externalRvcActive){if(rvcWindow()==IntPtr.Zero)error="原窗进程仍在运行，请稍候";else bring(rvcWindow());return;}
-  if(string.IsNullOrWhiteSpace(conf.rvcGuiRoot)&&!chooseRvc())return;
-  string dir=conf.rvcGuiRoot;
-  error=checkGui(dir);if(error!=""){render();return;}
-  if(!prepareExternal()||externalRvcActive)return;
-  try{
-   string py=rvcPython(dir);
-   bool isolated=py.Equals(Path.Combine(dir,@"runtime\python.exe"),StringComparison.OrdinalIgnoreCase);
-   var info=new ProcessStartInfo(py,isolated?"-I realtime_gui.py":"-E -s realtime_gui.py"){
-    WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardError=true
-   };
-   info.EnvironmentVariables["PATH"]=Path.GetDirectoryName(py)+";"+Environment.GetEnvironmentVariable("PATH");
-   info.EnvironmentVariables["HF_HUB_OFFLINE"]="1";info.EnvironmentVariables["TRANSFORMERS_OFFLINE"]="1";
-   info.EnvironmentVariables["HF_HUB_DISABLE_TELEMETRY"]="1";
-   info.EnvironmentVariables["HF_HOME"]=Path.Combine(dir,".hf-local");
-   rvcFailure="";lastRvc="";closingRvc=false;
-   if(ownedRvc!=null){ownedRvc.Dispose();ownedRvc=null;}
-   var process=new Process{StartInfo=info};
-   process.ErrorDataReceived+=(o,e)=>{
-    if(e.Data==null||ownedRvc!=process)return;
-    if(e.Data.Contains("ModuleNotFoundError")||e.Data.Contains("ImportError"))rvcFailure="缺少原版 Python 依赖，请检查完整包";
-    else if(e.Data.Contains("PortAudioError"))rvcFailure="声卡不可用，请检查设备、权限与独占设置";
-    else if(e.Data.Contains("FileNotFoundError"))rvcFailure="原窗缺少模型或运行文件";
-    else if(e.Data.Contains("CUDA out of memory"))rvcFailure="显存不足，请释放显存后重试";
-   };
-   if(!process.Start()){process.Dispose();throw new InvalidOperationException();}
-   ownedRvc=process;hadRvc=true;
-   try{process.BeginErrorReadLine();}catch(InvalidOperationException){}
-   note("RVC GUI launch pid="+process.Id);
-  }catch{error=lastRvc="启动失败，请检查原版运行环境和文件权限";}
-  externalChanged();
- }
+ bool chooseRvc(){error="外部 RVC 原窗启动已移除，请使用内置 RVC 引擎";return false;}
+ void launchRvc(){error="外部 RVC 原窗启动已移除，请使用内置 RVC 引擎";render();}
  void requestRvcClose(){
   if(!alive(ownedRvc))return;
   try{
@@ -292,22 +254,14 @@ partial class MainWindow {
   requestRvcClose();
  }
  F externalPane(){
-  var choose=btn("选择原窗",()=>chooseRvc());choose.IsEnabled=!externalRvcActive&&!clipBusy;
-  var end=btn("请求关闭",()=>{requestRvcClose();render();});end.IsEnabled=alive(ownedRvc)&&!closingRvc;
-  var status=T(externalRvcStatus,15,"sub");status.ToolTip=conf.rvcGuiRoot;
-  var msg=checkGui(conf.rvcGuiRoot);
-  bool local=msg==""&&guiVersion(Path.Combine(conf.rvcGuiRoot,"realtime_gui.py"))=="2.3.260718-local";
-  if(!local&&msg==""&&!File.Exists(Path.Combine(conf.rvcGuiRoot,@"assets\rmvpe\rmvpe.pt")))msg="缺少 rmvpe.pt，请使用 PM";
-  var saved=T(msg==""?rvcSaved():msg,14,msg!=""&&!string.IsNullOrEmpty(conf.rvcGuiRoot)?"bad":"sub");saved.ToolTip=saved.Text;
   vmRunning=vmInstance(false);var panel=panelPath();var installed=panel!=""||vmRunning!="";
   var vmState=T(vmInfo!=""?vmInfo:installed?(vmRunning!=""?"外部运行 · 未连接":"已找到面板 · 未连接"):
    !string.IsNullOrEmpty(conf.vmPanel)?"原路径已失效，请重新选择":hasCable?"可选，未安装 · 可直连 VB-CABLE":"可选，未检测到安装",15,"sub");
   vmState.ToolTip=panel;
   var show=btn("打开官方面板",showVm,"accent");show.IsEnabled=installed;
   var connect=btn(remote!=null?"断开连接":"连接控制",connectVm);connect.IsEnabled=installed||remote!=null;
-  return box(stack(row("166 * 115 8 160 8 114",title("RVC 原窗"),status,choose,null,rvcLaunchButton(),null,end),
-   gap(7),saved,gap(5),T(local?"RVC 2.3.260718 本机适配版 · PM 可直接使用，索引可选。设备和发送由原窗管理。":"原窗管理输入与输出。选可信的 .pth 和 .index，路径仅用英文、数字。直连请选择 CABLE Input。",14,"sub"),
-   line(),row("166 * 115 8 160 8 114",title("Voicemeeter"),vmState,btn("选择面板",pickVm),null,show,null,connect),
+  return box(stack(title("Voicemeeter 路由"),gap(7),
+   row("166 * 115 8 160 8 114",T("调音台"),vmState,btn("选择面板",pickVm),null,show,null,connect),
    gap(7),T("混音路线请在官方面板将指定虚拟输入送到目标总线，通话应用选择该总线的录音端。双向同步请到混音台的官方通道页。",14,"sub")));
  }
 }
