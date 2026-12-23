@@ -1,0 +1,594 @@
+﻿file,line,method,matches,source
+App.cs,100,ToString,conf.current,float[] val {get{return conf.current.values;}}
+App.cs,131,theme,conf.dark,bool d=conf.dark;
+App.cs,134,theme,conf.palette,"if(conf.palette==2)colors=""#23262D #F4F4F5 #BBC1CC #424852 #E9A23B #191B20 #473824 #1C1F25 #16181D #483427 #FFAA85 #55C98B"".Split(' ');"
+App.cs,135,theme,conf.palette,"if(conf.palette==3)colors=""#111E32 #E7F6FF #ADC2DE #324869 #00E5FF #080E1D #193954 #0C1527 #080E1D #372140 #FF92AC #49E6B4"".Split(' ');"
+App.cs,139,theme,conf.customSkin,"if(conf.customSkin!=null){try{applySkin(conf.customSkin);return;}catch{conf.customSkin=null;error=""主题验证失败，恢复内置主题"";}}"
+App.cs,141,theme,conf.palette,"if(conf.palette==2||conf.palette==3){Background=brush(conf.palette==2?""#191B20"":""#080E1D"");return;}"
+App.cs,154,stack,param,StackPanel stack(params F[] items){var s=new StackPanel();foreach(var a in items)if(a!=null)s.Children.Add(a);return s;}
+App.cs,155,row,param,"Grid row(string widths,params F[] items){"
+App.cs,166,btn,"Button,btn","Button btn(object text,Action action,string style=""""){"
+App.cs,168,btn,Button,"var b=new Button{Content=text,Foreground=color(style==""main""?""on"":style==""accent""||style==""selected""?""primary"":""ink""),Background=color(style==""main""?""primary"":style==""selected""?""tint"":style==""plain""?""side"":""card""),BorderBrush=color(style==""main""?""primary"":style==""accent""?""primary"":style==""plain""?""side"":style==""selected""?""tint"":""line""),FontSize=15,FontWeight=FontWeights.Medium};"
+App.cs,169,btn,Click,if(action==null)b.IsEnabled=false;else b.Click+=delegate{action();};return b;
+App.cs,174,label,combo,"F combo<TItem>(IEnumerable<TItem> items,TItem current,Action<TItem> handler){"
+App.cs,175,label,ComboBox,"var b=new ComboBox{ItemsSource=items,SelectedItem=current,FontSize=16};"
+App.cs,176,label,SelectionChanged,b.SelectionChanged+=delegate{if(b.SelectedItem!=null)handler((TItem)b.SelectedItem);};return b;
+App.cs,179,login,TextBox,"var name=new TextBox{FontSize=18,Background=Brushes.Transparent,Foreground=color(""ink""),BorderThickness=new Thickness(0),CaretBrush=color(""ink""),VerticalContentAlignment=V.Center,Height=34};"
+App.cs,180,login,PasswordBox,"var pw=new PasswordBox{FontSize=18,Background=Brushes.Transparent,Foreground=color(""ink""),BorderThickness=new Thickness(0),CaretBrush=color(""ink""),VerticalContentAlignment=V.Center,Height=34};"
+App.cs,182,login,btn,"var go=btn(""登 录"",delegate{},""main"");go.Height=56;go.IsDefault=true;"
+App.cs,183,login,Click,go.Click+=async delegate{
+App.cs,230,refresh,conf.current,"mic=conf.current.mic==""""?null:pick(inputs,conf.current.mic??inputs.Where(x=>x.name.Contains(""Realtek"")).Select(x=>x.id).FirstOrDefault());"
+App.cs,231,refresh,conf.current,"dest=conf.current.output==""""?null:pick(outputs,conf.current.output??outputs.Where(x=>x.cable||!x.vm).Select(x=>x.id).FirstOrDefault());"
+App.cs,232,refresh,conf.current,if(string.IsNullOrEmpty(conf.current.output)&&dest!=null&&dest.vm)dest=null;
+App.cs,233,refresh,conf.current,"head=routed?(conf.current.head==""""?null:pick(heads,conf.current.head)):dest;"
+App.cs,234,refresh,conf.current,if(routed&&head==null&&heads.Count>0){head=heads.FirstOrDefault(x=>!x.cable&&!x.vm);if(head!=null)conf.current.head=head.id;}
+App.cs,235,refresh,conf.publishId,publication=publications.FirstOrDefault(x=>x.id==conf.publishId);
+App.cs,240,refresh,conf.current,"else if(routed&&head==null&&!string.IsNullOrEmpty(conf.current.head)&&heads.Count>0)error=""耳返暂停，请另选物理耳机"";"
+App.cs,242,sync,conf.current,void sync(){if(mic!=null)conf.current.mic=mic.id;if(dest!=null)conf.current.output=dest.id;if(head!=null)conf.current.head=head.id;}
+App.cs,251,toggle,toggle,void toggle(){
+App.cs,261,toggle,conf.current,"else if(dest==null&&outputs.Count>0&&(!string.IsNullOrEmpty(conf.current.output)||string.IsNullOrEmpty(board.b2)))error=""请选择主输出或重新选择设备"";"
+App.cs,264,toggle,conf.ai,"leavePreview();sendMuted=true;if(aiMode&&conf.ai.speakerModel!=modelDir)tryBindModelIndex(modelDir,conf.ai);sync();syncMix();plan();state.Text=""●  启动中"";"
+App.cs,277,recordToggle,conf.path,"else try{Directory.CreateDirectory(conf.path);rec=record(Path.Combine(conf.path,DateTime.Now.ToString(""yyyyMMdd_HHmmss_fff"")+"".wav""))!=0;if(!rec)error=""无法创建 WAV，请检查录音目录"";}catch(Exception e){error=e.Message;}"
+App.cs,280,folder,conf.path,"void folder(){try{Directory.CreateDirectory(conf.path);Process.Start(""explorer.exe"",""\""""+conf.path+""\"""");}catch(Exception e){MessageBox.Show(e.Message);}}"
+App.cs,282,folder,k[25],"string report(){using(var process=Process.GetCurrentProcess()){var now=DateTime.UtcNow;var cpu=process.TotalProcessorTime;double dt=(now-priorSample).TotalSeconds;if(dt<.001)dt=.001;double load=priorCpu==TimeSpan.Zero||cpu<priorCpu?0:(cpu-priorCpu).TotalSeconds/dt/Environment.ProcessorCount*100;if(load<0||double.IsNaN(load)||double.IsInfinity(load))load=0;priorCpu=cpu;priorSample=now;double bufferEst=aiMode?(workerMs+metrics[2]+Math.Max(0,mix.k[25])+(mix.chunk==0?90:mix.chunk)):metrics[2];return ""engine=""+(aiMode?""RVC"":""DSP"")+"" via=""+outputMode()+"" sendFrames=""+endpoints[1]+"" earFrames=""+endpoints[2]+"" blocks=""+blocks+"" worker_ms=""+workerMs.ToString(""F3"")+"" buffer_est_ms=""+bufferEst.ToString(""F1"")+"" PTS=""+metrics[3]+"" callback_ms=""+metrics[2].ToString(""F3"")+"" callback_p50_p95_ms=""+metrics[22]+"",""+metrics[23]+"" fault=""+metrics[4]+"" wavDrops=""+metrics[5]+"" gapPTS=""+metrics[6]+"" overload=""+metrics[9]+"" rss=""+process.WorkingSet64+"" cpu_pct=""+load.ToString(""F2"");}}"
+App.cs,303,update,k[21],"perf.Text=(gpuActive()!=0?""DirectML"":""CPU"")+"" · ""+pitchNames[f]+(f!=mix.k[21]?""（回退，检查权重或 f0-worker.log）"":"""")+"" · 分块 ""+liveStats[0]+"" ms · 排队 ""+liveStats[1]+"" ms\n超时块 ""+liveStats[3]+"" / ""+blocks+"" · 欠载 ""+liveStats[2]+"" 次"";"
+Appearance.cs,172,checkSkin,check,static void checkSkin(Skin084 s){
+Appearance.cs,198,applySkin,check,checkSkin(skin);
+Appearance.cs,208,copySkin,conf.customSkin,if(conf.customSkin!=null){
+Appearance.cs,209,copySkin,conf.customSkin,var copy=json.Deserialize<Skin084>(json.Serialize(conf.customSkin));
+Appearance.cs,210,copySkin,conf.customSkin,copy.picture=conf.customSkin.picture;copy.imageData=conf.customSkin.imageData;
+Appearance.cs,225,showSkin,TextBox,"var input=new TextBox{Text=value,MinHeight=28,Padding=new Thickness(5)};"
+Appearance.cs,226,showSkin,TextChanged,input.TextChanged+=delegate{change(input.Text);};
+Appearance.cs,241,showSkin,btn,"var pick=btn(""选择背景图"",delegate{"
+Appearance.cs,242,showSkin,dial,"var dialog=new Microsoft.Win32.OpenFileDialog{Filter=""PNG / JPEG|*.png;*.jpg;*.jpeg""};"
+Appearance.cs,243,showSkin,dial,if(dialog.ShowDialog(w)!=true)return;
+Appearance.cs,245,showSkin,dial,"if(!localFolder(Path.GetDirectoryName(dialog.FileName)))throw new InvalidDataException(""请使用本地图片"");"
+Appearance.cs,246,showSkin,dial,string ext=Path.GetExtension(dialog.FileName);
+Appearance.cs,248,showSkin,dial,"using(var source=File.OpenRead(dialog.FileName))setSkinImage(themeData,boundedImage(source),ext);"
+Appearance.cs,254,showSkin,btn,"panel.Children.Add(row(""* 8 * 8 *"",pick,null,btn(""纯色"",()=>plain(true)),null,btn(""两色渐变"",()=>plain(false))));"
+Appearance.cs,258,showSkin,combo,"panel.Children.Add(combo(fonts084,themeData.font[""ui""],x=>themeData.font[""ui""]=x));"
+Appearance.cs,259,showSkin,dial,"panel.Children.Add(dial(""圆角"",themeData.radius,0,24,9,""DIP"",x=>themeData.radius=(int)x,false,true));"
+Appearance.cs,260,showSkin,dial,"panel.Children.Add(dial(""面板透明度"",(float)(themeData.panelOpacity*100),80,100,100,""%"",x=>themeData.panelOpacity=x/100d,false,true));"
+Appearance.cs,262,showSkin,check,checkSkin(themeData);
+Appearance.cs,269,showSkin,btn,"var dock=new DockPanel();var actions=stack(status,gap(),row(""* 8 * 8 *"",btn(""预览"",delegate{try{preview();}catch(Exception e){status.Text=e.Message;}}),null,"
+Appearance.cs,270,showSkin,btn,"btn(""取消"",w.Close),null,btn(""保存并应用"",delegate{"
+Appearance.cs,277,showSkin,"conf.customSkin,conf.palette,conf.dark",conf.customSkin=themeData;conf.palette=id;conf.dark=id!=0;w.Close();render();
+Appearance.cs,314,readSkin,check,var skin=json.Deserialize<Skin084>(text);checkSkin(skin);
+Appearance.cs,333,writeSkin,check,checkSkin(s);skinBrush(s);
+Appearance.cs,354,exportSkin,conf.customSkin,"if(conf.customSkin!=null&&conf.customSkin.background!=null&&conf.customSkin.background.mode==""image""&&"
+Brand084.cs,88,StartupBrand,PreviewKeyDown,"PreviewKeyDown+=delegate(object s,KeyEventArgs e){"
+ConsolePage.cs,21,miniButton,Button,"Button miniButton(string caption,Action click,bool active=false){"
+ConsolePage.cs,22,miniButton,btn,"var b=btn(caption,click,active?""selected"":"""");"
+ConsolePage.cs,57,level086,Slider,// Stock vertical Slider template retains keyboard input and a real dB scale.
+ConsolePage.cs,59,stripFader,Slider,"var s=new Slider{Minimum=-60,Maximum=12,Value=valDb,SmallChange=.1,LargeChange=1,IsMoveToPointEnabled=true,TickFrequency=.1,IsSnapToTickEnabled=true,Style=null};"
+ConsolePage.cs,62,stripFader,ValueChanged,s.ValueChanged+=delegate{assign((float)s.Value);};
+ConsolePage.cs,81,devicePicker,combo,"var c=combo(items,picked,x=>{leavePreview();select(x.id);sync();error="""";editRoute();});"
+ConsolePage.cs,95,sourceBox,conf.current,"if(i==0)return devicePicker(inputs,mic==null?conf.current.mic:mic.id,id=>mic=byId(inputs,id),false);"
+ConsolePage.cs,98,sourceBox,combo,"var picker=combo(engines,engines[aiMode?1:0],x=>selectEngine(x!=engines[0]));"
+ConsolePage.cs,138,quickTone,"slider,Slider","var slider=new Slider{Minimum=-12,Maximum=12,Value=board.tone[k],IsMoveToPointEnabled=true,Height=26,SmallChange=.1};"
+ConsolePage.cs,139,quickTone,slider,"var readout=T(slider.Value.ToString(""+0.0;-0.0;0.0""),13,""primary"",true);"
+ConsolePage.cs,140,quickTone,"slider,ValueChanged","slider.ValueChanged+=delegate{board.tone[band]=(float)slider.Value;readout.Text=slider.Value.ToString(""+0.0;-0.0;0.0"");syncConsole();};"
+ConsolePage.cs,141,quickTone,slider,slider.MouseDoubleClick+=delegate{slider.Value=0;};
+ConsolePage.cs,142,quickTone,slider,"pane.Children.Add(row(""32 * 4 42"",T(new[]{""低"",""中"",""高""}[k],13),slider,null,readout));"
+ConsolePage.cs,146,linkedVoice,Button,"F linkedVoice(int i,Button fx){"
+ConsolePage.cs,147,linkedVoice,Slider,"var s=new Slider{Minimum=0,Maximum=10,SmallChange=.1,Value=board.enhance[i]};"
+ConsolePage.cs,151,linkedVoice,ValueChanged,s.ValueChanged+=delegate{board.enhance[i]=(float)s.Value;draw();syncConsole();};
+ConsolePage.cs,152,linkedVoice,Click,"knob.PreviewMouseLeftButtonDown+=(o,e)=>{if(e.ClickCount==2){s.Value=0;e.Handled=true;}};"
+ConsolePage.cs,153,linkedVoice,KeyDown,"knob.KeyDown+=(o,e)=>{if(e.Key==Key.Up||e.Key==Key.Down){change084(s,e.Key==Key.Up?.1:-.1);e.Handled=true;}};"
+ConsolePage.cs,157,colorPad,Button,"F colorPad(float[] v,Button fx,int i){"
+ConsolePage.cs,179,colorPad,Click,if(e.ClickCount>1){v[10]=v[y]=0;paint();syncConsole();save();}
+ConsolePage.cs,193,stripCard,KeyDown,"labelBox.KeyDown+=(o,e)=>{if(e.Key==Key.Enter)rename();};"
+ConsolePage.cs,197,stripCard,Slider,"var pan=new Slider{Minimum=-100,Maximum=100,Value=v[1],SmallChange=1,LargeChange=10,IsSnapToTickEnabled=true,TickFrequency=1,IsMoveToPointEnabled=true,Height=26};"
+ConsolePage.cs,200,stripCard,ValueChanged,changePan();pan.ValueChanged+=delegate{changePan();syncConsole();};pan.MouseDoubleClick+=delegate{pan.Value=0;};
+ConsolePage.cs,224,masterCard,conf.current,"string id=i==0?head==null?conf.current.head??"""":head.id:i==1?board.a2:i==2?board.a3:i==3?routed?dest.id:dest==null?conf.current.output??"""":"""":board.b2;"
+ConsolePage.cs,226,masterCard,conf.current,"if(i==0){head=byId(heads,x);if(!routed)dest=head;conf.current.head=x;if(!routed)conf.current.output=x;}"
+ConsolePage.cs,229,masterCard,"conf.current,conf.publishId","else if(i==3){dest=byId(sends,x)??head;conf.current.output=dest==null?"""":dest.id;publication=null;conf.publishId="""";}"
+ConsolePage.cs,235,masterCard,conf.publishId,"devicePicker(publications,i==3?conf.publishId:board.publish2,x=>{if(i==3){conf.publishId=x;publication=byId(publications,x);}else board.publish2=x;}));"
+ConsolePage.cs,277,rackPane,dial,"Func<int,string,string,F> knobFx=(k,name,u)=>dial(name,v[k],k==9?.2:lower[k],upper[k],fresh[k],u,x=>{v[k]=k==9?Math.Max(.2f,x):x;syncConsole();},false,k==6||k==7||k==8||k==14);"
+ConsolePage.cs,278,rackPane,combo,"var select=combo(channels,channels[i],s=>{fxChannel=Array.IndexOf(channels,s);render();});"
+ConsolePage.cs,279,rackPane,btn,"var on=btn(v[5]==0?""启用效果"":""旁路效果"",()=>{v[5]=v[5]==0?1:0;syncConsole();render();},""accent"");"
+ConsolePage.cs,280,rackPane,btn,"var reset=btn(""复位效果"",()=>{if(i<2)board.enhance[i]=0;Array.Copy(fresh,5,v,5,13);syncConsole();render();});"
+ConsolePage.cs,281,rackPane,btn,"var agc=btn(v[11]==0?""自动增益 · 关"":""自动增益 · 开"",()=>{v[11]=v[11]==0?1:0;syncConsole();render();},v[11]>0?""selected"":"""");"
+ConsolePage.cs,289,rackPane,dial,"dial(""Bass"",board.tone[0],-12,12,0,""dB"",x=>{board.tone[0]=x;syncConsole();}),"
+ConsolePage.cs,290,rackPane,dial,"dial(""Mid"",board.tone[1],-12,12,0,""dB"",x=>{board.tone[1]=x;syncConsole();}),"
+ConsolePage.cs,291,rackPane,dial,"dial(""Treble"",board.tone[2],-12,12,0,""dB"",x=>{board.tone[2]=x;syncConsole();}),"
+ConsolePage.cs,292,rackPane,btn,"btn(""均衡归零"",()=>{Array.Clear(board.tone,0,3);syncConsole();render();}));"
+ConsolePage.cs,296,rackPane,btn,"b.Children.Insert(0,btn(""人声增强 ""+board.enhance[i].ToString(""0.0"")+"" · 返回手动值"",()=>{board.enhance[i]=0;syncConsole();render();},""accent""));"
+ConsolePage.cs,298,rackPane,btn,"var rack=box(stack(row(""* 10 130 10 130 10 169"",select,null,on,null,reset,null,btn(""引擎与多段 EQ"",()=>{navigateSection084(3,0);})),line(),row(""* 24 *"",a,null,b),gap(),note,extra));"
+ConsolePage.cs,302,preferencesPane,combo,"var modes=combo(monitorModes,monitorModes[board.listen],s=>{board.listen=Array.IndexOf(monitorModes,s);raw=solo=false;apply();save();render();});"
+ConsolePage.cs,304,preferencesPane,combo,"var tap=combo(taps,taps[board.tap],s=>{board.tap=Array.IndexOf(taps,s);syncConsole();save();});"
+ConsolePage.cs,306,preferencesPane,btn,"var ex=btn(board.exclusive?""优先独占"":""共享模式"",()=>{board.exclusive=!board.exclusive;save();render();});"
+ConsolePage.cs,310,preferencesPane,btn,"var record=btn(rec?""停止录音"":""开始录音"",recordToggle);record.IsEnabled=running;"
+ConsolePage.cs,316,preferencesPane,btn,"gap(),btn(""设备与路由"",()=>go(1)));"
+ConsolePage.cs,326,restartInternal,toggle,toggle();if(running&&silent)apply();
+ConsolePage.cs,331,consolePage,toggle,"var startButton=miniButton(running?""停止变声"":needScan?""重新检测"":""开始变声"",toggle);"
+ConsolePage.cs,333,consolePage,btn,"var kill=btn(sendMuted?""开启外发"":""关闭全部外发"",sendSwitch,sendMuted?""accent"":""main"");"
+ConsolePage.cs,348,consolePage,Button,((Button)list.Children[list.Children.Count-1]).IsEnabled=running&&hasMonitor();
+ConsoleState.cs,44,strip,conf.board,Board board{get{return conf.board;}}
+ConsoleState.cs,111,sendSwitch,"val[0],val[1]","if(!aiMode&&Math.Abs(val[0])<.05&&Math.Abs(val[1])<.05){error=""请先设置 DSP 音高或共振峰，禁止直接发送原声"";return;}"
+ConsoleState.cs,125,sendSwitch,val[2],"if(!aiMode&&val[2]<100)msg+=""\n将 DSP 效果强度调至 100% 后发送，避免混入干声。"";"
+ConsoleState.cs,130,sendSwitch,val[2],if(!aiMode)val[2]=100;
+ConsoleState.cs,141,validatePlan,conf.current,"if(routed&&head==null&&!string.IsNullOrEmpty(conf.current.head))return ""A1 设备已失效，请重选或移除"";"
+ConsoleState.cs,146,validatePlan,conf.publishId,"if(t[4]!=null&&routed&&((t[4].vm?board.publish2:readback.id)==(viaMixer?conf.publishId:readback.id)))return ""B1 和 B2 指向同一发布端，请分开"";"
+ConsoleState.cs,188,editBox,TextBox,"TextBox editBox(string value,int limit){"
+ConsoleState.cs,189,editBox,TextBox,"return new TextBox{Text=value??"""",MaxLength=limit,Height=32,FontSize=15,VerticalContentAlignment=VerticalAlignment.Center,"
+EffectPresets084.cs,43,fxSnapshot084,param,"// Length-bounded, versioned parameter snapshots. No module paths or opaque plugin state."
+EffectPresets084.cs,86,fxPresets084,Button,"FrameworkElement fxPresets084(Window win,List<FxRow084> rows,string cid,Action<string> reportFx,FrameworkElement controls,Button editor,out Action translate,Func<bool> ready){"
+EffectPresets084.cs,87,fxPresets084,TextBox,"var name=new TextBox{Name=""FxName"",MaxLength=48,FontSize=15,VerticalContentAlignment=VerticalAlignment.Center};"
+EffectPresets084.cs,88,fxPresets084,ComboBox,"var list=new ComboBox{Name=""FxPresets"",FontSize=15};"
+EffectPresets084.cs,90,fxPresets084,btn,"var load=btn(""应用预设"",delegate{});load.Name=""FxLoad"";"
+EffectPresets084.cs,100,fxPresets084,btn,"var saveButton=btn(""另存预设"",delegate{"
+EffectPresets084.cs,116,fxPresets084,Click,load.Click+=async delegate{
+EngineState.cs,23,,check,[DllImport(dll)] static extern int checkState([Out]float[] data);
+EngineState.cs,24,,"conf.ai,conf.current",Mix mix{get{return aiMode?conf.ai:conf.current.mix;}}
+EngineState.cs,31,cloneMix,conf.modelDir,if(!string.IsNullOrEmpty(conf.modelDir))return conf.modelDir;
+EngineState.cs,69,speakerPicker,conf.ai,var d=modelDir;var s=speakers(d);var m=conf.ai;
+EngineState.cs,70,speakerPicker,"conf.inferSpeakerModel,conf.inferSpeakerId",if(conf.inferSpeakerModel!=d||conf.inferSpeakerId<0||conf.inferSpeakerId>=s.speakerCount){conf.inferSpeakerId=s.speakerId;conf.inferSpeakerModel=d;}
+EngineState.cs,74,speakerPicker,conf.inferSpeakerId,int id=offline?conf.inferSpeakerId:m.speakerId;
+EngineState.cs,75,speakerPicker,combo,"var pick=combo(names,names[id],v=>{"
+EngineState.cs,77,speakerPicker,conf.inferSpeakerId,if(offline)conf.inferSpeakerId=next;
+EngineState.cs,79,speakerPicker,toggle,if(running&&prev!=m.index){stop();toggle();}else syncMix();}
+EngineState.cs,87,ensureDefaultModel,conf.modelDir,"if(!string.IsNullOrEmpty(conf.modelDir)&&missing(conf.modelDir,rvcModels)=="""")return;"
+EngineState.cs,90,ensureDefaultModel,"conf.modelDir,conf.ai,conf.aiName","if(d!=null){conf.modelDir=conf.ai.dir=d;conf.aiName=Path.GetFileName(d);tryBindModelIndex(d,conf.ai);}"
+EngineState.cs,108,tryBindModelIndex,k[28],target.speakerModel=dir;target.k[28]=target.speakerId+1;
+EngineState.cs,147,voice,conf.voices,"if(name!=""默认音色""&&!conf.voices.ContainsKey(name)){error=""音色预设不存在"";return;}"
+EngineState.cs,148,voice,conf.voices,"var m=name==""默认音色""?new Mix():cloneMix(conf.voices[name]);"
+EngineState.cs,149,voice,conf.modelDir,if(running&&(m.dir!=conf.modelDir||m.chunk!=mix.chunk||m.index!=mix.index||restart(m))){
+EngineState.cs,152,voice,"conf.ai,conf.modelDir,conf.aiName","conf.ai=m;if(!string.IsNullOrEmpty(m.dir))conf.modelDir=m.dir;conf.aiName=name;error="""";syncMix();save();render();"
+EngineState.cs,157,resetBench,conf.current,"conf.current.mix=new Mix();choose(""自然男声"");"
+Entry.cs,58,openProfile,PreviewKeyDown,PreviewKeyDown+=workspaceKeys;
+External.cs,26,loadWindowHint,conf.rvcGuiRoot,if(!string.IsNullOrEmpty(conf.rvcGuiRoot))return;
+External.cs,38,loadWindowHint,"check,conf.rvcGuiRoot","if(localFolder(adjacent)&&checkGui(adjacent)=="""")conf.rvcGuiRoot=adjacent;"
+External.cs,79,rvcWindow,conf.rvcGuiRoot,"return string.IsNullOrEmpty(conf.rvcGuiRoot)?""未配置 · 可选"":""已指定目录 · 未启动"";"
+External.cs,97,checkGui,check,static string checkGui(string dir){
+External.cs,109,checkGui,param,// A saved file is neither current audio activity nor a source for WPF parameters.
+External.cs,111,rvcSaved,conf.rvcGuiRoot,"if(!localFolder(conf.rvcGuiRoot))return ""在官方原窗选择音色、设备和发送目标。"";"
+External.cs,113,rvcSaved,conf.rvcGuiRoot,"string file=Path.Combine(conf.rvcGuiRoot,@""configs\config.json"");"
+External.cs,135,rvcLaunchButton,btn,"var b=btn(externalRvcActive?""查看 RVC 原窗"":""打开 RVC 原窗"",launchRvc,""accent"");"
+External.cs,170,panelPath,conf.vmPanel,"if(!string.IsNullOrEmpty(conf.vmPanel))return vmExecutable(conf.vmPanel)?conf.vmPanel:"""";"
+External.cs,194,pickVm,conf.vmPanel,"disconnectVm();conf.vmPanel=d.FileName;vmInfo="""";error="""";save();render();"
+External.cs,259,externalPane,conf.vmPanel,"!string.IsNullOrEmpty(conf.vmPanel)?""原路径已失效，请重新选择"":hasCable?""可选，未安装 · 可直连 VB-CABLE"":""可选，未检测到安装"",15,""sub"");"
+External.cs,261,externalPane,btn,"var show=btn(""打开官方面板"",showVm,""accent"");show.IsEnabled=installed;"
+External.cs,262,externalPane,btn,"var connect=btn(remote!=null?""断开连接"":""连接控制"",connectVm);connect.IsEnabled=installed||remote!=null;"
+External.cs,264,externalPane,btn,"row(""166 * 115 8 160 8 114"",T(""调音台""),vmState,btn(""选择面板"",pickVm),null,show,null,connect),"
+InferenceHost.cs,18,inferenceF0Name,"conf.ai,k[21]",int a=(int)Math.Round(conf.ai.k[21]);
+InferenceHost.cs,22,inferenceOutputPath,conf.inferOutput,if(!string.IsNullOrWhiteSpace(conf.inferOutput))return conf.inferOutput.Trim();
+InferenceHost.cs,23,inferenceOutputPath,conf.inferInput,if(!string.IsNullOrWhiteSpace(conf.inferInput)){
+InferenceHost.cs,25,inferenceOutputPath,conf.inferInput,string dir=Path.GetDirectoryName(conf.inferInput);
+InferenceHost.cs,26,inferenceOutputPath,conf.inferInput,"if(localFolder(dir))return Path.Combine(dir,Path.GetFileNameWithoutExtension(conf.inferInput)+""_rvc.wav"");"
+InferenceHost.cs,29,inferenceOutputPath,conf.path,"try{return Path.Combine(conf.path,""inference_""+DateTime.Now.ToString(""yyyyMMdd_HHmmss_fff"")+"".wav"");}catch{return """";}"
+InferenceHost.cs,36,chooseInferenceInput,conf.inferInput,conf.inferInput=d.FileName;
+InferenceHost.cs,37,chooseInferenceInput,conf.inferOutput,if(string.IsNullOrWhiteSpace(conf.inferOutput))conf.inferOutput=inferenceOutputPath();
+InferenceHost.cs,45,chooseInferenceOutput,conf.inferOutput,"conf.inferOutput=d.FileName.EndsWith("".wav"",StringComparison.OrdinalIgnoreCase)?d.FileName:d.FileName+"".wav"";"
+InferenceHost.cs,52,openInferenceFolder,conf.path,"Directory.CreateDirectory(conf.path);Process.Start(""explorer.exe"",""\""""+conf.path+""\"""");"
+InferenceHost.cs,134,runInferenceCore084,k[21],"return string.Format(CultureInfo.InvariantCulture,""完成 · {0:0.000} 秒 · 峰值 {1:0.00} dB · RMS {2:0.00} dB · {3:0} ms · F0 {4} · 输出 {5} Hz{6}"",n/48000.0,peakDb,rmsDb,sw.ElapsedMilliseconds,pitchNames[actual]+(actual!=m.k[21]?""（权重不可用，已回退）"":""""),outRate,clipped>0?"" · 削波 ""+clipped:"""");"
+InferenceHost.cs,146,startInference,conf.inferInput,string input=conf.inferInput;
+InferenceHost.cs,156,startInference,conf.inferOutput,"if(!string.IsNullOrWhiteSpace(conf.inferOutput)&&!string.Equals(conf.inferOutput,output,StringComparison.OrdinalIgnoreCase)){}"
+InferenceHost.cs,157,startInference,conf.inferOutput,conf.inferOutput=output;
+InferenceHost.cs,158,startInference,conf.ai,var m=cloneMix(conf.ai);
+InferenceHost.cs,160,startInference,"conf.inferSpeakerModel,conf.inferSpeakerId","m.speakerModel=conf.inferSpeakerModel;m.speakerId=conf.inferSpeakerId;tryBindModelIndex(model,m);"
+InferenceHost.cs,164,startInference,conf.inferResample,"try{detail=await Task.Run(new Func<string>(()=>runInferenceCore084(model,input,output,m,conf.inferResample)));ok=true;}"
+InferencePage.cs,14,inferencePage,conf.aiName,string current=Directory.Exists(modelDir)?new DirectoryInfo(modelDir).Name:conf.aiName;
+InferencePage.cs,16,inferencePage,combo,"var pick=combo(models,models.Contains(current)?current:models[0],selectSharedModel);"
+InferencePage.cs,18,inferencePage,btn,"var modelCard=box(stack(title(""RVC 单次推理""),gap(),row(""108 * 8 92 8 92"",T(""共享模型""),pick,null,btn(""模型库"",()=>go(6)),null,btn(""刷新"",()=>{error="""";render();})),gap(),speakerPicker(true),gap(),T(modelDir,14,""sub"")),""card"",14);"
+InferencePage.cs,20,inferencePage,conf.inferInput,"string inputText=string.IsNullOrWhiteSpace(conf.inferInput)?""未选择输入音频"":conf.inferInput;"
+InferencePage.cs,21,inferencePage,conf.inferInput,"var input=T(inputText,14,""sub"");input.ToolTip=conf.inferInput;input.TextWrapping=TextWrapping.Wrap;input.TextTrimming=TextTrimming.CharacterEllipsis;"
+InferencePage.cs,25,inferencePage,"btn,conf.inferInput","row(""* 8 118 8 118"",input,null,btn(""选择输入音频"",inferenceBusy?(Action)null:(Action)chooseInferenceInput),null,btn(""输入目录"",()=>{try{if(!string.IsNullOrEmpty(conf.inferInput)&&File.Exists(conf.inferInput))Process.Start(""explorer.exe"",""\""""+Path.GetDirectoryName(conf.inferInput)+""\"""");}catch{}})),"
+InferencePage.cs,27,inferencePage,btn,"row(""* 8 118 8 118"",output,null,btn(""选择输出位置"",inferenceBusy?(Action)null:(Action)chooseInferenceOutput),null,btn(""输出目录"",(Action)openInferenceFolder))),""card"",14);"
+InferencePage.cs,29,inferencePage,conf.ai,var m=conf.ai;var k=m.k;
+InferencePage.cs,31,inferencePage,"param,dial","Func<int,string,int,int,string,bool,F> param=(i,s,l,h,u,whole)=>dial(s,k[i],l,h,new Mix().k[i],u,x=>{k[i]=x;touch();save();},false,whole);"
+InferencePage.cs,32,inferencePage,"dial,k[26]","var protect=dial(""清辅音保护"",k[26]/100f,0,0.5f,0.5f,"""",x=>{k[26]=(float)Math.Round(Math.Max(0f,Math.Min(50f,x*100f)));touch();save();},false,false);"
+InferencePage.cs,37,inferencePage,"btn,k[21]","var rm=btn(""RMVPE"",()=>{k[21]=2;touch();render();},k[21]==2?""selected"":"""");rm.IsEnabled=!inferenceBusy&&hasR;rm.ToolTip=hasR?""RMVPE 权重存在"":""缺 _base/rmvpe.onnx（将回退 PM）"";"
+InferencePage.cs,38,inferencePage,"btn,k[21]","var fc=btn(""FCPE"",()=>{k[21]=3;touch();render();},k[21]==3?""selected"":"""");fc.IsEnabled=!inferenceBusy&&hasF;fc.ToolTip=hasF?""FCPE 权重存在"":""缺 _base/fcpe.onnx（将回退 PM）"";"
+InferencePage.cs,39,inferencePage,"btn,k[21]","var pm=btn(""PM"",()=>{k[21]=0;touch();render();},k[21]==0?""selected"":"""");pm.IsEnabled=!inferenceBusy;"
+InferencePage.cs,40,inferencePage,"btn,k[21]","var yin=btn(""YIN"",()=>{k[21]=1;touch();render();},k[21]==1?""selected"":"""");yin.IsEnabled=!inferenceBusy;"
+InferencePage.cs,41,inferencePage,k[21],"var algoNote=T((k[21]==2&&!hasR)||(k[21]==3&&!hasF)?""所选算法缺权重，将安全回退 PM"":""音高算法与实时变声共用同一设置"",13,""sub"");"
+InferencePage.cs,44,inferencePage,conf.inferResample,"int resampleIndex=Array.IndexOf(resampleValues,conf.inferResample);"
+InferencePage.cs,46,inferencePage,"combo,conf.inferResample","var resamplePick=combo(resampleLabels,resampleLabels[resampleIndex],x=>{int idx=Array.IndexOf(resampleLabels,x);conf.inferResample=idx<0?0:resampleValues[idx];save();});"
+InferencePage.cs,49,inferencePage,dial,"dial(""音高偏移"",m.pitch,-24,24,0,""半音"",x=>{m.pitch=x;touch();save();}),"
+InferencePage.cs,50,inferencePage,param,"param(14,""共振峰后处理"",-8,8,""半音"",false),"
+InferencePage.cs,51,inferencePage,param,"param(22,""检索比例"",0,100,""%"",true),"
+InferencePage.cs,53,inferencePage,param,"param(15,""响度跟随"",0,100,""%"",true)),""card"",14);"
+InferencePage.cs,55,inferencePage,param,"param(27,""检索半径"",0,1000,"""",true),"
+InferencePage.cs,57,inferencePage,"btn,k[21],toggle","row(""104 8 * 8 * 8 * 8 *"",T(""音高算法""),pm,null,yin,null,rm,null,fc),row(""* 8 *"",btn(""Harvest"",()=>{k[21]=4;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==4?""selected"":""""),null,btn(""CREPE"",()=>{k[21]=5;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==5?""selected"":"""")),gap(4),algoNote,line(),"
+InferencePage.cs,61,inferencePage,conf.inferInput,"string statusText=inferenceBusy?""正在推理…"":(string.IsNullOrEmpty(inferenceDetail)?(string.IsNullOrWhiteSpace(conf.inferInput)?""选择模型与输入音频后开始"":""等待开始""):inferenceDetail);"
+InferencePage.cs,63,inferencePage,btn,"var start=btn(inferenceBusy?""推理中…"":""开始推理"",inferenceBusy?(Action)null:(Action)startInference,""main"");"
+InferencePage.cs,65,inferencePage,btn,"var play=btn(""播放结果"",hasResult?(Action)playInferenceResult:null);"
+InferencePage.cs,66,inferencePage,btn,"var stopPlay=btn(""停止播放"",hasResult?(Action)stopInferencePlayback:null);"
+InferencePage.cs,67,inferencePage,btn,"var actionCard=box(stack(row(""* 8 128 8 92 8 92 8 100"",status,null,start,null,play,null,stopPlay,null,btn(""输出目录"",(Action)openInferenceFolder))), ""card"",14);"
+InferencePage.cs,77,modelLibraryPage,btn,"var btnUse=btn(selected?""当前模型"":""用于实时变声"",()=>selectSharedModel(name),selected?""selected"":""accent"");"
+InferencePage.cs,78,modelLibraryPage,btn,"var btnOpen=btn(""打开"",()=>{try{Process.Start(""explorer.exe"",dir);}catch{}});"
+InferencePage.cs,79,modelLibraryPage,btn,"rows.Add(box(row(""* 8 140 8 142"",stack(T(name,16,""ink"",true),T(files,12,""sub"")),null,btnUse,null,btnOpen),""card"",10));"
+InferencePage.cs,83,modelLibraryPage,btn,"var top=box(stack(title(""共享 RVC 模型库""),row(""* 8 * 8 *"",btn(""TTS"",()=>workbench(""TTS"")),null,btn(""模型处理"",()=>workbench(""模型处理"")),null,btn(""人声分离"",()=>workbench(""人声分离""))),gap(),box(T(modelsRoot,13,""sub""),""field"",9),gap(),"
+InferencePage.cs,84,modelLibraryPage,btn,"row(""* 8 * 8 * 8 * 8 *"",btn(""刷新实时模型库"",delegate{error="""";render();},""accent""),null,"
+InferencePage.cs,85,modelLibraryPage,btn,"btn(""打开共享目录"",delegate{try{Directory.CreateDirectory(modelsRoot);Process.Start(""explorer.exe"",modelsRoot);}catch{}}),null,"
+InferencePage.cs,86,modelLibraryPage,btn,"btn(""导入模型目录"",chooseModel),null,"
+InferencePage.cs,87,modelLibraryPage,btn,"btn(""导入 .pth"",modelImportBusy?(Action)null:(Action)importPthModel,""accent""),null,"
+InferencePage.cs,88,modelLibraryPage,btn,"btn(""导入 .index"",modelImportBusy?(Action)null:(Action)importIndexModel)),"
+Locale084.cs,23,,param,"new[]{""fx.discard"",""放弃本次未保存的参数录制？"",""放棄這次未儲存的參數錄製？"",""Discard this unsaved parameter recording?""},"
+Locale084.cs,28,,param,"new[]{""fx.playing"",""正在重放参数"",""正在重播參數"",""Replaying parameter moves""},"
+Locale084.cs,29,,param,"new[]{""fx.recording"",""录制中，调整当前参数"",""錄製中，調整目前參數"",""Recording changes to the selected parameter""},"
+Locale084.cs,47,,param,"new[]{""fx.none"",""插件没有公开可写参数"",""外掛沒有公開可寫參數"",""No writable parameters""},"
+Locale084.cs,49,,param,"new[]{""fx.parameter"",""插件参数"",""外掛參數"",""Plugin parameter""},"
+Locale084.cs,69,,param,"new[]{""fx.invalid"",""名称、插件身份或参数无效，未保存"",""名稱、外掛身分或參數無效，未儲存"",""Invalid name, plugin identity or parameters. Nothing saved.""},"
+Locale084.cs,71,,param,"new[]{""fx.title"",""本地参数预设"",""本機參數預設"",""Local parameter presets""},"
+Locale084.cs,74,,"check,param","new[]{""fx.checking"",""正在核对整组参数…"",""正在核對整組參數…"",""Checking all parameters…""},"
+Locale084.cs,75,,param,"new[]{""fx.ok"",""整组参数回读一致"",""整組參數讀回一致"",""All parameter values verified""},"
+Locale084.cs,79,,param,"new[]{""fx.badTable"",""参数表异常，不能编辑"",""參數表異常，無法編輯"",""Invalid parameter list. Editing disabled.""},"
+Locale084.cs,100,,param,"new[]{""param.gain"",""增益"",""增益"",""Gain""},"
+Locale084.cs,101,,param,"new[]{""param.pitch"",""音高"",""音高"",""Pitch""},"
+Locale084.cs,106,,dial,"new[]{""dialog.save_preset.title"",""保存预设"",""儲存預設"",""Save preset""},"
+Locale084.cs,117,,param,"new[]{""nav.params"",""专业参数"",""專業參數"",""Parameters""},"
+Locale084.cs,149,,param,"new[]{""param.formant"",""共振峰"",""共振峰"",""Formant""},"
+Locale084.cs,150,,param,"new[]{""param.low"",""低频"",""低頻"",""Bass""},"
+Locale084.cs,151,,param,"new[]{""param.mid"",""中频"",""中頻"",""Mid""},"
+Locale084.cs,152,,param,"new[]{""param.high"",""高频"",""高頻"",""Treble""},"
+Locale084.cs,153,,param,"new[]{""param.pitch2"",""音高"",""音高"",""Pitch""},"
+Locale084.cs,154,,param,"new[]{""param.shift"",""移调"",""移調"",""Shift""},"
+Locale084.cs,277,local084,conf.locale084,if(text==null||conf==null||conf.locale084==0)return text;
+Locale084.cs,281,local084,conf.locale084,"if(conf.locale084==3&&pack084!=null&&pack084.TryGetValue(row[0],out value))return value;"
+Locale084.cs,282,local084,conf.locale084,return row[conf.locale084==3?parent084+1:conf.locale084==2?3:conf.locale084==1?2:1];
+Locale084.cs,354,loadLocale,conf.locale084,if(conf.locale084<0||conf.locale084>3)conf.locale084=0;
+Locale084.cs,355,loadLocale,conf.locale084,if(!File.Exists(langPath)){if(conf.locale084==3)conf.locale084=0;return;}
+Locale084.cs,363,loadLocale,conf.locale084,"catch{if(conf.locale084==3)conf.locale084=0;error=""语言包损坏，保留原文件"";}"
+Locale084.cs,367,changeLocale084,conf.locale084,"var oldPack=pack084;int oldIndex=conf.locale084,oldParent=parent084;"
+Locale084.cs,384,changeLocale084,conf.locale084,conf.locale084=index;
+Locale084.cs,387,changeLocale084,conf.locale084,conf.locale084=oldIndex;pack084=oldPack;parent084=oldParent;
+Locale084.cs,411,languagePanel,"combo,conf.locale084,btn","return row(""92 * 6 150"",T(""语言""),combo(lang,lang[conf.locale084],v=>{try{changeLocale084(Array.IndexOf(lang,v),null);}catch{error=""无法保存语言选择"";render();}}),null,btn(""导入语言包"",importLanguage));"
+ModelImportHost.cs,68,chooseImportSpeaker084,TextBox,"var tb=new TextBox{Text=""0"",Height=30,FontSize=14,VerticalContentAlignment=VerticalAlignment.Center};"
+ModelImportHost.cs,69,chooseImportSpeaker084,Button,"var ok=new Button{Content=""确定"",Width=88,Height=30,Margin=new Thickness(0,0,8,0)};"
+ModelImportHost.cs,70,chooseImportSpeaker084,Button,"var cancel=new Button{Content=""取消"",Width=88,Height=30};"
+ModelImportHost.cs,72,chooseImportSpeaker084,Click,"ok.Click+=delegate{int sid;if(int.TryParse((tb.Text??"""").Trim(),out sid)&&sid>=0&&sid<=109){result=sid;w.Close();}};"
+ModelImportHost.cs,73,chooseImportSpeaker084,Click,cancel.Click+=delegate{w.Close();};
+ModelImportHost.cs,136,importIndexModel,conf.ai,"if(ok){try{conf.ai.index=Path.Combine(target,""features.f32"");if(modelDir.Equals(target,StringComparison.OrdinalIgnoreCase)){tryBindModelIndex(target,conf.ai);save();}}catch{}}"
+Modules.cs,13,,Button,Button moduleSend;
+Modules.cs,26,liveControls,"btn,toggle","var run=btn(running?""停止 ""+kind:needScan?""重新检测"":""启动 ""+kind,delegate{if(!running&&!needScan)selectEngine(true);toggle();},""main"");run.IsEnabled=!externalRvcActive;"
+Modules.cs,27,liveControls,btn,"moduleSend=btn(sendMuted?""开启外发"":""关闭外发"",sendSwitch,""accent"");"
+Modules.cs,28,liveControls,btn,"return box(row(""* 10 154 8 118 8 118 8 130 8 116"",stack(moduleState,moduleRoute),null,run,null,moduleSend,null,listenButton(),null,btn(""送麦检查"",()=>go(1)),null,btn(""调音台"",()=>go(4))),""card"",12);"
+Modules.cs,37,selectSharedModel,"conf.modelDir,conf.ai,conf.aiName","conf.modelDir=conf.ai.dir=dir;tryBindModelIndex(dir,conf.ai);conf.aiName=string.IsNullOrEmpty(name)?""默认音色"":name;syncMix();save();error="""";render();"
+Modules.cs,43,chooseModel,"conf.modelDir,conf.ai,conf.aiName","conf.modelDir=conf.ai.dir=picker.SelectedPath;tryBindModelIndex(picker.SelectedPath,conf.ai);conf.aiName=new DirectoryInfo(picker.SelectedPath).Name;error="""";save();render();"
+Modules.cs,56,rvcFiles,"conf.ai,conf.aiName",var m=conf.ai;var models=sharedModelNames().ToList();string current=Directory.Exists(modelDir)?new DirectoryInfo(modelDir).Name:conf.aiName;
+Modules.cs,58,rvcFiles,combo,"var pick=combo(models,models.Contains(current)?current:models[0],selectSharedModel);pick.IsEnabled=!running&&!externalRvcActive;"
+Modules.cs,64,rvcFiles,btn,"var choose=stack(row(""96 * 8 126 8 84"",T(""共享模型""),pick,null,btn(""导入模型目录"",chooseModel),null,btn(""刷新"",()=>{error="""";render();})),"
+Modules.cs,65,rvcFiles,btn,"gap(5),row(""96 * 8 126 8 84"",T(""模型目录""),path,null,btn(""打开共享目录"",()=>{try{Directory.CreateDirectory(modelsRoot);Process.Start(""explorer.exe"",modelsRoot);}catch{}}),null,btn(""模型推理"",()=>go(7),""accent"")),"
+Modules.cs,66,rvcFiles,btn,"gap(5),row(""96 * 8 126 8 84"",T(""检索索引""),ix,null,btn(""选择索引"",()=>pickIndexFor(m)),null,btn(""移除"",()=>{m.index="""";save();render();})));"
+Modules.cs,71,rvcFiles,conf.ai,var m=conf.ai;var k=m.k;
+Modules.cs,73,rvcFiles,"param,dial","Func<int,string,int,int,string,F> param=(i,s,l,h,u)=>dial(s,k[i],l,h,new Mix().k[i],u,x=>{k[i]=x;touch();},false,i==19||i==20||i==23||i==25);"
+Modules.cs,74,rvcFiles,"dial,k[26]","var protect=dial(""清辅音保护"",k[26]/100f,0,0.5f,0.5f,"""",x=>{k[26]=(float)Math.Round(Math.Max(0f,Math.Min(50f,x*100f)));touch();},false,false);protect.ToolTip=""0.50=旁路；数值越低对气声/s/sh/f 等清辅音保护越强"";"
+Modules.cs,78,rvcFiles,"btn,k[21]","var rm=btn(""RMVPE"",()=>{k[21]=2;touch();render();},k[21]==2?""selected"":"""");rm.IsEnabled=hasR;rm.ToolTip=hasR?""RMVPE 权重存在，切换后请重启变声"":""缺 _base/rmvpe.onnx（将回退 PM）"";"
+Modules.cs,79,rvcFiles,"btn,k[21]","var fc=btn(""FCPE"",()=>{k[21]=3;touch();render();},k[21]==3?""selected"":"""");fc.IsEnabled=hasF;fc.ToolTip=hasF?""FCPE 权重存在，切换后请重启变声"":""缺 _base/fcpe.onnx（将回退 PM）"";"
+Modules.cs,80,rvcFiles,k[21],"var algoNote=T((k[21]==2&&!hasR)||(k[21]==3&&!hasF)?""所选算法缺权重，将安全回退 PM"":""切换神经音高算法后请重新启动变声，实际算法见实时电平"",13,""sub"");"
+Modules.cs,81,rvcFiles,"dial,k[27]","F radius=string.IsNullOrEmpty(m.index)?pad(T(""检索半径   ·   选取索引后可调"",14,""sub""),0,6,0,6):dial(""检索半径"",k[27],0,1000,0,"""",x=>{k[27]=x;touch();},false,true);"
+Modules.cs,83,rvcFiles,dial,"dial(""静音门限"",m.gate,-80,-20,-54,""dB"",x=>{m.gate=x;touch();}),"
+Modules.cs,84,rvcFiles,dial,"dial(""音高偏移"",m.pitch,-24,24,4,""半音"",x=>{m.pitch=x;touch();}),"
+Modules.cs,85,rvcFiles,param,"param(14,""共振峰后处理"",-8,8,""半音""),"
+Modules.cs,86,rvcFiles,param,"string.IsNullOrEmpty(m.index)?pad(T(""检索比例   ·   选取索引后可调"",14,""sub""),0,6,0,6):param(22,""检索比例"",0,100,""%""),"
+Modules.cs,87,rvcFiles,param,"radius,protect,param(15,""响度跟随"",0,100,""%""),param(2,""音量增益"",-18,12,""dB""),gap(8),"
+Modules.cs,88,rvcFiles,"btn,k[21],toggle","row(""114 8 * 8 * 8 * 8 *"",T(""音高算法""),btn(""PM"",()=>{k[21]=0;touch();render();},k[21]==0?""selected"":""""),null,btn(""YIN"",()=>{k[21]=1;touch();render();},k[21]==1?""selected"":""""),null,rm,null,fc),row(""* 8 *"",btn(""Harvest"",()=>{k[21]=4;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==4?""selected"":""""),null,btn(""CREPE"",()=>{k[21]=5;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==5?""selected"":"""")),algoNote));"
+Modules.cs,90,rvcFiles,"combo,k[18]","var chunk=combo(sizes,m.chunk==0?sizes[0]:m.chunk+"" ms"",x=>{m.chunk=x==sizes[0]?0:int.Parse(x.Split(' ')[0]);save();});chunk.IsEnabled=k[18]!=1;"
+Modules.cs,91,rvcFiles,"combo,k[18]","var reload=stack(row(""114 * 8 82 *"",T(""推理后端""),combo(modes,modes[(int)k[18]],x=>{k[18]=Array.IndexOf(modes,x);save();render();}),null,T(""GPU 分块""),chunk),"
+Modules.cs,92,rvcFiles,param,"param(19,""CPU 线程"",1,12,""个""),param(23,""输出预填充"",2,10,""块""),param(25,""额外缓冲"",0,200,""ms""));reload.IsEnabled=!running;"
+Modules.cs,94,rvcFiles,"dial,param","dial(""交叉淡化"",m.blend,10,20,20,""ms"",x=>{m.blend=x;touch();},false,true),param(20,""有效上下文"",250,605,""ms""),"
+Modules.cs,99,rvcPage,btn,"var ex=btn(board.exclusive?""外发优先独占"":""外发共享"",()=>{board.exclusive=!board.exclusive;save();render();});"
+Modules.cs,100,rvcPage,btn,"var cap=btn(board.micExclusive?""麦克风独占"":""麦克风共享"",()=>{board.micExclusive=!board.micExclusive;save();render();});ex.IsEnabled=cap.IsEnabled=!running&&!externalRvcActive;"
+Modules.cs,101,rvcPage,btn,"var dev=box(stack(row(""* 132 8 145"",title(""音频设备""),cap,null,ex),line(),wrapNote(""WASAPI · 48 kHz 固定混音，设备格式自动转换。更改下次启动生效。麦克风独占失败时不自动切换。""),gap(),btn(""监听与发布设备"",()=>go(1))));"
+Modules.cs,102,rvcPage,btn,"return stack(box(row(""* 8 *"",title(""RVC 调参""),btn(""返回实时变声"",()=>go(0),""accent""),null,btn(""模型推理"",()=>go(7),""main""))),gap(),rvcFiles(),gap(10),row(""* 12 *"",deviceBox(false),null,dev),gap(10),rvcControls(),gap(),processors(false),gap(10),liveControls());"
+Offline084.cs,13,,param,"[DllImport(dll,CharSet=CharSet.Unicode,ExactSpelling=true)] static extern int convertClip(float[] samples,int n,[Out]float[] output,float[] parameters,string runtime,string dir);"
+Offline084.cs,15,writeFloats084,check,"var bytes=new byte[checked(samples.Length*4)];Buffer.BlockCopy(samples,0,bytes,0,bytes.Length);writer.Write(bytes);"
+Offline084.cs,42,worker084,param,"var mixValues=readFloats084(input,7);var parameters=readFloats084(input,7);"
+Offline084.cs,47,worker084,param,"if(convertClip(source,count,output,parameters,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,""onnxruntime.dll""),folder)==0)return 5;"
+Offline084.cs,61,offlineJob084,k[28],"var start=new ProcessStartInfo(exe,""--offline-084""+(m.k[28]>0?"" --speaker ""+((int)m.k[28]-1):"""")){WorkingDirectory=Path.GetDirectoryName(exe),UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true};"
+Offline084.cs,136,rvcOfflineCli,"k[14],k[21],k[22],k[26],k[27],k[28],k[15]","var m=new Mix();m.dir=model;m.pitch=0;m.k[14]=formant;m.k[21]=0;m.k[22]=indexRate;m.k[26]=protect*100f;m.k[27]=0;var sp=speakers(model);m.speakerId=sid??sp.speakerId;if(m.speakerId<0||m.speakerId>=sp.speakerCount)throw new InvalidDataException(""--speaker out of range"");m.k[28]=m.speakerId+1;m.k[15]=rms;m.chunk=chunk;m.pitch=pitch;m.index="""";"
+Offline084.cs,144,rvcOfflineCli,k[21],"if(f0Arg==""harvest""||f0Arg==""crepe"")m.k[21]=f0Arg==""harvest""?4:5;else if(f0Arg==""yin""){m.k[21]=1;f0Used=""yin"";}"
+Offline084.cs,146,rvcOfflineCli,k[21],"m.k[21]=f0Arg==""rmvpe""?2:3;"
+Offline084.cs,151,rvcOfflineCli,k[21],"var sw=Stopwatch.StartNew();var p=new float[]{0,0,1,1,1,0,1};var result=offlineJob084(data,m,p,model,a=>{f0Used=pitchNames[a].ToLowerInvariant();f0Fallback=a!=m.k[21];});sw.Stop();"
+Pages.cs,18,deviceBox,combo,"var input=combo(inputs,mic,x=>{mic=x;sync();error="""";});input.IsEnabled=!running;"
+Pages.cs,19,deviceBox,"combo,conf.current","var output=combo(outputs,dest,x=>{leavePreview();dest=x;if(!routed)head=x;else if(head==null&&conf.current.head!="""")head=pick(heads,conf.current.head);sync();error="""";render();});output.IsEnabled=!running;"
+Pages.cs,20,deviceBox,combo,"var hp=combo(heads,head,x=>{leavePreview();head=x;sync();error="""";});hp.IsEnabled=!running;"
+Pages.cs,21,deviceBox,btn,"var detect=btn(""↻   重新检测"",delegate{refresh();render();});detect.IsEnabled=!running;"
+Pages.cs,24,deviceBox,"combo,conf.publishId","var pub=combo(publications,publication,x=>{publication=x;conf.publishId=x.id;error="""";render();});pub.IsEnabled=!running;"
+Pages.cs,30,deviceBox,btn,"hasCable?null:pad(box(row(""* 104"",T(full?""未检测到完整 VB-CABLE，请单独安装驱动后重新检测。本机试听和录音仍可用。"":""  ●  未检测到 VB-CABLE，本机试听和录音仍可用。"",14,""bad""),full?null:btn(""查看设置"",()=>go(1),""accent"")),""warn"",6,6,false),0,10)));"
+Pages.cs,37,slider,slider,"F slider(int i,string name,int lo,int hi){"
+Pages.cs,38,slider,dial,"return dial(name,val[i],lo,hi,defaults.First().Value[i],i==2?""%"":i==5?""dB"":""半音"",x=>{val[i]=x;apply();},false,i==2);"
+Pages.cs,40,sw,btn,"F sw(int i,string label){return btn(label+(val[i]>0?""  ✓"":""  关""),delegate{val[i]=1-val[i];apply();render();},val[i]>0?""selected"":"""");}"
+Pages.cs,44,effects,btn,"var browse=btn(""选择模型目录"",delegate{"
+Pages.cs,48,effects,"conf.modelDir,conf.ai,conf.voices,conf.aiName","conf.modelDir=conf.ai.dir=d.SelectedPath;if(!conf.voices.ContainsKey(Path.GetFileName(d.SelectedPath)))conf.aiName=Path.GetFileName(d.SelectedPath);save();error="""";render();"
+Pages.cs,51,effects,"btn,conf.modelDir,conf.ai,conf.aiName","var reset=btn(""恢复共享模型库"",delegate{conf.modelDir="""";conf.ai.dir="""";conf.aiName=""默认音色"";save();error="""";render();});"
+Pages.cs,53,effects,conf.modelDir,"return box(stack(title(""RVC 模型""),gap(14),T(string.IsNullOrEmpty(conf.modelDir)?""共享模型库 models/rvc  ·  RVC v2 · 40 kHz"":new DirectoryInfo(modelDir).Name+""     /     RVC v2 · 40 kHz""),gap(),box(path,""field"",10),gap(),row(""* 12 *"",browse,null,reset),gap(),T(""停止后可更换模型。加载或推理异常时保持静音。"",14,""sub"")));"
+Pages.cs,55,effects,"btn,conf.current,slider","return box(stack(row(""* 114"",title(""DSP 参数""),btn(""重置参数"",delegate{conf.current.values=(float[])defaults.First().Value.Clone();apply();render();})),gap(4),slider(0,""音高"",-12,12),gap(2),slider(1,""共振峰"",-8,8),gap(2),slider(2,""效果强度"",0,100),gap(6),"
+Pages.cs,56,effects,btn,"row(""145 *"",btn(advanced?""⌃  收起参数"":""⌄  高级参数"",delegate{advanced=!advanced;render();}),pad(T(""高通 · 降噪 · 增益 · 限幅"",14,""sub""),16)),"
+Pages.cs,57,effects,slider,"advanced?stack(gap(),slider(5,""增益"",-18,18),gap(),row(""* 10 * 10 *"",sw(3,""高通""),null,sw(4,""降噪""),null,sw(6,""软限幅""))):null));"
+Pages.cs,60,choose,conf.presets,if(!defaults.ContainsKey(s)&&!conf.presets.ContainsKey(s))return;
+Pages.cs,61,choose,conf.current,if(defaults.ContainsKey(s))conf.current.values=(float[])defaults[s].Clone();
+Pages.cs,63,choose,conf.presets,var p=conf.presets[s];
+Pages.cs,64,choose,conf.current,"if(running&&(restart(p.mix)||p.mic!=conf.current.mic||p.head!=conf.current.head||p.output!=conf.current.output)){error=""预设包含其他设备，请先停止变声"";render();return;}"
+Pages.cs,65,choose,conf.current,conf.current=json.Deserialize<Preset>(json.Serialize(p));if(!running)refresh();
+Pages.cs,66,choose,conf.selected,}conf.selected=s;apply();save();render();
+Pages.cs,71,storePreset,"TextBox,conf.aiName","var name=new TextBox{Text=conf.aiName==""默认音色""?""我的音色"":conf.aiName,FontSize=18,Height=42,Padding=new Thickness(8),MaxLength=36,Background=color(""field""),Foreground=color(""ink""),CaretBrush=color(""ink"")};"
+Pages.cs,72,storePreset,btn,"var saveBtn=btn(""保存"",delegate{"
+Pages.cs,74,storePreset,conf.voices,"if(conf.voices.ContainsKey(key)&&MessageBox.Show(""覆盖同名预设？"",""保存"",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;"
+Pages.cs,75,storePreset,"conf.ai,conf.modelDir,conf.voices,conf.aiName",conf.ai.dir=conf.modelDir;conf.voices[key]=cloneMix(conf.ai);conf.aiName=key;save();w.Close();render();
+Pages.cs,80,listenButton,btn,"var b=btn(listening?""●  已开启"":""○  已关闭"",delegate{listening=!listening;raw=solo=false;apply();render();},listening?""selected"":"""");b.IsEnabled=running&&hasMonitor();return b;"
+Pages.cs,83,desk,"btn,toggle","var run=btn(running?""停止变声"":needScan?""重新检测"":""开始变声"",()=>{toggle();},""main"");run.Height=48;"
+Pages.cs,84,desk,btn,"var mute=btn(muted?""解除静音"":""全局静音"",delegate{muted=!muted;if(muted)lockSend("""");apply();render();},muted?""selected"":"""");mute.IsEnabled=running;"
+Pages.cs,88,desk,btn,"var modes=box(stack(row(""* 160"",title(""变声引擎""),btn(""RVC 调参"",()=>go(5),""accent"")),gap(14),"
+Pages.cs,89,desk,btn,"row(""* 6 * 6 *"",btn(""内置 RVC"",()=>selectEngine(true),aiMode?""selected"":""""),null,btn(""低延迟 DSP"",()=>selectEngine(false),!aiMode?""selected"":""""),null,btn(""模型推理"",()=>go(7),""accent"")),"
+Pages.cs,92,desk,btn,"box(stack(row(""* 140"",title(""实时电平""),btn(""混音与送麦"",()=>go(4),""accent"")),gap(14),meter(0),gap(12),meter(1),line(),"
+Pages.cs,94,desk,"combo,conf.voices,conf.aiName,conf.presets,conf.selected","var list=aiMode?combo(conf.voices.Keys.Concat(new[]{""默认音色"",conf.aiName}).Distinct(),conf.aiName,x=>voice(x)):combo(defaults.Keys.Concat(conf.presets.Keys).Concat(new[]{conf.selected}).Distinct(),conf.selected,x=>choose(x));"
+Pages.cs,95,desk,btn,"var presets=box(stack(row(""* 108"",title(""当前音色""),btn(""另存预设"",storePreset)),gap(13),list,gap(),"
+Pages.cs,96,desk,"conf.modelDir,val[0],val[1],val[2]","T(aiMode?(string.IsNullOrEmpty(conf.modelDir)?""共享模型库 · ""+modelsRoot:""自选模型   ·   ""+new DirectoryInfo(modelDir).Name):""音高 ""+val[0].ToString(""+0.#;-0.#;0"")+"" 半音     共振峰 ""+val[1].ToString(""+0.#;-0.#;0"")+""     强度 ""+val[2].ToString(""0"")+""%"",15,""sub""),gap(),"
+Pages.cs,98,desk,btn,"var rb=btn(rec?""停止录音"":""开始录音"",recordToggle,rec?""selected"":"""");rb.IsEnabled=running;"
+Pages.cs,100,desk,btn,"var compare=btn(raw?""结束原声对比"":""按住对比原声"",delegate{});compare.IsEnabled=listening;"
+Pages.cs,103,desk,btn,"row(""38 136 *"",icon(""media.record""),rb,clock),gap(14),row(""* 12 *"",btn(""打开文件夹"",folder),null,compare),gap(14),T(""录音源 · ""+(board.tap<5?channels[board.tap]:buses[board.tap-5])+""    请戴耳机监听"",14,""sub"")));"
+Pages.cs,105,desk,btn,"var send=btn(sendMuted?""开启外发"":""关闭外发"",sendSwitch,sendMuted?""selected"":"""");send.IsEnabled=running&&hasSend()&&!externalRvcActive;"
+Pages.cs,107,desk,btn,"T(externalRvcActive?""以原窗所选输出为准"":hasSend()&&!string.IsNullOrEmpty(board.b2)?""多总线状态请查看混音台"":routed?""应用麦克风   ""+targetMic:""请选择虚拟输出以接入语音应用"",14,""sub""),line(),row(""* 119"",T(""对端未验证"",14,""sub""),btn(""设备设置"",()=>go(1),""accent""))));"
+Pages.cs,113,routing,btn,"return stack(deviceBox(true),gap(),box(stack(row(""* 164"",title(""送麦路径""),btn(""本地读回检查"",()=>go(4),""accent"")),gap(),route,gap(),"
+Pages.cs,123,preview,"btn,conf.palette,conf.dark","var b=btn(mini,()=>setTheme(dark),conf.palette<2&&dark==conf.dark?""accent"":"""");b.Height=174;b.Background=dark?new LinearGradientBrush(Color.FromRgb(95,52,127),Color.FromRgb(26,23,77),40):brush(""#F1F6FF"");"
+Pages.cs,125,preview,"conf.palette,conf.dark","return stack(b,gap(),T((dark?""紫色"":""蓝白"")+(conf.palette<2&&dark==conf.dark?""     ✓ 当前"":""""),17,""ink"",true));"
+Pages.cs,132,settings,conf.path,"var path=T(conf.path,14,""sub"");path.ToolTip=conf.path;"
+Pages.cs,133,settings,"btn,conf.path","var chooseDir=btn(""更改目录"",delegate{using(var d=new Forms.FolderBrowserDialog{SelectedPath=conf.path})if(d.ShowDialog()==Forms.DialogResult.OK){conf.path=d.SelectedPath;save();render();}});chooseDir.IsEnabled=!rec;"
+Pages.cs,134,settings,btn,"var appearance=box(stack(title(""外观""),gap(18),row(""* 18 *"",preview(false),null,preview(true)),gap(14),row(""* 18 *"",btn(""录音棚黑"",()=>setPalette(2),paletteId==2?""accent"":""""),null,btn(""赛博霓虹"",()=>setPalette(3),paletteId==3?""accent"":""""))));"
+Pages.cs,135,settings,btn,"var files=box(stack(title(""录音文件""),gap(18),T(""录音目录""),gap(),row(""* 9 122"",box(path,""field"",10),null,chooseDir),gap(),row(""* 140"",T(""WAV · 48 kHz / 立体声 PCM16"",15,""sub""),btn(""打开文件夹"",folder))));"
+Pages.cs,136,settings,btn,"var account=box(stack(title(""账号""),gap(18),row(""* 140"",label(""account.user"",user),btn(accountAction,logout))));"
+Pages.cs,139,settings,btn,"return row(""1.54* 18 *"",left,null,box(stack(title(""诊断""),gap(32),T(""音频设备     ""+inputs.Count+"" 输入  /  ""+outputs.Count+"" 输出""),line(),T(""版本             ""+BuildInfo.Version),line(),T(""配置             ""+kind+"" · 48 kHz · 立体声混音""),line(),diag,gap(16),btn(""模型库"",()=>go(6)),gap(),btn(""模型推理"",()=>go(7)),gap(),btn(""↓   导出诊断"",export,""accent""),gap(16),T(""日志不包含音频内容或登录凭据"",14,""sub""))));"
+Pages.cs,148,setTheme,"conf.palette,conf.dark",int paletteId{get{return conf.palette==2||conf.palette==3?conf.palette:conf.dark?1:0;}}
+Pages.cs,151,setPalette,"conf.customSkin,conf.palette,conf.dark",conf.customSkin=null;conf.palette=id;conf.dark=id!=0;save();render();
+Pages.cs,156,render,Button,var previous=System.Windows.Input.FocusManager.GetFocusedElement(this) as Button;
+Pages.cs,159,render,Button,Button restore=null;
+Pages.cs,160,render,Button,"Action<Button,string> identify=(button,key)=>{"
+Pages.cs,168,render,btn,"int n=i;string caption=titles[i];var b=btn(label(icons[i],caption,""ink""),()=>go(n));b.Height=50;b.HorizontalContentAlignment=H.Stretch;"
+Pages.cs,172,render,btn,"var stopButton=btn(emergency?""解除外发急停"":""外发急停  Ctrl+F12"",()=>emergencyAction(emergency),""selected"");identify(stopButton,""emergency"");"
+Pages.cs,173,render,btn,"var accountButton=btn(accountAction,logout,""selected"");identify(accountButton,""account"");"
+Pages.cs,176,render,btn,"var settingsButton=btn(icon(""settings.gear""),()=>go(2));System.Windows.Automation.AutomationProperties.SetName(settingsButton,local084(""偏好与诊断""));identify(settingsButton,""settings"");"
+Pages.cs,177,render,btn,"var themeButton=btn(new[]{""极昼白"",""星云紫"",""录音棚黑"",""赛博霓虹""}[paletteId],()=>setPalette((paletteId+1)%4));identify(themeButton,""theme"");"
+Plugin084.cs,189,effectStatus084,btn,"var select=btn(""选择 VST3"",delegate{"
+Plugin084.cs,203,effectStatus084,btn,"var remove=btn(""移除"",()=>editChain084(0,null));"
+Plugin084.cs,204,effectStatus084,btn,"var up=btn(""↑"",()=>editChain084(-1,null));var down=btn(""↓"",()=>editChain084(1,null));"
+Plugin084.cs,209,effectStatus084,ComboBox,"var slots=new ComboBox{Name=""FxSlots"",FontSize=15,ItemsSource=fxPaths084.Select((f,i)=>(i+1)+"" · ""+Path.GetFileNameWithoutExtension(f)).ToArray(),"
+Plugin084.cs,212,effectStatus084,btn,"var restore=btn("""",delegate{"
+Plugin084.cs,224,effectStatus084,SelectionChanged,slots.SelectionChanged+=delegate{
+Plugin084.cs,233,effectStatus084,btn,"effectTools084=btn(""参数与编辑器"",openEffect084);"
+Plugin084.cs,249,effectStatus084,Button,Button effectTools084;
+Plugin084.cs,291,openEffect084,ComboBox,"var pick=new ComboBox{ItemsSource=rows,SelectedIndex=count>0?0:-1,FontSize=16,Name=""FxPick""};"
+Plugin084.cs,292,openEffect084,"slider,Slider","var slider=new Slider{Minimum=0,Maximum=100,SmallChange=.1,LargeChange=5,Name=""FxValue"",VerticalAlignment=VerticalAlignment.Center};"
+Plugin084.cs,294,openEffect084,btn,"var editor=btn(""打开原生界面"",()=>fxEditor084(fxEditor084(0)==2?2:1));editor.Name=""FxEditor"";"
+Plugin084.cs,300,openEffect084,slider,slider.TickFrequency=item.steps>0?100d/item.steps:1;slider.IsSnapToTickEnabled=item.steps>0;
+Plugin084.cs,301,openEffect084,slider,slider.SmallChange=item.steps>0?100d/item.steps:.1;
+Plugin084.cs,302,openEffect084,slider,slider.Value=100d*item.value/fxScale084;
+Plugin084.cs,303,openEffect084,slider,"value.Text=slider.Value.ToString(""0.####"")+"" %"";"
+Plugin084.cs,306,openEffect084,btn,"var resetButton=btn(""默认值"",delegate{var item=pick.SelectedItem as FxRow084;if(item!=null)queued=item.reset;});"
+Plugin084.cs,337,openEffect084,slider,if(!slider.IsMouseCaptureWithin)display(item);
+Plugin084.cs,339,openEffect084,SelectionChanged,pick.SelectionChanged+=delegate{if(live())update();};
+Plugin084.cs,340,openEffect084,"slider,ValueChanged",slider.ValueChanged+=delegate{
+Plugin084.cs,343,openEffect084,slider,"if(item!=null){queued=snapFx084(slider.Value,item.steps);pick.IsEnabled=false;value.Text=slider.Value.ToString(""0.####"")+"" % *"";}"
+Plugin084.cs,345,openEffect084,Click,resetButton.Click+=delegate{pick.IsEnabled=false;};
+Plugin084.cs,346,openEffect084,slider,"var controls=stack(pick,gap(),row(""* 12 106 8 92"",slider,null,value,null,resetButton));"
+Plugin084.cs,351,openEffect084,btn,"var saveState=btn("""",delegate{});"
+Plugin084.cs,353,openEffect084,Click,saveState.Click+=async delegate{
+Plugin084.cs,375,openEffect084,btn,"var arm=btn("""",delegate{});arm.Name=""FxArm"";"
+Plugin084.cs,376,openEffect084,btn,"var play=btn("""",delegate{});play.Name=""FxPlay"";"
+Plugin084.cs,377,openEffect084,btn,"var stopLane=btn("""",delegate{});stopLane.Name=""FxLaneStop"";"
+Plugin084.cs,386,openEffect084,slider,slider.IsEnabled=resetButton.IsEnabled=!laneActive084||!playingLane;
+Plugin084.cs,405,openEffect084,Click,arm.Click+=delegate{launchLane(false);};play.Click+=delegate{launchLane(true);};
+Plugin084.cs,406,openEffect084,Click,stopLane.Click+=delegate{if(laneActive084&&live()&&waiting<0&&queued<0)fxLaneStop084();};
+Plugin084.cs,430,openEffect084,slider,"AutomationProperties.SetName(pick,local084(""插件参数""));AutomationProperties.SetName(slider,local084(""归一化百分比""));"
+PreviewTools.cs,17,,Button,Button takeButton;
+Remote.cs,231,remotePad,Click,"pad.MouseLeftButtonDown+=(o,e)=>{if(e.ClickCount>1){dx=dy=0;send();}else{pad.CaptureMouse();drag();}};"
+Remote.cs,237,officialPane,btn,"var join=btn(remote==null?""连接控制"":""断开连接"",connectVm,""accent"");"
+Remote.cs,238,officialPane,btn,"var top=row(""* 12 150 10 130"",T(live!=null?""官方通道与总线"":vmInfo==""""?""未连接 · 需已安装并打开官方面板"":vmInfo,16,""primary"",true),null,btn(""打开官方面板"",showVm),null,join);"
+Remote.cs,244,officialPane,combo,"var which=combo(live.rows.Select(r=>r.caption).ToArray(),initial.caption,x=>{remoteRow=Array.FindIndex(live.rows,r=>r.caption==x);render();});"
+Remote.cs,246,officialPane,btn,"var restart=btn(""重启官方引擎"",delegate{"
+Remote.cs,258,officialPane,btn,"var badge=btn(stack(line1,gap(4),line2,gap(3),line3),()=>{remoteRow=index;render();},index==remoteRow?""selected"":"""");"
+Remote.cs,281,officialPane,btn,"var writeName=btn(""写入名称"",()=>post(""Label"",0,edit.Text));writeName.IsEnabled=live.labels;"
+Remote.cs,285,officialPane,Click,writeName.Click+=delegate{drafting=false;};
+Remote.cs,291,officialPane,btn,"var gain=btn(""设置增益"",()=>{float f;if(float.TryParse(edit.Text,out f)&&f>=-60&&f<=12)post(""Gain"",f,null);else error=""增益范围为 −60 到 +12 dB"";});"
+Remote.cs,296,officialPane,Click,gain.Click+=delegate{entering=false;};
+Remote.cs,304,officialPane,btn,"var button=btn("""",()=>post(k,live.rows[remoteRow].values[k]>0?0:1,null));"
+Remote.cs,310,officialPane,btn,"controls.Children.Add(pad(btn(""静音并归零增益"",()=>post(""Reset"",0,null)),0,10));"
+Remote.cs,312,officialPane,param,var paramsPanel=stack();
+Remote.cs,315,officialPane,"slider,Slider","bool voice=k==""Audibility"";var slider=new Slider{Minimum=voice?0:-12,Maximum=voice?10:12,Value=initial.values[k],SmallChange=.1,TickFrequency=.1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};"
+Remote.cs,317,officialPane,"slider,ValueChanged","slider.ValueChanged+=delegate{if(!reading)draft=true;value.Text=slider.Value.ToString(""0.0"");};"
+Remote.cs,318,officialPane,slider,"var commit=miniButton(""写入"",()=>{draft=false;post(k,(float)slider.Value,null);});"
+Remote.cs,319,officialPane,slider,commit.IsEnabled=slider.IsEnabled=live.gains;
+Remote.cs,320,officialPane,slider,slider.MouseDoubleClick+=delegate{slider.Value=0;};
+Remote.cs,321,officialPane,slider,"actions.Add(r=>{if(!draft){reading=true;slider.Value=r.values[k];reading=false;}value.Text=slider.Value.ToString(""0.0"")+(draft?"" *"":"""");});"
+Remote.cs,322,officialPane,"param,slider","paramsPanel.Children.Add(row(""156 * 10 66 65"",T(voice?""人声增强 Audibility"":k+""  dB"",14),slider,null,value,commit));"
+Remote.cs,326,officialPane,param,"blocks.Children.Add(row(""202 18 *"",remotePad(actions,post),null,paramsPanel));"
+Remote.cs,327,officialPane,param,else blocks.Children.Add(paramsPanel);
+Runtime084.cs,23,currentSpeed,"k[23],k[25]",for(int i=0;i<4;i++)if(mix.k[23]==water084[i]&&(!aiMode||mix.k[25]==reserve084[i])&&(!isRvc||mix.chunk==chunk084[i]))return i;
+Runtime084.cs,29,speed084,"k[23],k[25]",mix.k[23]=water084[i];if(aiMode)mix.k[25]=reserve084[i];if(isRvc)mix.chunk=chunk084[i];
+Runtime084.cs,34,performancePanel,combo,"var speeds=combo(speedNames,speedNames[currentSpeed()],s=>speed084(Array.IndexOf(speedNames,s)));"
+Runtime084.cs,40,performancePanel,"k[23],k[25]","T(kind+""  /  预填 ""+(mix.k[23])+"" 块""+(aiMode?""  /  额外 ""+mix.k[25]+"" ms"":"""")+(isRvc?""  /  GPU ""+(mix.chunk==0?""自动"":mix.chunk+"" ms""):""""),14),gap(),resources084));"
+Scenes.cs,22,takeScene,"conf.current,conf.publishId","mic=mic==null?conf.current.mic??"""":mic.id,head=head==null?conf.current.head??"""":head.id,dest=dest==null?conf.current.output??"""":dest.id,publish=conf.publishId,"
+Scenes.cs,23,takeScene,conf.modelDir,"modelFolder=aiMode?conf.modelDir:"""",indexFile=aiMode?mix.index:"""",wantsMonitor=listening};"
+Scenes.cs,29,fromFactory,"conf.current,conf.publishId","var s=new Scene{board=b,settings=p,mic=mic==null?conf.current.mic??"""":mic.id,head=head==null?conf.current.head??"""":head.id,dest=dest==null?conf.current.output??"""":dest.id,publish=conf.publishId};"
+Scenes.cs,32,fromFactory,"k[9],k[12]",case 0:input[5]=1;input[6]=85;input[16]=-46;p.mix.k[9]=p.mix.k[12]=1;break;
+Scenes.cs,36,fromFactory,k[14],p.mix.pitch=i==2?4:-5;p.mix.k[14]=i==2?1:-4;break;
+Scenes.cs,39,fromFactory,"k[3],k[9],k[12],k[5]",p.mix.k[3]=p.mix.k[9]=p.mix.k[12]=1;p.mix.k[5]=2;break;
+Scenes.cs,45,fromFactory,k[12],case 7:b.tap=1;b.cuts[3]=b.cuts[4]=true;p.mix.k[12]=1;break;
+Scenes.cs,76,applyScene,conf.scenes,Scene s=index>=0?fromFactory(index):snapshot(conf.scenes[name]);
+Scenes.cs,99,applyScene,"conf.current,conf.selected","conf.current.values=p.values;conf.current.mix=m;conf.selected=""场景 · ""+name;"
+Scenes.cs,101,applyScene,"conf.ai,conf.aiName,conf.modelDir","conf.ai=m;conf.aiName=""场景 · ""+name;conf.modelDir=m.dir;"
+Scenes.cs,103,applyScene,"conf.board,conf.scene","aiMode=p.engine!=""DSP"";conf.board=b;conf.scene=name;"
+Scenes.cs,104,applyScene,"conf.current,conf.publishId","conf.current.mic=s.mic??"""";conf.current.output=s.dest??"""";conf.current.head=s.head??"""";conf.publishId=s.publish;"
+Scenes.cs,117,scenePicker,conf.scenes,var names=factory.Concat(conf.scenes.Keys).Distinct().ToArray();
+Scenes.cs,118,scenePicker,conf.scene,var selected=names.Contains(conf.scene)?conf.scene:factory.Last();
+Scenes.cs,119,scenePicker,combo,"var c=combo(names,selected,applyScene);c.IsEnabled=!running&&!externalRvcActive;"
+Scenes.cs,125,scenePane,conf.scene,"var name=editBox(factory.Contains(conf.scene)?""我的场景"":conf.scene,36);"
+Scenes.cs,126,scenePane,"conf.scenes,conf.scene",bool custom=conf.scenes.ContainsKey(conf.scene);
+Scenes.cs,129,scenePane,conf.scene,var key=mode==3?conf.scene:validateName(name.Text);
+Scenes.cs,130,scenePane,conf.scene,string old=conf.scene;
+Scenes.cs,133,scenePane,"conf.scenes,conf.scene",conf.scenes.Remove(old);conf.scene=factory.Last();
+Scenes.cs,135,scenePane,conf.scenes,if(conf.scenes.ContainsKey(key)){
+Scenes.cs,139,scenePane,conf.scenes,"Scene value=mode==0?takeScene():custom?snapshot(conf.scenes[old]):fromFactory(Array.IndexOf(factory,old));"
+Scenes.cs,141,scenePane,conf.scenes,if(mode==2)conf.scenes.Remove(old);
+Scenes.cs,142,scenePane,"conf.scenes,conf.scene",conf.scenes[key]=value;conf.scene=key;
+Scenes.cs,147,scenePane,btn,"var rename=btn(""重命名"",()=>action(2));var remove=btn(""删除"",()=>action(3));"
+Scenes.cs,149,scenePane,btn,"var import=btn(""导入场景"",()=>sceneFile(false,name.Text));import.IsEnabled=!running&&!externalRvcActive;"
+Scenes.cs,152,scenePane,conf.scene,"return box(stack(title(""场景管理""),line(),T(""已选   ""+conf.scene,16,""primary"",true),gap(),row(""105 *"",T(""场景名称""),name),gap(),"
+Scenes.cs,153,scenePane,btn,"row(""* 8 * 8 * 8 *"",btn(""保存当前"",()=>action(0),""accent""),null,btn(""复制场景"",()=>action(1)),null,rename,null,remove),"
+Scenes.cs,154,scenePane,btn,"gap(),row(""* 8 *"",import,null,btn(""导出当前场景"",()=>sceneFile(true,name.Text))),line(),hint,gap(),aiHint));"
+Scenes.cs,167,sceneFile,conf.scenes,"if(conf.scenes.ContainsKey(key))throw new InvalidDataException(""请先输入新的场景名"");"
+Scenes.cs,173,sceneFile,conf.scenes,"conf.scenes[key]=s;lockSend(""已导入，请在顶部选择「""+key+""」并核对设备"");save();"
+Setup.cs,42,btn,"Button,btn",static Button btn(string n){return get<Button>(n);}
+Setup.cs,43,btn,TextBox,"static TextBox path{get{return get<TextBox>(""path"");}}"
+Setup.cs,146,check,check,static void check(){
+Setup.cs,151,check,btn,"hint.Foreground=Brushes.SlateGray;btn(""install"").IsEnabled=true;"
+Setup.cs,152,check,btn,"btn(""install"").Content=old==null?""立即安装"":same(p,old)?""更新安装"":""迁移并安装"";"
+Setup.cs,153,check,btn,"}catch(Exception ex){hint.Text=ex.Message;hint.Foreground=Brushes.Firebrick;btn(""install"").IsEnabled=false;}"
+Setup.cs,158,launch,btn,"target=validate(path.Text);working=true;btn(""close"").IsEnabled=btn(""install"").IsEnabled=false;"
+Setup.cs,164,launch,btn,"label(""heading"").Text=""正在安装"";label(""detail"").Text=target;btn(""install"").Content=""安装中…"";"
+Setup.cs,165,launch,CheckBox,"bool desktop=get<CheckBox>(""desktop"").IsChecked==true;"
+Setup.cs,167,launch,btn,"done=true;label(""heading"").Text=""安装完成"";label(""intro"").Text=""训练与扩展算法请解压 PythonRuntime 到安装目录，分离权重请复制免安装版的 assets 文件夹。"";label(""status"").Text=""已安装到以下位置"";btn(""install"").Content=""完成"";label(""foot"").Text=""点击右上角关闭，可稍后启动。"";"
+Setup.cs,170,launch,check,"label(""heading"").Text=""重新选择安装位置"";check();MessageBox.Show(win,e.Message,""未能完成安装"");"
+Setup.cs,173,launch,btn,"working=false;btn(""close"").IsEnabled=btn(""install"").IsEnabled=true;"
+Setup.cs,189,ui,"btn,Click","btn(""close"").Click+=delegate{win.Close();};btn(""reset"").Click+=delegate{path.Text=standard;};"
+Setup.cs,190,ui,"btn,Click","btn(""browse"").Click+=delegate{"
+Setup.cs,197,ui,"btn,Click,TextChanged,check","btn(""install"").Click+=delegate{launch();};path.TextChanged+=delegate{check();};"
+Setup.cs,198,ui,CheckBox,"var old=previous();get<CheckBox>(""desktop"").IsChecked=old!=null&&owned(desk,Path.Combine(old,names[0]));"
+Shell084.cs,22,preferences084,conf.controlStyle,int b=conf.controlStyle;if(b<0||b>=styles084.Length)b=conf.controlStyle=0;
+Shell084.cs,24,preferences084,btn,"row(""* 5 * 5 *"",btn(""编辑主题"",editSkin),null,btn(""导入主题"",loadSkin),null,btn(""导出主题"",exportSkin)),gap(),"
+Shell084.cs,25,preferences084,"combo,conf.controlStyle","row(""122 *"",T(""调参控件""),combo(styles084,styles084[b],s=>{conf.controlStyle=Array.IndexOf(styles084,s);save();render();}))));"
+Shell084.cs,27,quantize084,Slider,"static double quantize084(Slider s,double value){"
+Shell084.cs,33,change084,Slider,"void change084(Slider s,double delta){s.Value=quantize084(s,s.Value+delta);}"
+Shell084.cs,34,number084,Slider,"static bool number084(string text,Slider s){"
+Shell084.cs,41,bindNumber084,"TextBox,Slider","void bindNumber084(TextBox t,Slider s,string format,string label){"
+Shell084.cs,46,bindNumber084,TextChanged,"t.TextChanged+=delegate{t.Foreground=color(t.Text==s.Value.ToString(format)?""ink"":""bad"");};"
+Shell084.cs,47,bindNumber084,PreviewKeyDown,"t.PreviewKeyDown+=(o,e)=>{if(e.Key==Key.Escape)sync();else if(e.Key==Key.Enter)commit();else if(e.Key==Key.Up||e.Key==Key.Down){commit();change084(s,e.Key==Key.Up?s.SmallChange:-s.SmallChange);}else return;e.Handled=true;};"
+Shell084.cs,48,bindNumber084,ValueChanged,s.ValueChanged+=delegate{sync();};sync();
+Shell084.cs,50,styleInput084,Slider,"F styleInput084(Slider s,string caption,double reset){"
+Shell084.cs,51,styleInput084,conf.controlStyle,F input=conf.controlStyle==1?rotary084(s):conf.controlStyle==2?step084(s):s;
+Shell084.cs,53,styleInput084,"Click,conf.controlStyle","input.PreviewMouseLeftButtonDown+=(o,e)=>{if(e.ClickCount==2&&input!=s&&conf.controlStyle==1){s.Value=reset;e.Handled=true;}};"
+Shell084.cs,54,styleInput084,PreviewKeyDown,"input.PreviewKeyDown+=(o,e)=>{"
+Shell084.cs,63,step084,Slider,F step084(Slider s){
+Shell084.cs,64,step084,btn,"var less=btn(""−"",()=>change084(s,-s.SmallChange));var more=btn(""+"",()=>change084(s,s.SmallChange));"
+Shell084.cs,68,rotary084,Slider,F rotary084(Slider s){
+Shell084.cs,75,rotary084,ValueChanged,"s.ValueChanged+=delegate{draw();};draw();double y=0,start=0;"
+SourceManifest.generated.cs,127,,check,"""webui\\rvc_webui\\tools\\pymss_core\\checkpoint.py"","
+Studio.cs,25,dial,dial,"F dial(string caption,float value,double min,double max,float reset,string unit,Action<float> write,bool small=false,bool whole=false){"
+Studio.cs,27,dial,Slider,"var s=new Slider{Minimum=min,Maximum=max,Value=value,SmallChange=step,LargeChange=whole?5:step*10,TickFrequency=step,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true};"
+Studio.cs,28,dial,TextBox,"var t=new TextBox{Text=value.ToString(""0.##""),Height=29,FontSize=14,HorizontalContentAlignment=HorizontalAlignment.Center,VerticalContentAlignment=VerticalAlignment.Center,Background=color(""field""),Foreground=color(""ink""),BorderBrush=color(""line""),CaretBrush=color(""primary"")};"
+Studio.cs,30,dial,ValueChanged,s.ValueChanged+=delegate{write((float)s.Value);};
+Studio.cs,32,dial,btn,"var resetBtn=btn(""↺"",()=>{s.Value=reset;});resetBtn.MinHeight=28;resetBtn.Height=28;resetBtn.Padding=new Thickness(0);"
+Studio.cs,38,knob,dial,"var k=mix.k;return dial(name,k[i],lo,hi,new Mix().k[i],unit,x=>{k[i]=x;syncMix();},small,whole);"
+Studio.cs,42,flag,btn,"return btn(text+(on?""  ✓"":""  关""),()=>{mix.k[i]=on?0:1;syncMix();render();},on?""selected"":"""");"
+Studio.cs,71,normalizeMix,k[26],if(m.k[26]<0)m.k[26]=0;else if(m.k[26]>50)m.k[26]=50;
+Studio.cs,72,normalizeMix,k[27],if(m.k[27]<0)m.k[27]=0;else if(m.k[27]>1000)m.k[27]=1000;
+Studio.cs,73,normalizeMix,k[28],if(m.k[28]<0)m.k[28]=0;else if(m.k[28]>65536)m.k[28]=0;
+Studio.cs,77,portablePreset,conf.modelDir,"var p=new Preset{schemaVersion=2,engine=aiMode?""RVC"":""DSP"",modelId=aiMode?(string.IsNullOrEmpty(conf.modelDir)?""@SHARED"":conf.modelDir):""DSP-48k"","
+Studio.cs,78,portablePreset,conf.current,"mic=mic==null?conf.current.mic??"""":mic.id,head=head==null?conf.current.head??"""":head.id,output=dest==null?conf.current.output??"""":dest.id,"
+Studio.cs,80,portablePreset,conf.modelDir,if(aiMode){p.mix.dir=conf.modelDir;p.mix.index=mix.index;}
+Studio.cs,86,noiseFor,btn,"return row(""146 14 *"",btn(name+(on?"" ✓"":"" 关""),()=>{k[i]=on?0:-48;syncMix();render();},on?""selected"":""""),null,"
+Studio.cs,87,noiseFor,dial,"on?dial(""衰减阈值"",k[i],-80,-15,-48,""dB"",x=>{k[i]=x;syncMix();}):T(""低电平扩展 · 已旁路"",14,""sub""));"
+TrainHost.cs,26,,TextBox,TextBox trainLogBox;TextBlock trainStateText;
+TrainHost.cs,93,onTrainLine,conf.trainEpochs,"trainTotalEpochs=Math.Max(1,conf.trainEpochs);"
+TrainHost.cs,98,onTrainLine,conf.trainEpochs,"int ep;if(int.TryParse(md.Groups[1].Value,out ep)){trainEpoch=ep;trainTotalEpochs=Math.Max(1,conf.trainEpochs);trainProgress=(int)Math.Round(100.0*ep/trainTotalEpochs);trainEpochPercent=0;}"
+TrainHost.cs,177,preflightTrain084,conf.trainExp,string exp=safeTrainName084(conf.trainExp);
+TrainHost.cs,179,preflightTrain084,conf.trainMode,"bool multi=conf.trainMode==""multi"";"
+TrainHost.cs,181,preflightTrain084,conf.trainDataset,"if(string.IsNullOrWhiteSpace(conf.trainDataset)||!Directory.Exists(conf.trainDataset))return ""请选择存在的数据集目录"";"
+TrainHost.cs,184,preflightTrain084,conf.trainMultiUseManifest,if(conf.trainMultiUseManifest){
+TrainHost.cs,189,preflightTrain084,conf.trainDataset,"if(string.IsNullOrWhiteSpace(conf.trainDataset)||!Directory.Exists(conf.trainDataset))return ""多说话人模式需要数据集根目录"";"
+TrainHost.cs,190,preflightTrain084,conf.trainDataset,"try{if(Directory.GetDirectories(conf.trainDataset).Length==0)return ""多说话人根目录下没有子文件夹（命名：名称_ID_重复次数）"";}catch{return ""无法读取数据集根目录"";}"
+TrainHost.cs,193,preflightTrain084,"conf.trainEpochs,conf.trainBatch,conf.trainSaveEvery","if(conf.trainEpochs<1||conf.trainEpochs>1200||conf.trainBatch<1||conf.trainBatch>40||conf.trainSaveEvery<1||conf.trainSaveEvery>50)return ""训练参数超出范围（epochs 1-1200，batch 1-40，保存间隔 1-50）"";"
+TrainHost.cs,194,preflightTrain084,conf.trainSpkId,"if(conf.trainSpkId<0||conf.trainSpkId>109)return ""单说话人 ID 必须在 0-109"";"
+TrainHost.cs,195,preflightTrain084,"conf.trainNp,conf.trainPer","if(conf.trainNp<1||conf.trainNp>64||conf.trainPer<1||conf.trainPer>10)return ""预处理并行数或切片时长超出范围"";"
+TrainHost.cs,196,preflightTrain084,conf.trainIndexCpu,"if(conf.trainIndexCpu<1||conf.trainIndexCpu>64)return ""索引 CPU 数超出范围"";"
+TrainHost.cs,197,preflightTrain084,"conf.trainVersion,conf.trainSr","if((conf.trainVersion==""v1""&&conf.trainSr!=""40k""&&conf.trainSr!=""48k"")||(conf.trainVersion==""v2""&&conf.trainSr!=""32k""&&conf.trainSr!=""40k""&&conf.trainSr!=""48k""))return ""采样率与版本组合无效"";"
+TrainHost.cs,202,preflightTrain084,"conf.trainUseF0,conf.trainF0","if(conf.trainUseF0&&conf.trainF0==""rmvpe""&&!File.Exists(Path.Combine(source,""assets"",""rmvpe"",""rmvpe.pt"")))return ""缺少 RMVPE 权重: ""+Path.Combine(source,""assets"",""rmvpe"",""rmvpe.pt"");"
+TrainHost.cs,203,preflightTrain084,"conf.trainPreG,conf.trainSr,conf.trainVersion,conf.trainUseF0","string preG=string.IsNullOrWhiteSpace(conf.trainPreG)?autoTrainPretrained084(true,conf.trainSr,conf.trainVersion,conf.trainUseF0):conf.trainPreG;"
+TrainHost.cs,204,preflightTrain084,"conf.trainPreD,conf.trainSr,conf.trainVersion,conf.trainUseF0","string preD=string.IsNullOrWhiteSpace(conf.trainPreD)?autoTrainPretrained084(false,conf.trainSr,conf.trainVersion,conf.trainUseF0):conf.trainPreD;"
+TrainHost.cs,212,preflightTrain084,conf.trainIndex,"if(conf.trainIndex&&!hasFaiss)return ""Python 环境缺少 faiss-cpu，无法建索引"";"
+TrainHost.cs,213,preflightTrain084,conf.trainExport,bool exportActive=conf.trainExport;
+TrainHost.cs,216,preflightTrain084,conf.trainVersion,"if(conf.trainVersion!=""v1""){"
+TrainHost.cs,220,preflightTrain084,conf.trainExportSpeaker,if(conf.trainExportSpeaker>=0){
+TrainHost.cs,225,preflightTrain084,conf.trainExportSpeaker,"if(!ids.Contains(conf.trainExportSpeaker))return ""导出说话人 ID ""+conf.trainExportSpeaker+"" 不在多说话人清单中（可用：""+string.Join("","",ids.ConvertAll(x=>x.ToString()).ToArray())+""）"";"
+TrainHost.cs,227,preflightTrain084,"conf.trainExportSpeaker,conf.trainSpkId",}else if(conf.trainExportSpeaker!=conf.trainSpkId){
+TrainHost.cs,228,preflightTrain084,"conf.trainSpkId,conf.trainExportSpeaker","return ""单说话人模型仅训练 speaker ID ""+conf.trainSpkId+""，不能导出 ""+conf.trainExportSpeaker;"
+TrainHost.cs,232,preflightTrain084,conf.trainDataset,string ds=conf.trainDataset;
+TrainHost.cs,248,startTraining,"conf.trainVersion,conf.trainSr","if(conf.trainVersion==""v1""&&conf.trainSr==""32k"")conf.trainSr=""40k"";"
+TrainHost.cs,249,startTraining,conf.trainExp,"string exp=safeTrainName084(conf.trainExp);if(string.IsNullOrEmpty(exp)){error=""请输入实验名"";render();return;}conf.trainExp=exp;"
+TrainHost.cs,254,startTraining,"conf.trainMode,conf.trainMultiUseManifest,conf.trainDataset","string dataset=conf.trainMode==""multi""&&conf.trainMultiUseManifest?"""":(conf.trainDataset??"""");"
+TrainHost.cs,255,startTraining,"conf.trainPreG,conf.trainPreD","string preG=conf.trainPreG??"""";string preD=conf.trainPreD??"""";"
+TrainHost.cs,256,startTraining,conf.trainF0,"string f0=string.Equals(conf.trainF0,""pm"",StringComparison.OrdinalIgnoreCase)?""pm"":""rmvpe"";"
+TrainHost.cs,257,startTraining,"conf.trainSaveEvery,conf.trainEpochs","int saveEvery=Math.Max(1,Math.Min(conf.trainSaveEvery,conf.trainEpochs));"
+TrainHost.cs,258,startTraining,conf.trainSpkId,"int spkId=Math.Max(0,Math.Min(109,conf.trainSpkId));"
+TrainHost.cs,259,startTraining,conf.trainEpochs,"trainLog="""";trainStage=""准备训练"";trainProgress=-1;trainEpoch=0;trainEpochPercent=0;trainTotalEpochs=conf.trainEpochs;trainLoss="""";trainExportNote="""";trainError="""";trainCancelRequested=false;trainBusy=true;error="""";save();render();"
+TrainHost.cs,262,startTraining,"conf.trainEpochs,conf.trainBatch,conf.trainMode,conf.trainSr,conf.trainVersion,conf.trainUseF0,conf.trainNp,conf.trainPer,conf.trainSaveLatest,conf.trainCacheGpu,conf.trainSaveWeights,conf.trainGpus,conf.trainFeatureGpus,conf.trainRmvpeGpus,conf.trainIndex,conf.trainIndexCpu,conf.trainIndexMode,conf.trainExport,conf.trainExportSpeaker,conf.trainResume,conf.trainMultiUseManifest","string args=""-X utf8 -B \""""+worker+""\"" --source \""""+source+""\"" --models \""""+modelsRoot+""\"" --dataset \""""+dataset+""\"" --exp \""""+exp+""\"" --epochs ""+conf.trainEpochs+"" --batch ""+conf.trainBatch+"" --save-every ""+saveEvery+"" --mode ""+conf.trainMode+"" --sr ""+conf.trainSr+"" --version ""+conf.trainVersion+"" --if-f0 ""+(conf.trainUseF0?1:0)+"" --f0 ""+f0+"" --spk-id ""+spkId+"" --np ""+conf.trainNp+"" --per ""+conf.trainPer.ToString(""0.0##"",CultureInfo.InvariantCulture)+"" --pre-g \""""+preG+""\"" --pre-d \""""+preD+""\"" --save-latest ""+(conf.trainSaveLatest?1:0)+"" --cache-gpu ""+(conf.trainCacheGpu?1:0)+"" --save-weights ""+(conf.trainSaveWeights?1:0)+"" --gpus \""""+(conf.trainGpus??"""")+""\"" --feature-gpus \""""+(conf.trainFeatureGpus??"""")+""\"" --rmvpe-gpus \""""+(conf.trainRmvpeGpus??"""")+""\"" --index ""+(conf.trainIndex?1:0)+"" --index-cpu ""+conf.trainIndexCpu+"" --index-mode ""+conf.trainIndexMode+"" --export ""+(conf.trainExport?1:0)+"" --export-speaker ""+conf.trainExportSpeaker+"" --resume ""+(conf.trainResume?1:0)+"" --multi-manifest ""+(conf.trainMultiUseManifest?1:0);"
+TrainHost.cs,281,startTraining,conf.trainExport,if(ok&&conf.trainExport){
+TrainHost.cs,297,openTrainingFolder,conf.trainExp,string source=trainSource084();string exp=safeTrainName084(conf.trainExp);
+TrainHost.cs,304,openTrainingLogFile,conf.trainExp,string source=trainSource084();string exp=safeTrainName084(conf.trainExp);
+TrainHost.cs,314,openMultispeakerManifest084,conf.trainExp,string source=trainSource084();string exp=safeTrainName084(conf.trainExp);
+TrainHost.cs,324,buildMultispeakerManifestFromRows084,conf.trainMultiRows,"if(string.IsNullOrWhiteSpace(conf.trainMultiRows)){error=""请先在清单行文本框填写：音频文件夹路径|说话人名称|ID|重复次数"";render();return;}"
+TrainHost.cs,325,buildMultispeakerManifestFromRows084,conf.trainExp,"string exp=safeTrainName084(conf.trainExp);if(string.IsNullOrEmpty(exp)){error=""请输入实验名"";render();return;}"
+TrainHost.cs,329,buildMultispeakerManifestFromRows084,conf.trainMultiRows,"try{File.WriteAllText(rowsFile,conf.trainMultiRows,new UTF8Encoding(true));}catch(Exception ex){error=""无法保存清单行文件：""+ex.Message;render();return;}"
+TrainHost.cs,334,runManifestBuild084,conf.trainExp,"string exp=safeTrainName084(conf.trainExp);if(string.IsNullOrEmpty(exp)){error=""请输入实验名"";render();return;}"
+TrainHost.cs,335,runManifestBuild084,conf.trainDataset,"if(string.IsNullOrEmpty(rowsFile)&&(string.IsNullOrWhiteSpace(conf.trainDataset)||!Directory.Exists(conf.trainDataset))){error=""请选择多说话人根目录（子文件夹：名称_ID_重复次数）"";render();return;}"
+TrainHost.cs,338,runManifestBuild084,conf.trainExp,"conf.trainExp=exp;trainBusy=true;trainStage=""生成多说话人清单"";trainProgress=-1;trainError="""";save();render();"
+TrainHost.cs,341,runManifestBuild084,conf.trainDataset,"string extra=string.IsNullOrEmpty(rowsFile)?("" --dataset \""""+conf.trainDataset+""\""""):("" --rows-file \""""+rowsFile+""\"""");"
+TrainHost.cs,351,runManifestBuild084,conf.trainMultiUseManifest,"if(string.IsNullOrEmpty(err)){trainStage=""多说话人清单已生成"";conf.trainMultiUseManifest=true;save();addTrainLog(text??"""");error="""";}"
+TrainPage.cs,11,trainInput084,TextBox,"TextBox trainInput084(string text,Action<string> apply,bool enabled=true){"
+TrainPage.cs,12,trainInput084,TextBox,"var tb=new TextBox{Text=text??"""",Height=30,FontSize=14,Background=color(""field""),Foreground=color(""ink""),BorderBrush=color(""line""),CaretBrush=color(""primary""),VerticalContentAlignment=VerticalAlignment.Center};"
+TrainPage.cs,14,trainInput084,TextChanged,tb.TextChanged+=delegate{apply(tb.Text);};
+TrainPage.cs,19,chooseTrainDataset,"conf.trainMode,conf.trainDataset,conf.path","using(var d=new Forms.FolderBrowserDialog{Description=conf.trainMode==""multi""?""选择多说话人根目录（子文件夹：名称_ID_重复次数）"":""选择训练数据集目录（干净单人语音）"",SelectedPath=Directory.Exists(conf.trainDataset)?conf.trainDataset:conf.path}){"
+TrainPage.cs,22,chooseTrainDataset,conf.trainDataset,"conf.trainDataset=d.SelectedPath;save();error="""";render();"
+TrainPage.cs,26,trainPage,conf.trainMode,"bool multi=conf.trainMode==""multi"";"
+TrainPage.cs,27,trainPage,"conf.trainVersion,conf.trainSr","bool allowedSr=(conf.trainVersion==""v1"")?(conf.trainSr==""40k""||conf.trainSr==""48k""):(conf.trainSr==""32k""||conf.trainSr==""40k""||conf.trainSr==""48k"");"
+TrainPage.cs,28,trainPage,conf.trainSr,"if(!allowedSr)conf.trainSr=""40k"";"
+TrainPage.cs,29,trainPage,"conf.trainVersion,conf.trainSr","if(conf.trainVersion==""v1""&&conf.trainSr==""32k"")conf.trainSr=""40k"";"
+TrainPage.cs,30,trainPage,conf.trainDataset,"string ds=string.IsNullOrWhiteSpace(conf.trainDataset)?""未选择数据集目录"":conf.trainDataset;"
+TrainPage.cs,31,trainPage,conf.trainDataset,"var datasetText=T(ds,14,""sub"");datasetText.ToolTip=conf.trainDataset;datasetText.TextWrapping=TextWrapping.Wrap;datasetText.TextTrimming=TextTrimming.CharacterEllipsis;"
+TrainPage.cs,32,trainPage,btn,"var datasetCard=box(stack(title(""训练数据集""),gap(),row(""* 8 120"",datasetText,null,btn(""选择数据集目录"",trainBusy?(Action)null:(Action)chooseTrainDataset,""accent"")),gap(),"
+TrainPage.cs,35,trainPage,conf.trainExp,"var expBox=trainInput084(conf.trainExp,x=>{conf.trainExp=x;},!trainBusy);"
+TrainPage.cs,36,trainPage,"combo,conf.trainMode","var modePick=combo(new[]{""单说话人"",""多说话人""},multi?""多说话人"":""单说话人"",x=>{conf.trainMode=x==""多说话人""?""multi"":""single"";save();render();});modePick.IsEnabled=!trainBusy;"
+TrainPage.cs,37,trainPage,conf.trainVersion,"string[] srChoices=conf.trainVersion==""v1""?new[]{""40k"",""48k""}:new[]{""40k"",""48k"",""32k""};"
+TrainPage.cs,38,trainPage,conf.trainSr,"string curSr=Array.IndexOf(srChoices,conf.trainSr)>=0?conf.trainSr:srChoices[0];conf.trainSr=curSr;"
+TrainPage.cs,39,trainPage,"combo,conf.trainSr","var srPick=combo(srChoices,curSr,x=>{conf.trainSr=x;save();render();});srPick.IsEnabled=!trainBusy;"
+TrainPage.cs,40,trainPage,"combo,conf.trainVersion,conf.trainSr","var verPick=combo(new[]{""v2"",""v1""},conf.trainVersion==""v1""?""v1"":""v2"",x=>{conf.trainVersion=x;if(x==""v1""&&conf.trainSr==""32k"")conf.trainSr=""40k"";save();render();});verPick.IsEnabled=!trainBusy;"
+TrainPage.cs,41,trainPage,"combo,conf.trainUseF0","var f0Pick=combo(new[]{""开启"",""关闭""},conf.trainUseF0?""开启"":""关闭"",x=>{conf.trainUseF0=x==""开启"";save();render();});f0Pick.IsEnabled=!trainBusy;"
+TrainPage.cs,42,trainPage,"combo,conf.trainF0,conf.trainUseF0","var f0AlgoPick=combo(new[]{""RMVPE"",""PM""},string.Equals(conf.trainF0,""pm"",StringComparison.OrdinalIgnoreCase)?""PM"":""RMVPE"",x=>{conf.trainF0=x==""PM""?""pm"":""rmvpe"";save();render();});f0AlgoPick.IsEnabled=!trainBusy&&conf.trainUseF0;"
+TrainPage.cs,48,trainPage,conf.trainUseF0,"wrapNote(conf.trainUseF0?""训练 F0 算法（上游训练页只提供 PM / RMVPE）"":""if_f0=0：跳过 F0 提取，使用无 F0 特征列表，仅语音场景推荐""),"
+TrainPage.cs,49,trainPage,"dial,conf.trainSpkId","multi?null:dial(""说话人 ID"",conf.trainSpkId,0,109,0,"""",x=>{conf.trainSpkId=Math.Max(0,Math.Min(109,(int)Math.Round(x)));save();},false,true)),""card"",14);"
+TrainPage.cs,51,trainPage,"TextBox,conf.trainMultiRows","var rowsBox=new TextBox{Text=conf.trainMultiRows??"""",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=84,FontSize=12,Background=color(""field""),Foreground=color(""ink""),BorderBrush=color(""line""),IsEnabled=!trainBusy};"
+TrainPage.cs,52,trainPage,"TextChanged,conf.trainMultiRows",rowsBox.TextChanged+=delegate{conf.trainMultiRows=rowsBox.Text;};
+TrainPage.cs,54,trainPage,"combo,conf.trainMultiUseManifest","row(""160 *"",T(""使用已有清单（不重新扫描目录）""),combo(new[]{""否（按根目录重建）"",""是（使用已有清单）""},conf.trainMultiUseManifest?""是（使用已有清单）"":""否（按根目录重建）"",x=>{conf.trainMultiUseManifest=x.StartsWith(""是"");save();render();})),"
+TrainPage.cs,55,trainPage,btn,"gap(6),row(""104 8 * 8 *"",T(""清单行""),null,btn(""按编辑行生成清单"",trainBusy?(Action)null:(Action)buildMultispeakerManifestFromRows084,""accent""),null,btn(""打开/编辑清单"",(Action)openMultispeakerManifest084)),"
+TrainPage.cs,57,trainPage,btn,"row(""* 8 140 8 *"",btn(""按目录生成清单"",trainBusy?(Action)null:(Action)buildMultispeakerManifest084,""accent""),null,wrapNote(""或：根目录直接子文件夹命名 名称_ID_重复次数""),null,wrapNote(""清单：webui/rvc_webui/logs/<实验名>/multispeaker_manifest.json""))),""card"",14):null;"
+TrainPage.cs,59,trainPage,param,"var paramsCard=box(stack(title(""训练参数""),line(),"
+TrainPage.cs,60,trainPage,"dial,conf.trainEpochs","dial(""总轮数"",conf.trainEpochs,1,1200,20,"""",x=>{conf.trainEpochs=Math.Max(1,(int)Math.Round(x));save();},false,true),"
+TrainPage.cs,61,trainPage,"dial,conf.trainBatch","dial(""批大小"",conf.trainBatch,1,40,4,"""",x=>{conf.trainBatch=Math.Max(1,(int)Math.Round(x));save();},false,true),"
+TrainPage.cs,62,trainPage,"dial,conf.trainSaveEvery","dial(""保存间隔"",conf.trainSaveEvery,1,50,10,""轮"",x=>{conf.trainSaveEvery=Math.Max(1,(int)Math.Round(x));save();},false,true),"
+TrainPage.cs,63,trainPage,"combo,conf.trainSaveLatest","row(""104 8 *"",T(""保存最新 (-l)""),null,combo(new[]{""是"",""否""},conf.trainSaveLatest?""是"":""否"",x=>{conf.trainSaveLatest=x==""是"";save();})),"
+TrainPage.cs,64,trainPage,"combo,conf.trainCacheGpu","row(""104 8 *"",T(""缓存 GPU (-c)""),null,combo(new[]{""是"",""否""},conf.trainCacheGpu?""是"":""否"",x=>{conf.trainCacheGpu=x==""是"";save();})),"
+TrainPage.cs,65,trainPage,"combo,conf.trainSaveWeights","row(""104 8 *"",T(""每轮存小模型 (-sw)""),null,combo(new[]{""是"",""否""},conf.trainSaveWeights?""是"":""否"",x=>{conf.trainSaveWeights=x==""是"";save();})),"
+TrainPage.cs,67,trainPage,conf.trainGpus,"row(""104 8 *"",T(""训练 GPU""),null,trainInput084(conf.trainGpus,v=>{conf.trainGpus=v;})),gap(4),"
+TrainPage.cs,68,trainPage,conf.trainFeatureGpus,"row(""104 8 *"",T(""特征 GPU""),null,trainInput084(conf.trainFeatureGpus,v=>{conf.trainFeatureGpus=v;})),gap(4),"
+TrainPage.cs,69,trainPage,conf.trainRmvpeGpus,"row(""104 8 *"",T(""RMVPE GPU""),null,trainInput084(conf.trainRmvpeGpus,v=>{conf.trainRmvpeGpus=v;})),"
+TrainPage.cs,70,trainPage,"dial,conf.trainNp","gap(6),dial(""预处理并行"",conf.trainNp,1,64,4,"""",x=>{conf.trainNp=Math.Max(1,(int)Math.Round(x));save();},false,true),"
+TrainPage.cs,71,trainPage,"dial,conf.trainPer","dial(""切片时长 per"",(float)conf.trainPer,1,10,3.7f,""秒"",x=>{conf.trainPer=Math.Round(x,2);save();},false,false)),""card"",14);"
+TrainPage.cs,73,trainPage,"conf.trainSr,conf.trainVersion,conf.trainUseF0","string autoG=autoTrainPretrained084(true,conf.trainSr,conf.trainVersion,conf.trainUseF0);"
+TrainPage.cs,74,trainPage,"conf.trainSr,conf.trainVersion,conf.trainUseF0","string autoD=autoTrainPretrained084(false,conf.trainSr,conf.trainVersion,conf.trainUseF0);"
+TrainPage.cs,76,trainPage,conf.trainPreG,"row(""104 8 *"",T(""生成器 G""),null,trainInput084(conf.trainPreG,v=>{conf.trainPreG=v;})),gap(4),"
+TrainPage.cs,78,trainPage,conf.trainPreD,"row(""104 8 *"",T(""判别器 D""),null,trainInput084(conf.trainPreD,v=>{conf.trainPreD=v;})),gap(4),"
+TrainPage.cs,81,trainPage,"combo,conf.trainIndexMode","var indexModePick=combo(new[]{""auto"",""single"",""multi""},Array.IndexOf(new[]{""auto"",""single"",""multi""},conf.trainIndexMode)>=0?conf.trainIndexMode:""auto"",x=>{conf.trainIndexMode=x;save();});indexModePick.IsEnabled=!trainBusy;"
+TrainPage.cs,82,trainPage,"combo,conf.trainIndex","var indexPick=combo(new[]{""开启"",""关闭""},conf.trainIndex?""开启"":""关闭"",x=>{conf.trainIndex=x==""开启"";save();render();});indexPick.IsEnabled=!trainBusy;"
+TrainPage.cs,83,trainPage,"combo,conf.trainExport","var exportPick=combo(new[]{""开启"",""关闭""},conf.trainExport?""开启"":""关闭"",x=>{conf.trainExport=x==""开启"";save();render();});exportPick.IsEnabled=!trainBusy;"
+TrainPage.cs,84,trainPage,"btn,check,conf.trainResume","var resumeBox=row(""104 8 * 8 *"",T(""续训方式""),null,btn(""继续训练（自动检测 checkpoint）"",trainBusy?(Action)null:(Action)delegate{conf.trainResume=true;save();render();},conf.trainResume?""selected"":""""),null,btn(""从头训练（备份旧实验再开始）"",trainBusy?(Action)null:(Action)delegate{conf.trainResume=false;save();render();},conf.trainResume?"""":""selected""));"
+TrainPage.cs,87,trainPage,"dial,conf.trainIndexCpu","dial(""索引 CPU"",conf.trainIndexCpu,1,64,4,"""",x=>{conf.trainIndexCpu=Math.Max(1,(int)Math.Round(x));save();},false,true),"
+TrainPage.cs,91,trainPage,"dial,conf.trainExportSpeaker","dial(""导出说话人（-1=自动）"",conf.trainExportSpeaker,-1,109,-1,"""",x=>{conf.trainExportSpeaker=(int)Math.Round(x);save();},false,true),"
+TrainPage.cs,93,trainPage,check,"gap(4),wrapNote(""继续训练：同实验目录保留，上游 train.py 自动加载最新 checkpoint；从头训练：先备份 logs/<实验名> 与 models/rvc 下同名输出，避免误载与覆盖。"")),""card"",14);"
+TrainPage.cs,98,trainPage,btn,"var start=btn(trainBusy?""训练中…"":""开始训练"",trainBusy?(Action)null:(Action)startTraining,""main"");"
+TrainPage.cs,99,trainPage,btn,"var cancel=btn(""取消训练"",trainBusy?(Action)stopTraining:null,""accent"");"
+TrainPage.cs,100,trainPage,btn,"var open=btn(""打开实验目录"",(Action)openTrainingFolder);"
+TrainPage.cs,101,trainPage,btn,"var logBtn=btn(""打开训练日志"",(Action)openTrainingLogFile);"
+TrainPage.cs,103,trainPage,TextBox,"trainLogBox=new TextBox{Text=trainLog??"""",IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=240,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=color(""field""),Foreground=color(""sub""),BorderBrush=color(""line""),FontSize=12};"
+TrainPage.cs,105,trainPage,param,"var form=stack(datasetCard,gap(),modeCard,gap(),manifestCard,gap(),paramsCard,gap(),pretrainedCard,gap(),exportCard);"
+Workbench.cs,40,workbench,ComboBox,"var c=new ComboBox{ItemsSource=value.Split('|'),SelectedIndex=0,MinHeight=28};"
+Workbench.cs,44,workbench,TextBox,"var t=new TextBox{Text=value,MinHeight=28,AcceptsReturn=key==""text"",TextWrapping=TextWrapping.Wrap};"
+Workbench.cs,46,workbench,Button,"var browse=new Button{Content=""浏览"",Width=65};"
+Workbench.cs,48,workbench,Click,browse.Click+=delegate{
+Workbench.cs,78,workbench,TextBox,"var log=new TextBox{IsReadOnly=true,Height=150,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};"
+Workbench.cs,82,workbench,Button,"var start=new Button{Content=""开始"",Width=100};var cancel=new Button{Content=""停止"",Width=100,IsEnabled=false};"
+Workbench.cs,85,workbench,btn,"actions.Children.Add(btn(""试听"",()=>{try{new System.Media.SoundPlayer(fields[""output""]()).Play();}catch(Exception ex){log.Text=ex.Message;}}));"
+Workbench.cs,86,workbench,btn,"actions.Children.Add(btn(""打开目录"",()=>{try{Process.Start(""explorer.exe"",""\""""+Path.GetDirectoryName(fields[""output""]())+""\"""");}catch(Exception ex){log.Text=ex.Message;}}));"
+Workbench.cs,90,workbench,Click,cancel.Click+=delegate{cancelled=true;cancel.IsEnabled=false;kill();};win.Closing+=delegate{kill();};
+Workbench.cs,91,workbench,Click,start.Click+=async delegate{

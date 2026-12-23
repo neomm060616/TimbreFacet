@@ -1,0 +1,10 @@
+page=0 elapsed_ms=793 cpu_ms=125 ws=143921152 size=1456x939
+page=7 elapsed_ms=1545 cpu_ms=187.5 ws=153825280 size=1456x939
+page=6 elapsed_ms=2252 cpu_ms=234.375 ws=156028928 size=1456x939
+page=8 elapsed_ms=2960 cpu_ms=265.625 ws=163168256 size=1456x939
+page=4 elapsed_ms=3711 cpu_ms=359.375 ws=158892032 size=1456x939
+page=1 elapsed_ms=4489 cpu_ms=468.75 ws=159670272 size=1456x939
+page=2 elapsed_ms=5193 cpu_ms=515.625 ws=159354880 size=1456x939
+page=5 elapsed_ms=5934 cpu_ms=593.75 ws=166711296 size=1456x939
+page=1 elapsed_ms=6687 cpu_ms=625 ws=168726528 size=1456x939
+closed 8
