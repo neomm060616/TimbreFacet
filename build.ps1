@@ -80,7 +80,7 @@ END
  Write-Host "Compiled $portable\TimbreFacetCore.dll"
 }
 if($Stage -in 'All','App'){
- $appFiles=@('App','Appearance','Brand084','BuildInfo.generated','CompatTools','ConsolePage','ConsoleState','EngineState','Entry','EffectPresets084','External','Icon084','InferenceHost','InferencePage','Locale084','ModelImportHost','Modules','Offline084','Pages','Plugin084','PreviewTools','Remote','Runtime084','Scenes','Session','Shell084','Studio','Studio014','TrainHost','TrainPage','Workbench','Workspace014')|ForEach-Object {"src\$_.cs"}
+ $appFiles=@('App','Appearance','Brand084','BuildInfo.generated','CompatTools','ConsolePage','ConsoleState','EngineState','Entry','EffectPresets084','External','Icon084','InferenceHost','InferencePage','Library014','Locale084','ModelImportHost','Modules','Offline084','Pages','Plugin084','PreviewTools','Remote','Runtime084','Scenes','Session','Shell084','Studio','Studio014','TrainHost','TrainPage','Workbench','Workspace014')|ForEach-Object {"src\$_.cs"}
  $refs=@('/nologo','/utf8output','/codepage:65001','/platform:x64','/optimize+',"/lib:$fx\WPF",'/r:PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,System.Xaml.dll,System.Security.dll,System.IO.Compression.dll,System.Drawing.dll,System.Speech.dll,System.Web.Extensions.dll,System.Management.dll,System.Windows.Forms.dll','/resource:src\skin.xaml,skin','/resource:src\TimbreFacet.ico,brandicon','/resource:src\TrayDark.ico,traydark','/resource:src\TrayLight.ico,traylight','/resource:src\TrayContrast.ico,traycontrast')
  if((Test-Path -LiteralPath "$CredentialRoot\username.txt") -and (Test-Path -LiteralPath "$CredentialRoot\account.dat")){
   $refs+=@("/resource:$CredentialRoot\username.txt,username","/resource:$CredentialRoot\account.dat,account")

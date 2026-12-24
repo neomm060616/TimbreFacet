@@ -174,8 +174,7 @@ partial class MainWindow {
     body=stack(row("* 8 Auto",mode,null,advancedButton),gap(16),live,gap(),inlineInspector014);
    }
    else if(target==1){body=stack(row("* 8 *",btn("设备与路由",()=>{settingsTab014=0;render();},settingsTab014==0?"selected":""),null,btn("偏好与诊断",()=>{settingsTab014=1;render();},settingsTab014==1?"selected":"")),gap(16),settingsTab014==0?routing():settings());}
-   else body=target==4?consolePage():target==6?modelLibraryPage():target==7?inferencePage():trainPage();
-   if(target==6)body=searchLibrary014(body);
+   else body=target==4?consolePage():target==6?libraryPage014():target==7?inferencePage():trainPage();
    var heading=T(names014[target],24,"ink",true);heading.Margin=new Thickness(0,0,0,16);
    var pagePanel=stack(heading,body);var scroll=new ScrollViewer{Content=pagePanel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
    // Scroll viewport constrains all responsive grids. No fixed content minimum.
