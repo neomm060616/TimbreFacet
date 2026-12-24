@@ -40,7 +40,8 @@ partial class MainWindow {
   }catch{}
  }
  void openProfile(){
-  migrateLegacyHome();logged=true;loadPreferences();loadLocale();loadWindowHint();refresh();ensureDefaultModel();page=0;showLive=true;
+  if(!verifyingInstall)migrateLegacyHome();
+  logged=true;loadPreferences();loadLocale();loadWindowHint();refresh();ensureDefaultModel();page=0;showLive=true;
  }
  MainWindow(){
    Title=BuildInfo.Title;Icon=Brand084.Mark();FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=16;
@@ -74,8 +75,35 @@ partial class MainWindow {
  static extern int audioHost084(string pipe,IntPtr ring,string primary,int exclusive,string aux,int loopKind,string loopId,IntPtr outRing);
  [System.Runtime.InteropServices.DllImport(dll,CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)]
  static extern int previewPlay084(string output,IntPtr clip);
+ // Setup runs the real WPF constructor, device scan, layout and first render without
+ // reading or migrating a user's preferences, starting capture, or installing a tray icon.
+ static bool verifyingInstall;
+ static int verifyInstall(){
+  verifyingInstall=true;
+  home=Path.Combine(Path.GetTempPath(),"TF-start-"+Guid.NewGuid().ToString("N"));
+  try{
+   LocalPaths014.NewDirectory(home);
+   AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges",false);
+   var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+   var w=new MainWindow{Opacity=0,ShowInTaskbar=false,ShowActivated=false};
+   w.Show();w.UpdateLayout();
+   bool ok=w.IsLoaded&&w.Content!=null&&w.ActualWidth>0&&w.ActualHeight>0;
+   w.switching084=true;w.Close();app.Shutdown();
+   return ok?0:12;
+  }catch(Exception ex){Console.Error.WriteLine(ex);return 13;}
+  finally{
+   try{
+    foreach(string name in new[]{"preferences.json","events.log","preferences.json.tmp","session.bin"}){
+     string file=Path.Combine(home,name);
+     if(File.Exists(file))LocalPaths014.DeleteFile(file);
+    }
+    Directory.Delete(home,false);
+   }catch(IOException){}catch(UnauthorizedAccessException){}
+  }
+ }
  [STAThread] static void Main(){
   var cmd=Environment.GetCommandLineArgs();
+  if(cmd.Length==2&&cmd[1]=="--verify-install"){Environment.ExitCode=verifyInstall();return;}
   if(cmd.Length>1&&cmd[1]=="--tts"){Environment.ExitCode=speechWorker();return;}
   if(cmd.Length>1&&cmd[1]=="--offline-084"){Environment.ExitCode=worker084();return;}
   if(cmd.Length>1&&cmd[1]=="--rvc-offline"){Environment.ExitCode=rvcOfflineCli(cmd);return;}

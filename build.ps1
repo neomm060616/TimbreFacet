@@ -5,7 +5,7 @@ param(
  [string]$RuntimeRoot='',
  [string]$CredentialRoot='',
  [string]$Version='',
- [ValidateSet('All','Native','App','Package','Core')][string]$Stage='All'
+ [ValidateSet('All','Native','App','Package','Core','Installer')][string]$Stage='All'
 )
 $ErrorActionPreference='Stop'
 if(!$OutputRoot){$OutputRoot=Join-Path $PSScriptRoot 'release'}
@@ -15,8 +15,8 @@ $OutputRoot=[IO.Path]::GetFullPath($OutputRoot)
 $RuntimeRoot=[IO.Path]::GetFullPath($RuntimeRoot)
 $CredentialRoot=[IO.Path]::GetFullPath($CredentialRoot)
 Set-Location -LiteralPath $PSScriptRoot
-if(!$Version){$Version=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -Raw).Trim()}
-if($Version -ne (Get-Content -LiteralPath VERSION -Raw).Trim()){throw "Version differs from VERSION"}
+$requestedVersion=$Version
+$Version=(Get-Content -LiteralPath VERSION -Raw).Trim()
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw "Invalid VERSION: $Version"}
 $asmVersion="$Version.0"
 $milestone=''
@@ -24,6 +24,8 @@ if(Test-Path (Join-Path $PSScriptRoot 'RELEASE_STAGE')){$milestone=(Get-Content 
 if($milestone -and $milestone -notmatch '^(alpha|beta|rc)\.\d+$'){throw 'Invalid RELEASE_STAGE'}
 $displayVersion=$Version
 if($milestone){$displayVersion+="-$milestone"}
+if($requestedVersion -and $requestedVersion -cne $Version -and $requestedVersion -cne $displayVersion){throw 'Version differs from VERSION / RELEASE_STAGE'}
+$packageVersion=if($requestedVersion){$requestedVersion}else{$Version}
 # Single source of truth: VERSION -> generated constants used by EXE, tray and Setup.
 $buildInfo=@"
 // Generated from VERSION by build.ps1. Do not edit by hand.
@@ -37,10 +39,10 @@ static class BuildInfo {
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'src\BuildInfo.generated.cs'),$buildInfo,(New-Object Text.UTF8Encoding($false)))
 $portable=Join-Path $OutputRoot '免安装版'
 $setupDir=Join-Path $OutputRoot '安装包'
-$setup=Join-Path $setupDir "TimbreFacet-$Version-Setup-x64.exe"
-$zip=Join-Path $OutputRoot "TimbreFacet-$Version-Windows-x64.zip"
-$runtimeZip=Join-Path $OutputRoot "TimbreFacet-$Version-PythonRuntime-x64.zip"
-$weightsZip=Join-Path $OutputRoot "TimbreFacet-$Version-SeparateWeights-x64.zip"
+$setup=Join-Path $setupDir "TimbreFacet-$packageVersion-Setup-x64.exe"
+$zip=Join-Path $OutputRoot "TimbreFacet-$packageVersion-Windows-x64.zip"
+$runtimeZip=Join-Path $OutputRoot "TimbreFacet-$packageVersion-PythonRuntime-x64.zip"
+$weightsZip=Join-Path $OutputRoot "TimbreFacet-$packageVersion-SeparateWeights-x64.zip"
 $fx="$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 foreach($path in @('build',$portable,$setupDir)){New-Item -ItemType Directory -Path $path -Force|Out-Null}
 $definitions=@('-DMA_ENABLE_ONLY_SPECIFIC_BACKENDS','-DMA_ENABLE_WASAPI','-DMA_NO_ENGINE','-DMA_NO_RESOURCE_MANAGER','-DMA_NO_NODE_GRAPH','-DMA_NO_ENCODING')
@@ -83,7 +85,7 @@ END
 }
 if($Stage -in 'All','App'){
  # Explicit source list (keep in sync with src\*.cs partial classes).
- $appFiles=@('Analysis014','App','Appearance','AudioPlayer014','Brand084','BuildInfo.generated','CompatTools','ConsolePage','ConsoleState','Creator014','EngineState','Entry','EffectPresets084','External','Icon084','InferenceHost','InferencePage','Library014','Locale084','ModelImportHost','Modules','Offline084','Pages','Plugin084','PreviewTools','Remote','Runtime084','Scenes','Separate014','Session','Shell084','Studio','Studio014','Task014','Train014','TrainHost','TrainPage','Tts014','Workbench','Workspace014')|ForEach-Object {"src\$_.cs"}
+ $appFiles=@('Analysis014','App','Appearance','AudioPlayer014','Brand084','BuildInfo.generated','CompatTools','ConsolePage','ConsoleState','Creator014','EngineState','Entry','EffectPresets084','External','Icon084','InferenceHost','InferencePage','Library014','LocalPaths014','Locale084','ModelImportHost','Modules','Offline084','Pages','Plugin084','PreviewTools','Remote','Runtime084','Scenes','Separate014','Session','Shell084','Studio','Studio014','Task014','Train014','TrainHost','TrainPage','Tts014','Workbench','Workspace014')|ForEach-Object {"src\$_.cs"}
  $refs=@('/nologo','/utf8output','/codepage:65001','/platform:x64','/optimize+',"/lib:$fx\WPF",'/r:PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,System.Xaml.dll,System.Security.dll,System.IO.Compression.dll,System.Drawing.dll,System.Speech.dll,System.Web.Extensions.dll,System.Management.dll,System.Windows.Forms.dll','/resource:src\skin.xaml,skin','/resource:src\TimbreFacet.ico,brandicon','/resource:src\TrayDark.ico,traydark','/resource:src\TrayLight.ico,traylight','/resource:src\TrayContrast.ico,traycontrast')
  if((Test-Path -LiteralPath "$CredentialRoot\username.txt") -and (Test-Path -LiteralPath "$CredentialRoot\account.dat")){
   $refs+=@("/resource:$CredentialRoot\username.txt,username","/resource:$CredentialRoot\account.dat,account")
@@ -92,7 +94,7 @@ if($Stage -in 'All','App'){
  if($LASTEXITCODE){throw 'WPF compilation failed'}
  Write-Host "Compiled $portable\TimbreFacet.exe"
 }
-if($Stage -in 'All','Package'){
+if($Stage -in 'All','Package','Installer'){
  Add-Type -AssemblyName System.IO.Compression.FileSystem
  Add-Type -AssemblyName System.IO.Compression
  foreach($asset in @('onnxruntime.dll','DirectML.dll')){
@@ -195,14 +197,20 @@ static class Packs014 {
 }
 "@
  [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'src\Packs.generated.cs'),$packsCode,(New-Object Text.UTF8Encoding($false)))
+ $embeddedList=Join-Path $RuntimeRoot 'installer-files.txt'
+ $catalog=Join-Path $RuntimeRoot 'deployment014.tsv'
+ [IO.File]::WriteAllLines($embeddedList,[string[]]$files,(New-Object Text.UTF8Encoding($false)))
+ & python tools\installer_catalog014.py $portable $embeddedList $runtimeZip $weightsZip $catalog
+ if($LASTEXITCODE){throw 'Invalid deployment inventory'}
  # 5) Compile Setup: embeds app, docs, tools, _base weights and full upstream source; runtime + pymss weights are deployed from the verified packs beside it.
- $wizard=@('/nologo','/utf8output','/codepage:65001','/platform:x64','/optimize+',"/lib:$fx\WPF",'/r:PresentationFramework.dll,WindowsBase.dll,PresentationCore.dll,System.Xaml.dll,Microsoft.CSharp.dll,System.Security.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll','/resource:src\Installer.xaml,wizard','/resource:src\TimbreFacet.ico,brandicon')+@($files|ForEach-Object {"/resource:$portable\$_,$_"} )+@('/win32icon:src\TimbreFacet.ico','/target:winexe',"/out:$setup",'src\BuildInfo.generated.cs','src\SourceManifest.generated.cs','src\Packs.generated.cs','src\Setup.cs')
+ $wizard=@('/nologo','/utf8output','/codepage:65001','/platform:x64','/optimize+',"/lib:$fx\WPF",'/r:PresentationFramework.dll,WindowsBase.dll,PresentationCore.dll,System.Xaml.dll,Microsoft.CSharp.dll,System.Security.dll,System.IO.Compression.dll,System.IO.Compression.FileSystem.dll,System.Windows.Forms.dll,System.Drawing.dll',"/resource:$catalog,deployment014.tsv",'/resource:src\Installer.xaml,wizard' ,'/resource:src\TimbreFacet.ico,brandicon')+@($files|ForEach-Object {"/resource:$portable\$_,$_"} )+@('/win32icon:src\TimbreFacet.ico','/target:winexe',"/out:$setup",'src\BuildInfo.generated.cs','src\SourceManifest.generated.cs','src\Packs.generated.cs','src\LocalPaths014.cs','src\SetupDeployment014.cs','src\SetupTransaction014.cs','src\Setup.cs')
  $rsp=Join-Path $RuntimeRoot 'installer.rsp'
  $rspLines=@($wizard | ForEach-Object { if($_ -match '\s'){'"'+($_ -replace '"','\"')+'"'}else{$_} })
  [IO.File]::WriteAllLines($rsp,$rspLines,(New-Object Text.UTF8Encoding($true)))
  & "$fx\csc.exe" "@$rsp"
  if($LASTEXITCODE){throw 'Installer compilation failed'}
  Write-Host "Packaged $setup"
+ if($Stage -eq 'Installer'){return}
  # 6) Complete portable archive: embedded files + pymss weights + runtime + full upstream source.
  $runtimeRel=@([IO.Directory]::GetFiles("$portable\runtime",'*',[IO.SearchOption]::AllDirectories) | Where-Object {$_ -notmatch '\\__pycache__\\|\.pyc$'} | ForEach-Object {$_.Substring($portable.Length+1)})
  $allFiles=@($files)+@($extra | ForEach-Object {$_.Substring($portable.Length+1)})+@($runtimeRel)
@@ -220,5 +228,5 @@ static class Packs014 {
  foreach($item in @($zip,$setup,$runtimeZip,$weightsZip,(Join-Path $portable 'CHANGELOG.md'),(Join-Path $portable ('CHANGELOG-'+$Version+'.md')))){
   if(Test-Path -LiteralPath $item){$hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $item).Hash.ToLowerInvariant();$hashLines += "$hash  $([IO.Path]::GetFileName($item))"}
  }
- $hashLines | Set-Content -LiteralPath (Join-Path $OutputRoot "SHA256-$Version.txt") -Encoding utf8
+ $hashLines | Set-Content -LiteralPath (Join-Path $OutputRoot "SHA256-$packageVersion.txt") -Encoding utf8
 }
