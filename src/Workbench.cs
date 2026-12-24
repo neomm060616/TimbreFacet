@@ -87,6 +87,7 @@ partial class MainWindow {
   if(kind=="TTS"){
    actions.Children.Add(btn("试听",()=>{try{new System.Media.SoundPlayer(fields["output"]()).Play();}catch(Exception ex){log.Text=ex.Message;}}));
    actions.Children.Add(btn("打开目录",()=>{try{Process.Start("explorer.exe","\""+Path.GetDirectoryName(fields["output"]())+"\"");}catch(Exception ex){log.Text=ex.Message;}}));
+   actions.Children.Add(btn("送入音频变声",()=>{string file=fields["output"]();if(!File.Exists(file)){log.Text="请先生成 WAV";return;}conf.inferInput=file;save();log.Text="已送入音频变声页面："+file;go(7);},"accent"));
   }
   bool cancelled=false;Process proc=null;Microsoft.Win32.SafeHandles.SafeFileHandle job=null;
   Action kill=()=>{if(job!=null)job.Dispose();};
