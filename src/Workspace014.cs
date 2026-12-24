@@ -163,10 +163,11 @@ partial class MainWindow {
    F body;
    if(target>=9){if(!toolPages014.ContainsKey(target))toolPages014[target]=workbenchPage014(target==9?"TTS":target==10?"人声分离":"模型处理");body=toolPages014[target];var parent=body.Parent as ContentControl;if(parent!=null)parent.Content=null;}
    else if(target==0){
-    var mode=combo(new[]{"标准工作区","紧凑工作区","音色卡片"},new[]{"标准工作区","紧凑工作区","音色卡片"}[Math.Max(0,Math.Min(2,conf.liveMode014))],s=>{conf.liveMode014=Array.IndexOf(new[]{"标准工作区","紧凑工作区","音色卡片"},s);save();render();});
+    var liveModes014=new[]{"标准模式","简洁模式","专家模式"};
+    int liveModeIndex=Math.Max(0,Math.Min(2,conf.liveMode014));
+    var mode=combo(liveModes014,liveModes014[liveModeIndex],s=>{conf.liveMode014=Array.IndexOf(liveModes014,s);save();render();});
     var advancedButton=btn(conf.inspector014?"收起高级参数":"高级参数",()=>{conf.inspector014=!conf.inspector014;save();render();},"accent");
-    F live=desk();if(conf.liveMode014==1)live=stack(liveControls(),gap(),deviceBox(false),gap(),effects());
-    if(conf.liveMode014==2)live=stack(modelLibraryPage(),gap(),live);
+    F live=liveModeIndex==1?studioSimple014():liveModeIndex==2?studioExpert014():studioStandard014();
     if(inspectorHost014!=null)inspectorHost014.Child=null;
     inlineInspector014=new Border();inspectorView014=null;
     if(conf.inspector014)inspectorView014=new ScrollViewer{Content=rvcPage(),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
