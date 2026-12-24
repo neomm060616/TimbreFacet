@@ -68,32 +68,53 @@ partial class MainWindow {
   try{if(sepProcess014!=null&&!sepProcess014.HasExited)sepProcess014.Kill();}catch{}
   AppendTaskLog014(sepTask014,"用户请求取消人声分离，已终止独立 Python 任务");
  }
- bool CopyFileToDatasetCopy014(string source,string destDir,out string copied){
-  copied="";if(string.IsNullOrWhiteSpace(source)||!File.Exists(source))return false;
-  Directory.CreateDirectory(destDir);string name=Path.GetFileNameWithoutExtension(source),ext=Path.GetExtension(source),dest=Path.Combine(destDir,name+ext);int n=2;
-  while(File.Exists(dest)){dest=Path.Combine(destDir,name+"_sep"+(n++)+ext);}
-  File.Copy(source,dest,false);copied=dest;return true;
+ string datasetCopiesRoot014=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet",BuildInfo.Version,"DatasetCopies");
+ CancellationTokenSource datasetCopyCts014;
+ double datasetCopyFraction014;
+ Task<string> CopySepSelectedToDatasetCopy014(){
+  return CopyDatasetAsync014(conf.trainDataset,sepCurrentPrimary014,conf.sepCopySecondary014?sepCurrentSecondary014:null);
  }
- string CopySepSelectedToDatasetCopy014(){
-  string primary=sepCurrentPrimary014;if(string.IsNullOrWhiteSpace(primary)||!File.Exists(primary))return "没有选定的分离结果可复制，请先运行分离并选择结果";
-  string baseDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TimbreFacet",BuildInfo.Version,"DatasetCopies");Directory.CreateDirectory(baseDir);
-  string sourceDataset=conf.trainDataset??"";bool hasSource=!string.IsNullOrWhiteSpace(sourceDataset)&&Directory.Exists(sourceDataset);
-  string srcName=hasSource?Path.GetFileName(sourceDataset.TrimEnd('\\')):"dataset";
-  if(string.IsNullOrWhiteSpace(srcName))srcName="dataset";
-  string dest=Path.Combine(baseDir,SafeFilePart014(srcName)+"_copy_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N").Substring(0,4));Directory.CreateDirectory(dest);
-  int copied=0;
-  if(hasSource){
-   // Copy the existing dataset into a brand-new sibling under Documents. The source is opened read-only only.
-   foreach(string f in Directory.EnumerateFiles(sourceDataset,"*",SearchOption.AllDirectories)){
-    string rel=f.Substring(sourceDataset.TrimEnd('\\').Length).TrimStart('\\');if(string.IsNullOrEmpty(rel))continue;string target=Path.Combine(dest,rel);string dir=Path.GetDirectoryName(target);if(!Directory.Exists(dir))Directory.CreateDirectory(dir);File.Copy(f,target,true);copied++;
-   }
+ void CancelDatasetCopy014(){
+  if(datasetCopyCts014==null)return;
+  datasetCopyCts014.Cancel();ReportSepStatus014("正在取消复制并清理本次临时副本…");
+ }
+ async Task<string> CopyDatasetAsync014(string source,string primary,string secondary){
+  if(datasetCopyCts014!=null||sepBusy014)return "当前任务仍在进行";
+  string blocker=TaskBlockingReason014(true,"创建数据集副本");
+  if(blocker!=""){ReportSepStatus014(blocker);return blocker;}
+  if(string.IsNullOrWhiteSpace(primary)||!File.Exists(primary)||(secondary!=null&&!File.Exists(secondary))){
+   const string missing="未找到选定的分离结果，请检查主轨和辅轨文件";ReportSepStatus014(missing);return missing;
   }
-  string c1;if(!CopyFileToDatasetCopy014(primary,dest,out c1))return "复制选定主轨失败，原数据集未改动";
-  copied++;string msg="已创建训练数据集副本："+dest+"（复制原有文件 "+copied+" 个，含选定主轨 "+Path.GetFileName(c1)+"；原数据集和原文件均未改动）";
-  if(conf.sepCopySecondary014&&!string.IsNullOrWhiteSpace(sepCurrentSecondary014)&&File.Exists(sepCurrentSecondary014)){
-   string c2;if(CopyFileToDatasetCopy014(sepCurrentSecondary014,dest,out c2))msg+="；辅轨 "+Path.GetFileName(c2);
+  string name;
+  try{name=SafeFilePart014(Path.GetFileName((source??"").TrimEnd('\\','/')));}
+  catch(ArgumentException e){ReportSepStatus014("训练数据集路径无效："+e.Message);return e.Message;}
+  if(name.Length>40)name=name.Substring(0,40);
+  string destination=Path.Combine(datasetCopiesRoot014,(name.Length==0?"dataset":name)+"_copy_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+"_"+Guid.NewGuid().ToString("N").Substring(0,8));
+  var cts=new CancellationTokenSource();datasetCopyCts014=cts;datasetCopyFraction014=0;
+  var task=BeginTask014("创建训练数据集副本","数据集",true,CancelDatasetCopy014,async delegate{await CopyDatasetAsync014(source,primary,secondary);},"目标："+destination);
+  MarkTaskRunning014(task);error="";ReportSepStatus014("正在检查路径、文件清单和剩余空间…");
+  var clock=Stopwatch.StartNew();
+  Action<long,long,string> report=delegate(long done,long total,string path){
+   if(clock.ElapsedMilliseconds<100)return;clock.Restart();
+   Dispatcher.BeginInvoke(new Action(delegate{
+    if(datasetCopyCts014!=cts||cts.IsCancellationRequested)return;
+    datasetCopyFraction014=total>0?Math.Min(1,(double)done/total):0;
+    ReportSepStatus014(total<0?path:"复制并校验 · "+(datasetCopyFraction014*100).ToString("0.0")+"% · "+done+" / "+total+" 字节 · "+Path.GetFileName(path));
+   }));
+  };
+  string message;
+  try{
+   int files=await Task.Run(()=>DatasetCopy014.Run(source,destination,primary,secondary,cts.Token,report,line=>AppendTaskLog014(task,line)));
+   message="已创建训练数据集副本："+destination+"（已通过 SHA256 校验 "+files+" 个文件，原始数据未改动）";
+   FinishTask014(task,"成功",destination,message);
+  }catch(OperationCanceledException){
+   message="已取消复制，未发布副本。详情请查看任务日志。";FinishTask014(task,"已取消",null,message);
+  }catch(Exception ex){
+   message="创建数据集副本失败："+ex.Message;error=message;FinishTask014(task,"失败",null,message);
+  }finally{
+   datasetCopyCts014=null;cts.Dispose();
   }
-  return msg;
+  ReportSepStatus014(message);return message;
  }
  async void StartSeparation014(){
   if(sepBusy014)return;
@@ -257,21 +278,26 @@ partial class MainWindow {
    conf.inferInput=f;conf.inferOutput="";save();error="已送入音频变声页（主轨结果）："+f;go(7);
   },"accent");
   var copyBoth=new CheckBox{Content="副本同时包含辅轨",IsChecked=conf.sepCopySecondary014,FontSize=12,MinHeight=28};copyBoth.Click+=delegate{conf.sepCopySecondary014=copyBoth.IsChecked==true;save();};
-  var datasetCopy=btn("复制到训练数据集副本",delegate{
-   if(sepBusy014)return;try{string msg=CopySepSelectedToDatasetCopy014();ReportSepStatus014(msg);error="";}catch(Exception ex){ReportSepStatus014("创建训练数据集副本失败："+ex.Message);}
-  });
-  var actionCard=box(stack(status,gap(5),new WrapPanel{Children={start,cancel,exportPrimary,exportSecondary,exportAll,sendInfer,copyBoth,datasetCopy}},
-   gap(4),wrapNote("「复制到训练数据集副本」始终创建新的副本目录（文档 TimbreFacet/0.1.4/DatasetCopies）：若已设置训练数据集则只读复制原数据集内容再加入选定结果，绝不修改原始数据集；原 trainDataset 路径保持不变。")),"card",12);
+  var datasetCopy=btn("复制到训练数据集副本",async delegate{await CopySepSelectedToDatasetCopy014();});
+  var cancelCopy=btn("取消复制",CancelDatasetCopy014);
+  var copyProgress=new ProgressBar{Minimum=0,Maximum=1,Height=6,Margin=new Thickness(0,4,0,4)};
+  AutomationProperties.SetName(copyProgress,"数据集副本复制进度");
+  var actionCard=box(stack(status,copyProgress,gap(5),new WrapPanel{Children={start,cancel,exportPrimary,exportSecondary,exportAll,sendInfer,copyBoth,datasetCopy,cancelCopy}},
+   gap(4),wrapNote("副本保存在文档 TimbreFacet/0.1.4/DatasetCopies。复制前检查目录边界、链接和空间，校验成功后才创建可用副本。原训练数据集与路径保持不变。")),"card",12);
   var logBox=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=110,MinHeight=70,FontSize=12,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};sepLogBox014=logBox;
   var logCard=box(stack(title("人声分离任务日志（真实进程 stdout/stderr）"),gap(4),logBox),"card",12);
 
   Action updateUi=delegate{
    if(status!=null){status.Text=(sepBusy014?"运行中 · ":"")+sepStatusMessage014;status.SetResourceReference(TextBlock.ForegroundProperty,sepBusy014?"primary":(sepStatusMessage014.Contains("失败")?"bad":sepStatusMessage014.Contains("开始")?"sub":"sub"));}
-   start.IsEnabled=!sepBusy014;cancel.IsEnabled=sepBusy014&&sepCts014!=null;
+   bool copying=datasetCopyCts014!=null;
+   cancelCopy.Visibility=copyProgress.Visibility=copying?Visibility.Visible:Visibility.Collapsed;
+   cancelCopy.IsEnabled=copying&&!datasetCopyCts014.IsCancellationRequested;
+   copyProgress.Value=datasetCopyFraction014;
+   start.IsEnabled=!sepBusy014&&!copying;cancel.IsEnabled=sepBusy014&&sepCts014!=null;
    if(pairsCombo!=null){if(sepPairs014.Count==0)pairLabel.Text="尚无分离结果；运行成功后在此选择结果组并三轨试听。";else if(sepSelectedPair014>=0&&sepSelectedPair014<sepPairs014.Count){var p=sepPairs014[sepSelectedPair014];pairLabel.Text="原声："+p.input+"\n主轨："+(string.IsNullOrEmpty(p.primary)?"未生成":p.primary)+"\n辅轨："+(string.IsNullOrEmpty(p.secondary)?"未生成":p.secondary);pairLabel.ToolTip=pairLabel.Text;}}
    if(origMute!=null)origMute.IsEnabled=orig!=null;if(orig!=null&&!string.IsNullOrEmpty(orig.FilePath))origSolo.IsEnabled=true;else if(orig!=null)origSolo.IsEnabled=false;
    chooseInput.IsEnabled=chooseBatch.IsEnabled=clearBatch.IsEnabled=chooseOutDir.IsEnabled=!sepBusy014;modelPick.IsEnabled=formatPick.IsEnabled=dtypePick.IsEnabled=!sepBusy014;inputBox.IsEnabled=batchBox.IsEnabled=outBox.IsEnabled=!sepBusy014;
-   exportPrimary.IsEnabled=exportSecondary.IsEnabled=exportAll.IsEnabled=sendInfer.IsEnabled=datasetCopy.IsEnabled=!sepBusy014;copyBoth.IsEnabled=!sepBusy014;
+   exportPrimary.IsEnabled=exportSecondary.IsEnabled=exportAll.IsEnabled=sendInfer.IsEnabled=!sepBusy014;datasetCopy.IsEnabled=copyBoth.IsEnabled=!sepBusy014&&!copying;
   };
   sepRefresh014=updateUi;updateUi();
   return stack(topCard,gap(8),row("* 12 *",midCard,null,rightCard),gap(8),actionCard,gap(8),logCard);

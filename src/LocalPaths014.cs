@@ -22,6 +22,8 @@ internal static class LocalPaths014 {
  static extern SafeFileHandle CreateFile(string name,uint access,uint share,IntPtr security,uint creation,uint flags,IntPtr template);
  [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
  static extern uint GetLongPathName(string source,StringBuilder result,uint length);
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+ static extern uint GetFinalPathNameByHandle(SafeFileHandle file,StringBuilder result,uint length,uint flags);
  [DllImport("kernel32.dll", SetLastError=true)]
  static extern bool GetFileInformationByHandle(SafeFileHandle h,out Info result);
  [DllImport("kernel32.dll", SetLastError=true)]
@@ -79,11 +81,17 @@ internal static class LocalPaths014 {
    if(string.IsNullOrEmpty(existing))throw new DirectoryNotFoundException(path);
   }
   // Resolve DOS short-name aliases on the existing prefix. Refuse directory redirection.
-  using(var pins=new Pins())pins.Hold(Directory.Exists(existing)?existing:Path.GetDirectoryName(existing),false);
-  var buf=new StringBuilder(32768);
-  uint n=GetLongPathName(existing,buf,(uint)buf.Capacity);
-  if(n==0||n>=buf.Capacity)throw Failure(existing);
-  return buf.ToString()+path.Substring(existing.Length);
+  using(var pins=new Pins()){
+   string dir=Directory.Exists(existing)?existing:Path.GetDirectoryName(existing);
+   pins.Hold(dir,false);
+   string absolute=pins.Canonical(dir);
+   string suffix=path.Substring(dir.Length).TrimStart('\\');
+   if(Directory.Exists(existing))return suffix.Length==0?absolute:Path.Combine(absolute,suffix);
+   var buf=new StringBuilder(32768);
+   uint n=GetLongPathName(existing,buf,(uint)buf.Capacity);
+   if(n==0||n>=buf.Capacity)throw Failure(existing);
+   return Path.Combine(absolute,Path.GetFileName(buf.ToString()))+path.Substring(existing.Length);
+  }
  }
  internal static bool Contains(string parent,string path){
   string boundary=parent.TrimEnd('\\')+"\\";
@@ -107,6 +115,17 @@ internal static class LocalPaths014 {
    if(create&&!Exists(dir))NewDirectory(dir);
    var h=CreateFile(dir,ReadAttributes,3,IntPtr.Zero,OpenExisting,OpenReparse|BackupSemantics,IntPtr.Zero);
    try{Check(h,dir,true,false);held.Add(dir,h);}catch{h.Dispose();throw;}
+  }
+  internal string Canonical(string dir){
+   // A SUBST drive can be an alias for a descendant of the source.
+   var buf=new StringBuilder(32768);
+   uint n=GetFinalPathNameByHandle(held[dir],buf,(uint)buf.Capacity,0);
+   if(n==0||n>=buf.Capacity)throw Failure(dir);
+   string result=buf.ToString();
+   if(!result.StartsWith(@"\\?\",StringComparison.Ordinal)||result.Length<7||result[5]!=':')
+    throw new IOException("需要本地磁盘路径："+dir);
+   result=result.Substring(4);
+   return result.Length>3?result.TrimEnd('\\'):result;
   }
   internal void Parent(string file,bool create){Hold(Path.GetDirectoryName(file),create);}
   public void Dispose(){foreach(var h in held.Values)h.Dispose();held.Clear();}

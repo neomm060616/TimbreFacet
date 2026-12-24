@@ -215,12 +215,17 @@ class CreatorProbe014 {
    // 7. Dataset copy helper: must create a new copy and never modify the original dataset.
    string ds=Path.Combine(tmp,"dataset-src");Directory.CreateDirectory(ds);string dsFile=Path.Combine(ds,"original.wav");File.Copy(wav,dsFile,true);byte[] before=File.ReadAllBytes(dsFile);
    Set(conf,"trainDataset",ds);Set(w,"sepCurrentPrimary014",multiOut);Set(w,"sepCurrentSecondary014",wav2);Set(conf,"sepCopySecondary014",true);
-   string copyMsg=Convert.ToString(Call(w,"CopySepSelectedToDatasetCopy014"));int cp=copyMsg.IndexOf("副本：");int ce=copyMsg.IndexOf("（",cp);
+   Set(w,"datasetCopiesRoot014",Path.Combine(tmp,"copies"));
+   var copying=(System.Threading.Tasks.Task<string>)Call(w,"CopySepSelectedToDatasetCopy014");
+   var copyWait=System.Diagnostics.Stopwatch.StartNew();
+   while(!copying.IsCompleted&&copyWait.Elapsed.TotalSeconds<45){Pump();System.Threading.Thread.Sleep(10);}
+   Check(copying.IsCompleted,"dataset copy completed");
+   string copyMsg=copying.GetAwaiter().GetResult();int cp=copyMsg.IndexOf("副本：");int ce=copyMsg.IndexOf("（",cp);
    Check(cp>=0&&ce>cp,"dataset copy helper returned real destination: "+copyMsg);
    string copyDest=copyMsg.Substring(cp+3,ce-(cp+3));Check(Directory.Exists(copyDest),"new dataset copy directory exists");
    Check(File.Exists(Path.Combine(copyDest,"original.wav"))&&File.Exists(Path.Combine(copyDest,"tts-lines.wav"))&&File.Exists(Path.Combine(copyDest,"player-test-660.wav")),"dataset copy contains original dataset copy plus selected primary/secondary results");
    Check(File.ReadAllBytes(dsFile).SequenceEqual(before)&&Directory.GetFiles(ds).Length==1,"original dataset directory was not modified");
-   try{Directory.Delete(copyDest,true);}catch{}
+   Check(Path.GetFullPath(copyDest).StartsWith(Path.GetFullPath(Path.Combine(tmp,"copies"))+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),"copy is isolated");
    Set(conf,"trainDataset","");
    Console.WriteLine("PASS training dataset copy verified isolated from original dataset");
 
