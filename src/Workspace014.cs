@@ -174,7 +174,7 @@ partial class MainWindow {
     body=stack(row("* 8 Auto",mode,null,advancedButton),gap(16),live,gap(),inlineInspector014);
    }
    else if(target==1){body=stack(row("* 8 *",btn("设备与路由",()=>{settingsTab014=0;render();},settingsTab014==0?"selected":""),null,btn("偏好与诊断",()=>{settingsTab014=1;render();},settingsTab014==1?"selected":"")),gap(16),settingsTab014==0?routing():settings());}
-   else body=target==4?consolePage():target==6?libraryPage014():target==7?inferencePage():trainPage();
+   else body=target==4?consolePage():target==6?libraryPage014():target==7?inferencePage():trainWorkbench014();
    var heading=T(names014[target],24,"ink",true);heading.Margin=new Thickness(0,0,0,16);
    var pagePanel=stack(heading,body);var scroll=new ScrollViewer{Content=pagePanel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
    // Scroll viewport constrains all responsive grids. No fixed content minimum.
@@ -235,5 +235,6 @@ partial class MainWindow {
   global014.ToolTip=global014.Text;
   emergency014.Content=emergency?"解除急停":"外发急停";
   task014.Text="外发 "+(emergency?"急停":running&&!sendMuted?"已启用":"关闭")+"  ·  "+(trainBusy?"训练运行中":modelImportBusy?"模型导入中":inferenceBusy?"推理运行中":clipBusy?"音频处理中":"就绪")+string.Concat(toolTasks014.Select(x=>"  ·  "+x.Key+" "+x.Value));task014.ToolTip=task014.Text;
+  if(trainMonitorRefresh014!=null)trainMonitorRefresh014();
  }
 }
