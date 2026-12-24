@@ -1,6 +1,6 @@
 # TimbreFacet 0.1.4-alpha.1 阶段交付
 
-2026-12-24。第一阶段实际产品开发及可执行验证已完成，尚未进入第二阶段。开发目录为 E:\实时变声器\软件\TimbreFacet-0.1.4-dev\源码，分支 feature/ui-0.1.4。基线 cfff89f，准备提交 ac1274b。未发布、推送或覆盖旧工程。
+2026-12-24。第一阶段实际产品开发及可执行验证已完成，尚未进入第二阶段。开发目录为 E:\实时变声器\软件\TimbreFacet-0.1.4-dev\源码，分支 feature/ui-0.1.4。基线 cfff89f，准备提交 ac1274b，阶段本地提交见 `git log`（未发布、推送或覆盖旧工程）。
 
 ## 已实现
 
@@ -98,3 +98,11 @@ git -c core.whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol diff
 ```
 
 运行产物位于 release/免安装版/TimbreFacet.exe。该目录为开发运行目录，未重新生成大型发布 ZIP。Git 提交包含源码、测试和文档，运行库仍由本地离线目录提供。
+
+## 第一阶段收尾复验（2026-12-24 晚间）
+
+- `build.ps1 -Stage Native` 与 `-Stage App`（显式传 `OutputRoot/RuntimeRoot/CredentialRoot`）均 exit 0。
+- `tests\ui014.ps1 -EvidenceDirectory build\alpha1-final` exit 0：38 个 PASS、0 个 FAIL；三套主题、主题编辑器、导航、布局与两次真实 Main 启动探针通过。
+- `tests\host_protocol.ps1`（7 项协议检查）exit 0；`tests\test_config_migration.ps1`（0.1.2/0.1.0→0.1.3 只读备份迁移、26/29→29）exit 0；`tests\test_rvc_math.cpp` 编译运行 exit 0；`python -m unittest tests.test_workbench tests.test_import_voice_cli` 12 项 OK；`git diff --check` exit 0。
+- `tools\check_sync.ps1` 曾因 CHANGELOG/README 的 0.1.4 版本串未同步报错；已补齐 `CHANGELOG-0.1.4.md`、`CHANGELOG.md`、`README.md` 的 `[0.1.4]` / 0.1.4 标记并复验。
+- 本轮没有重新生成全量发布 ZIP/Setup，没有推送远端；真实多显示器 DPI 切换、物理声卡、完整训练/分离/推理与账号登录仍未实测。
