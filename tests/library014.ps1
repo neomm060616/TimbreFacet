@@ -2,7 +2,7 @@
 param([string]$EvidenceDirectory='')
 $ErrorActionPreference='Stop'
 $projectRoot=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$runtimeDirectory=Join-Path $projectRoot 'release\免安装版'
+. (Join-Path $PSScriptRoot '_portable.ps1')
 if(!$EvidenceDirectory){$EvidenceDirectory=Join-Path $projectRoot 'docs\alpha3\screenshots'}
 $EvidenceDirectory=[IO.Path]::GetFullPath($EvidenceDirectory)
 $frameworkDirectory="$env:windir\Microsoft.NET\Framework64\v4.0.30319"

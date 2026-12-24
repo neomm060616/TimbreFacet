@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$rt=Join-Path $root 'release\免安装版'
+$projectRoot=$root; . (Join-Path $PSScriptRoot '_portable.ps1'); $rt=$runtimeDirectory
 if(!(Test-Path (Join-Path $rt 'TimbreFacet.exe'))){throw '请先构建 release\免安装版'}
 $base=Join-Path $root ('build\migration-'+[guid]::NewGuid().ToString('N'))
 $env:TF_PROBE_HOME=Join-Path $base '0.1.3\Guest'

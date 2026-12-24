@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 $env:TMP="$pwd\build";$env:TEMP=$env:TMP
 $env:TF_PROBE_HOME="$pwd\build\probe-profile\0.1.3\Guest"

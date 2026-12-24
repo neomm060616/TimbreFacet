@@ -307,6 +307,9 @@ partial class MainWindow {
    }
   }
   totalSw.Stop();bool allCancelled=allCts.IsCancellationRequested;try{allCts.Dispose();}catch{}inferBatchCts014=null;inferenceBusy=false;inferenceBatchBusy=false;
+  // Waiting items cancelled from the UI never enter the loop above; recount
+  // from the real item states so the summary cannot report "已取消 0".
+  success=jobs.Count(x=>x.status=="成功");failed=jobs.Count(x=>x.status=="失败");cancelled=jobs.Count(x=>x.status=="已取消");
   string summary="批量结束：成功 "+success+" · 失败 "+failed+" · 已取消 "+cancelled+" · 总耗时 "+totalSw.Elapsed.TotalSeconds.ToString("0.0")+" s";
   inferenceStatus=failed>0?"失败":(success==0&&cancelled>0)?"已取消":"成功";
   inferenceDetail=summary;inferenceError=failed>0||cancelled>0?summary:"";

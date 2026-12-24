@@ -1,4 +1,4 @@
-# Single-source guard for TimbreFacet release builds.
+﻿# Single-source guard for TimbreFacet release builds.
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $ver=(Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()

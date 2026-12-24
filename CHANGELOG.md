@@ -1,5 +1,11 @@
 # TimbreFacet 更新日志
 
+## [0.1.4] — 2026-12-24（rc.1）
+
+- 离线发布升级：完整免安装 ZIP 含 runtime\python、assets、webui\rvc_webui 完整 283 源文件+10 assets、ffmpeg、pymss 5 ckpt+4 yaml、_base、全部工具与 rc.1 文档；新增分离权重 ZIP；Setup 自动校验 SHA256 并解压 PythonRuntime 与分离权重到安装目录（Setup 同目录或上级目录本地资源包），部署清单卸载清理，`/currentUser` 静默安装；`build.ps1` 保持 UTF-8 BOM 与显式 appFiles 清单。
+- 代码审计修复：释放旧播放器/定时器；任务面板不再误重扫设备；任务历史日志截尾；批量推理失败/取消摘要重算；批量中禁用开始推理与 Speaker；TTS 分段实时刷新/TXT 编码探测/空路径报错；共享模式说明准确化；extract 输入类型明确提示；移除开发工具硬编码路径。
+- 测试与文档：新增 task014 / config014 / perf 探针与 `_portable.ps1`；全量回归、真实训练/模型工具/五分离模型/实时 FCPE 30 秒/creator 全链路；新增 FEATURE-MATRIX、KNOWN-ISSUES、UI-DESIGN、TEST-REPORT、PERFORMANCE、MIGRATION 与 RELEASE-MANIFEST/SHA256 文档。真实结果与未实测边界见 `docs\TEST-REPORT-0.1.4.md`、`docs\KNOWN-ISSUES-0.1.4.md`。
+
 ## [0.1.4] — 2026-12-24（alpha.6）
 
 第六阶段音频创作工具全面升级：

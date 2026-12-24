@@ -1,4 +1,15 @@
-# TimbreFacet [0.1.4] — 0.1.4-alpha.6
+# TimbreFacet [0.1.4] — 0.1.4-rc.1
+
+## 0.1.4-rc.1 综合优化、完整回归与离线发布准备（2026-12-24）
+
+- 发布工程（`build.ps1` / `tools/stage_runtime.py` / `tools/runtime_archive.ps1` / `src/Setup.cs` / `src/Installer.xaml` / 新增 `src/Packs.generated.cs` 生成步骤）：
+  - 完整免安装 ZIP 明确包含主程序/Core、`webui\rvc_webui` 283 个上游源文件与 10 个 assets 文件、`runtime\python`、`tools\ffmpeg`、`models\rvc\_base`、`assets\pymss_weights`（5 ckpt + 4 yaml）、全部工具脚本与 rc.1 文档；构建时断言上游文件数=283、分离 ckpt=5、runtime python.exe 与归档条目数。
+  - 新增 `TimbreFacet-0.1.4-SeparateWeights-x64.zip`；Setup 编译时嵌入两个资源包的名称/字节数/SHA256/解压后大小；安装前校验大小与 SHA256，随后自动解压 `runtime\python\**` 与 `assets\pymss_weights\**` 到安装目录，不再要求手动复制 assets/配置 Python/联网；记录部署清单，卸载时清理；`/currentUser <目录>` 静默安装可用。资源包查找顺序：Setup 同目录 → 上级目录。
+  - `build.ps1` 保持 UTF-8 BOM，`appFiles` 显式清单保留 alpha.6 新文件；`-Stage Package` 顺序调整为先打包 runtime/weights 并生成 `src\Packs.generated.cs`，再编译 Setup，最后生成完整 ZIP 与 `SHA256-0.1.4.txt`。
+- 代码审计修复：创作页重建时释放旧 `AudioPlayer014`（`RetireCreatorPlayers014`）；`taskPanel014` 不再误调用设备 `refresh()`；任务历史日志截尾 6000 字符避免配置膨胀；批量推理摘要按实际项状态统计成功/失败/已取消；批量运行中“开始推理”禁用并显示“批量运行中…”；共享参数模式说明改为准确描述；TTS 文本变化即时刷新分段数、空输出路径同时报错、TXT 导入新增 UTF-16/UTF-8/系统 ANSI 自动探测；批量推理期间禁用 Speaker 选择；`tools/install_rvc_env.py` 去除硬编码开发路径；`tools/rvc_model_tools.py` 对 extract 误传已打包 .pth 给出明确提示。
+- 测试工程：新增 `tests/_portable.ps1` 统一解析 `release\0.1.4\免安装版`；`tests/task014_probe.cs`+`tests/task014.ps1`（菜单 9 入口覆盖 12 页名、旧编号映射、三创作页标题/缓存、process_ckpt 下拉、任务状态机/互斥/取消/重试/历史/面板渲染）；`tests/config014_probe.cs`+`tests/test_config_migration014.ps1`（无配置、0.1.3 迁移只读+备份字节一致+主题/预设/最近使用、损坏配置、26→29 槽、中文空格路径）；`tests/perf_probe.cs`+`tests/perf.ps1`（0.1.3/0.1.4 启动近似、内存、页面切换、分析 DSP 开销）。全部 ps1 补 UTF-8 BOM；探针改用项目根探测，不再假设 `release\免安装版` 两级布局。
+- 文档：新增 `docs\FEATURE-MATRIX-0.1.4.md`、`docs\KNOWN-ISSUES-0.1.4.md`、`docs\UI-DESIGN-0.1.4.md`、`docs\TEST-REPORT-0.1.4.md`、`docs\PERFORMANCE-0.1.4.md`、`docs\MIGRATION-0.1.4.md`；更新 `README.md`、`CHANGELOG.md`、本文件；发布后生成 `release\0.1.4\RELEASE-MANIFEST.md` 与 `SHA256-0.1.4.txt`（含最终字节数与 SHA256）。
+- 本地验收（详见 TEST-REPORT）：编译、check_sync、host_protocol 7 项、rvc_math、unittest 12 项、配置迁移全部、auto index、_base 过滤、protect、F0 回退、离线 CLI、原生推理页、真实训练 40k/v2/F0/1 epoch+ONNX 导出、模型工具 merge/info/inspect/extract（G_*.pth）、其余四个分离模型、UI 探针 ui014/studio014/analysis014/train014/library014/task014、creator014 基础与 `TF_ALPHA6_FULL=1`（真实 SAPI/MediaPlayer/分离/取消/推理/TTS→RVC）、实时 FCPE 30 秒与同模型 10 秒对照。已记录未实测/失败/设备限制（物理 DPI 与多屏、Voicemeeter/CABLE 端到端、长稳、stream_soak 回放 bridge fault 6、0.1.3 live_probe f0 遥测断言等）。
 
 ## 0.1.4-alpha.6 音频创作工具全面升级
 

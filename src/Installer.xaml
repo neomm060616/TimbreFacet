@@ -45,6 +45,6 @@
 </StackPanel>
 <StackPanel VerticalAlignment="Bottom">
 <Button Name="install" Height="51" Foreground="White" FontWeight="SemiBold" FontSize="17" Content="立即安装" IsDefault="True"><Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#1E66F5"/><GradientStop Color="#5743EA" Offset="1"/></LinearGradientBrush></Button.Background></Button>
- <TextBlock Name="foot" Text="含 RVC 实时引擎与 WebUI 工作台；模型权重与 Voicemeeter 驱动另备。" HorizontalAlignment="Center" Foreground="#74819B" FontSize="12" Margin="0,15,0,0"/>
+ <TextBlock Name="foot" Text="一键离线安装：主程序 + WebUI + Python 运行库 + 分离权重（同目录本地资源包自动校验解压）。" HorizontalAlignment="Center" Foreground="#74819B" FontSize="12" Margin="0,15,0,0"/>
 </StackPanel>
 </Grid></Grid></Grid></Border></Window>

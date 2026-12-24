@@ -163,7 +163,7 @@ partial class MainWindow {
   if(sepRefresh014!=null)sepRefresh014();
  }
  F separatePage014(){
-  StopCreatorAudio014();
+  RetireCreatorPlayers014();
   var models=SepModels014();if(!models.Any(x=>x.label==conf.sepModel014))conf.sepModel014=models[0].label;
   if(string.IsNullOrWhiteSpace(conf.sepOutput014))conf.sepOutput014=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),"TimbreFacet-Separated");
   string[] formats={"wav","flac","mp3","m4a"};if(Array.IndexOf(formats,conf.sepFormat014??"wav")<0)conf.sepFormat014="wav";

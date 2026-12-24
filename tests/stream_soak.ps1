@@ -1,4 +1,4 @@
-param([ValidateRange(1,86400)][int]$Seconds=60,[int]$Algo=3,[int]$Chunk=90)
+﻿param([ValidateRange(1,86400)][int]$Seconds=60,[int]$Algo=3,[int]$Chunk=90)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 python tests/prepare_speech.py

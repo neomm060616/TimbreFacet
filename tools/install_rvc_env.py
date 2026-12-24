@@ -4,10 +4,11 @@ import subprocess
 import sys
 import time
 
-ROOT = r'E:\实时变声器\软件\TimbreFacet-0.1.3-dev'
-VENV = os.path.join(ROOT, '源码', 'webui', 'rvc_webui', '.venv')
+SOURCE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(SOURCE_ROOT)
+VENV = os.path.join(SOURCE_ROOT, 'webui', 'rvc_webui', '.venv')
 PY = os.path.join(VENV, 'Scripts', 'python.exe')
-REQ = os.path.join(ROOT, '源码', 'webui', 'rvc_webui', 'requirments_cu128_py312.txt')
+REQ = os.path.join(SOURCE_ROOT, 'webui', 'rvc_webui', 'requirments_cu128_py312.txt')
 LOG = os.path.join(ROOT, 'install-rvc-env.log')
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
 

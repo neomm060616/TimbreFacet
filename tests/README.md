@@ -1,6 +1,13 @@
-# TimbreFacet v0.1.2 回归测试
+# TimbreFacet 回归测试
 
-所有命令在仓库根目录执行；构建产物位于 `release\免安装版`。
+所有命令在仓库根目录执行。0.1.4-rc.1 起 `tests\_portable.ps1` 统一解析便携目录：优先 `$env:TF_PORTABLE`，其次 `release\0.1.4\免安装版`，最后兼容旧 `release\免安装版`。全部 ps1 使用 UTF-8 BOM（Windows PowerShell 5.1 中文脚本必需）。
+
+0.1.4-rc.1 新增：
+- `tests\task014.ps1`（`task014_probe.cs`）：菜单 9 入口覆盖 12 页名、旧编号 2/3/5 映射、三创作页标题/缓存、第 11 页 process_ckpt 下拉、统一任务等待/运行/成功/失败/已取消/取消/重试/互斥/历史/面板渲染；截图写入 `docs\rc1\screenshots`。
+- `tests\test_config_migration014.ps1`（`config014_probe.cs`）：无配置、0.1.3 迁移只读+备份字节一致+主题/预设/导入保留、损坏配置、26→29 槽、中文空格路径；仅使用 `build\rc1-config-*` 隔离 home。
+- `tests\perf.ps1`（`perf_probe.cs`）：0.1.3 vs 0.1.4 的进程内启动近似/内存/页面切换/分析 DSP 开销；结果写入 `build\rc1-logs\perf-*.log`，结论见 `docs\PERFORMANCE-0.1.4.md`。
+- `tests\creator014.ps1` 支持 `TF_ALPHA6_FULL=1` 真实分离/取消；`tests\ui014.ps1` 等已切换为共享便携目录解析。
+- 0.1.3 QA 专用脚本（`test_pitch013.ps1`、`regression013.ps1`、`switch_models.py`、`stream_soak.ps1` 等）仍指向 0.1.3 QA 目录，未在 0.1.4 树重写，不随 rc.1 回归声明。
 
 ```powershell
 # 1) 单一真源与双份 workbench 一致性

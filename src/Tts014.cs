@@ -65,6 +65,14 @@ partial class MainWindow {
   return list;
  }
  static string TrimMessage014(string text,int max){text=(text??"").Trim();if(text.Length>max)text=text.Substring(text.Length-max);return text;}
+ // TXT import: UTF-16 BOM, UTF-8 (strict) then the system ANSI code page (GBK on zh-CN).
+ static string ReadTextAuto014(string path){
+  byte[] b=File.ReadAllBytes(path);
+  if(b.Length>=3&&b[0]==0xEF&&b[1]==0xBB&&b[2]==0xBF)return Encoding.UTF8.GetString(b,3,b.Length-3);
+  if(b.Length>=2&&b[0]==0xFF&&b[1]==0xFE)return Encoding.Unicode.GetString(b,2,b.Length-2);
+  if(b.Length>=2&&b[0]==0xFE&&b[1]==0xFF)return Encoding.BigEndianUnicode.GetString(b,2,b.Length-2);
+  try{return new UTF8Encoding(false,true).GetString(b);}catch{return Encoding.Default.GetString(b);}
+ }
  void UpdateTtsHistoryUi014(){
   if(ttsHistoryList014==null)return;var list=(conf.ttsHistory014??new List<string>()).Where(x=>!string.IsNullOrEmpty(x)).Take(20).ToList();ttsHistoryList014.ItemsSource=null;ttsHistoryList014.ItemsSource=list;
  }
@@ -157,7 +165,7 @@ partial class MainWindow {
   string block=TaskBlockingReason014(false,"TTS 合成");if(block!=""){error=block;render();return;}
   string voice=conf.ttsVoice014;if(string.IsNullOrWhiteSpace(voice)){ttsStatusMessage014="请选择本机语音";if(ttsRefresh014!=null)ttsRefresh014();error=ttsStatusMessage014;render();return;}
   string text=conf.ttsText014??"";if(string.IsNullOrWhiteSpace(text)){ttsStatusMessage014="请输入要合成的文本";if(ttsRefresh014!=null)ttsRefresh014();error=ttsStatusMessage014;render();return;}
-  string output=conf.ttsOutput014;if(string.IsNullOrWhiteSpace(output)){ttsStatusMessage014="请选择输出 WAV 路径";if(ttsRefresh014!=null)ttsRefresh014();return;}
+  string output=conf.ttsOutput014;if(string.IsNullOrWhiteSpace(output)){ttsStatusMessage014="请选择输出 WAV 路径";error=ttsStatusMessage014;if(ttsRefresh014!=null)ttsRefresh014();return;}
   if(!output.EndsWith(".wav",StringComparison.OrdinalIgnoreCase))output+=".wav";
   try{output=Path.GetFullPath(output);string dir=Path.GetDirectoryName(output);if(!Directory.Exists(dir))Directory.CreateDirectory(dir);if(!localFolder(dir))throw new InvalidDataException("输出目录不是本地目录");}catch(Exception ex){ttsStatusMessage014="输出路径无效："+ex.Message;if(ttsRefresh014!=null)ttsRefresh014();return;}
   conf.ttsOutput014=output;int rate=Math.Max(-10,Math.Min(10,conf.ttsRate014)),pitch=Math.Max(-10,Math.Min(10,conf.ttsPitch014)),vol=Math.Max(0,Math.Min(100,conf.ttsVolume014));string mode=conf.ttsMode014??"single";bool keep=conf.ttsKeepSegments014;
@@ -228,6 +236,7 @@ partial class MainWindow {
   }
  }
  F ttsPage014(){
+  RetireCreatorPlayers014();
   string voiceError;var voices=EnumerateSpeechVoices014(out voiceError);
   if(conf.ttsHistory014==null)conf.ttsHistory014=new List<string>();
   if(string.IsNullOrWhiteSpace(conf.ttsOutput014))conf.ttsOutput014=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),"TimbreFacet-TTS","speech-"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".wav");
@@ -262,15 +271,16 @@ partial class MainWindow {
   System.Windows.Automation.AutomationProperties.SetName(textBox,"TTS 合成文本");
   var count=T("",12,"sub");ttsCountLabel014=count;
   Action updateCount=delegate{int lines=(textBox.Text??"").Replace("\r\n","\n").Replace('\r','\n').Split('\n').Length;count.Text=(textBox.Text??"").Length+" 字符  ·  "+lines+" 行";};
-  textBox.TextChanged+=delegate{conf.ttsText014=textBox.Text;updateCount();save();};
+  Action updateSeg=null;
+  textBox.TextChanged+=delegate{conf.ttsText014=textBox.Text;updateCount();if(updateSeg!=null)updateSeg();save();};
   AutomationProperties.SetName(textBox,"TTS 合成文本");
   var importTxt=btn("导入 TXT",delegate{
    var d=new Microsoft.Win32.OpenFileDialog{Title="导入文本文件",Filter="文本文件|*.txt;*.md;*.csv|所有文件|*.*",CheckFileExists=true};
    if(d.ShowDialog()!=true)return;
-   try{using(var sr=new StreamReader(d.FileName,true)){textBox.Text=sr.ReadToEnd();}ttsStatusMessage014="已导入文本："+Path.GetFileName(d.FileName);if(ttsRefresh014!=null)ttsRefresh014();}catch(Exception ex){ttsStatusMessage014="TXT 导入失败："+ex.Message;if(ttsRefresh014!=null)ttsRefresh014();}
+   try{textBox.Text=ReadTextAuto014(d.FileName);ttsStatusMessage014="已导入文本："+Path.GetFileName(d.FileName);if(ttsRefresh014!=null)ttsRefresh014();}catch(Exception ex){ttsStatusMessage014="TXT 导入失败："+ex.Message;if(ttsRefresh014!=null)ttsRefresh014();}
   });
   var clear=btn("清空",delegate{textBox.Text="";textBox.Focus();});
-  var middleCard=box(stack(title("合成文本"),gap(5),textBox,gap(4),row("* 8 96 8 78 8 *",count,null,importTxt,null,clear),gap(4),wrapNote("TXT 导入按 UTF-8/系统默认编码检测；文本只保存在本机偏好配置中，不会上传。")),"card",12);
+  var middleCard=box(stack(title("合成文本"),gap(5),textBox,gap(4),row("* 8 96 8 78 8 *",count,null,importTxt,null,clear),gap(4),wrapNote("TXT 导入自动识别 UTF-8/UTF-16 BOM，非法 UTF-8 时按系统 ANSI 编码（中文 Windows 为 GBK）读取；文本只保存在本机偏好配置中，不会上传。")),"card",12);
 
   // Right: SAPI settings + output + segmentation mode.
   Func<string,int,double,double,string,Action<int>,F> ttsControl=delegate(string caption,int value,double min,double max,string unit,Action<int> write){
@@ -291,7 +301,7 @@ partial class MainWindow {
   });
   var modeItems=new[]{"整段合成","按行分段","按标点分段"};int modeIdx=conf.ttsMode014=="lines"?1:conf.ttsMode014=="punctuation"?2:0;
   var segInfo=T("",12,"sub");segInfo.TextWrapping=TextWrapping.Wrap;ttsSegmentInfo014=segInfo;
-  Action updateSeg=delegate{string m=conf.ttsMode014??"single";int n=SplitTtsText014(conf.ttsText014??"",m).Count;segInfo.Text="分段模式："+modeItems[modeIdx]+" · 当前文本将分为 "+n+" 段（最多 400 段）；分段逐段调用真实 SAPI 后合并为一个 WAV。";};
+  updateSeg=delegate{string m=conf.ttsMode014??"single";int n=SplitTtsText014(conf.ttsText014??"",m).Count;segInfo.Text="分段模式："+modeItems[modeIdx]+" · 当前文本将分为 "+n+" 段（最多 400 段）；分段逐段调用真实 SAPI 后合并为一个 WAV。";};
   var modePick=combo(modeItems,modeItems[modeIdx],s=>{int idx=Array.IndexOf(modeItems,s);modeIdx=idx<0?0:idx;conf.ttsMode014=idx==1?"lines":idx==2?"punctuation":"single";save();updateSeg();});System.Windows.Automation.AutomationProperties.SetName(modePick,"TTS 分段模式");
   var keepBox=new CheckBox{Content="保留分段 WAV（按段导出）",IsChecked=conf.ttsKeepSegments014,MinHeight=28,FontSize=13};keepBox.Click+=delegate{conf.ttsKeepSegments014=keepBox.IsChecked==true;save();};
   var rightCard=box(stack(title("合成参数与输出"),gap(3),rateDial,gap(2),pitchDial,gap(2),volDial,gap(5),T("输出 WAV 文件",13,"sub"),gap(2),row("* 8 112",outputBox,null,chooseOut),gap(3),T("分段方式",13,"sub"),gap(2),modePick,gap(3),keepBox,gap(3),segInfo,gap(3),wrapNote("语速：SAPI Rate -10…10；音高：SSML prosody ±10 半音；音量：0…100。合成均由本机 System.Speech 完成。")),"card",12);

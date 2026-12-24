@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 Push-Location $root
 try{

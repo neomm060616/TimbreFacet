@@ -27,7 +27,12 @@ def run(j):
                 m=torch.load(x,map_location='cpu',weights_only=True)
                 if (m.get('sr'),m.get('version','v1'),int(m.get('f0',1)))!=(sr,v,f): raise ValueError('Mismatch sr/version/f0')
             result=ck.merge(a,j['b'],alpha,sr,ck.i18n('是' if f else '否'),info,'result',v)
-        elif op=='extract': result=ck.extract_small_model(a,'result',sr,f,info,v)
+        elif op=='extract':
+            probe=torch.load(a,map_location='cpu',weights_only=True)
+            if isinstance(probe,dict) and 'model' in probe: probe=probe['model']
+            if isinstance(probe,dict) and isinstance(probe.get('weight'),dict) and 'config' in probe:
+                raise ValueError('extract 需要原始训练检查点（如 logs/<实验名>/G_*.pth）；当前文件是已打包的模型 .pth（含 weight/config），请改用 merge/info/inspect')
+            result=ck.extract_small_model(a,'result',sr,f,info,v)
         elif op=='info': result=ck.change_info(a,info,p.name)
         else: raise ValueError(op)
         if not p.exists(): raise RuntimeError(result)

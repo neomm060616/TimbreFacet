@@ -50,3 +50,6 @@ tools/__pycache__/
 *.log
 .vs/
 *.user
+
+# Generated resource-pack metadata (build.ps1)
+/src/Packs.generated.cs

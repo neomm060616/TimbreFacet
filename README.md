@@ -1,6 +1,15 @@
-# 音棱 TimbreFacet v0.1.4-alpha.6
+# 音棱 TimbreFacet v0.1.4-rc.1
 
-当前开发阶段为 **0.1.4-alpha.6 音频创作工具全面升级**；阶段验证证据和未验证边界见 `docs\ALPHA6-PROGRESS.md`（前序阶段见 `docs\ALPHA1-PROGRESS.md` 至 `docs\ALPHA5-PROGRESS.md`）。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
+当前为 **0.1.4-rc.1 综合优化、完整回归与离线发布准备版**（分支 `feature/ui-0.1.4`）。发布状态、功能矩阵、测试命令与未验证边界见 `docs\FEATURE-MATRIX-0.1.4.md`、`docs\TEST-REPORT-0.1.4.md`、`docs\KNOWN-ISSUES-0.1.4.md`、`docs\PERFORMANCE-0.1.4.md`、`docs\MIGRATION-0.1.4.md`、`docs\UI-DESIGN-0.1.4.md`；阶段报告见 `docs\ALPHA1-PROGRESS.md` 至 `docs\ALPHA6-PROGRESS.md`。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
+
+## 0.1.4-rc.1 发布要点
+
+- **完整免安装 ZIP**（`TimbreFacet-0.1.4-Windows-x64.zip`）：解压到可写目录运行 `TimbreFacet.exe`。包含主程序/Core、`webui\rvc_webui` 完整上游源码 283 个文件 + 10 个 assets 文件、`runtime\python`（torch 2.7.1+cu128 等完整运行环境）、`tools\ffmpeg`、`models\rvc\_base`（content/rmvpe/fcpe）、`assets\pymss_weights` 五个 ckpt 与 yaml、全部工具脚本与发布文档。释放后约 12 GB，请留足磁盘。
+- **离线安装（Setup + 本地资源包自动部署）**：`安装包\TimbreFacet-0.1.4-Setup-x64.exe` 内嵌主程序、WebUI 源码、`_base` 与工具，**不再要求手动复制 assets 或配置 Python/联网**。发行目录中的 `TimbreFacet-0.1.4-PythonRuntime-x64.zip` 与 `TimbreFacet-0.1.4-SeparateWeights-x64.zip` 是本地资源包：把 Setup 与两个 ZIP 放同一文件夹，或保持 `0.1.4\安装包\Setup.exe` 与上级 `0.1.4\` 两个 ZIP 的目录结构；Setup 启动安装时自动校验大小与 SHA256，再解压 `runtime\python\**` 与 `assets\pymss_weights\**` 到安装目录。支持 `/currentUser <目录>` 静默安装；卸载按部署清单清理。不修改用户模型与既有配置。
+- **独立 PythonRuntime 归档**（`TimbreFacet-0.1.4-PythonRuntime-x64.zip`，`runtime\python\**`）与 **分离权重包**（`TimbreFacet-0.1.4-SeparateWeights-x64.zip`，`assets\pymss_weights\*.ckpt|*.yaml`）可单独分发/复用；`SHA256-0.1.4.txt` 列出全部归档与安装包的哈希，分卷/合并说明见 `release\0.1.4\RELEASE-MANIFEST.md`。
+- **界面与创作能力**：9 个可见导航入口覆盖 12 个页面名（旧编号 2/3/5 自动映射）；三主题与自定义皮肤；统一任务管理（等待/运行/成功/失败/已取消、日志、耗时、取消/重试/结果路径/历史、实时优先的高负载互斥）；原生 WPF 播放器（真实波形/区间/A-B/循环）；音频变声独立离线参数副本与批量队列；五模型人声分离与 TTS 独立页；训练工作台项目/监控；模型工具 process_ckpt 入口保留并接入任务。详见功能矩阵。
+- **rc.1 审计修订**：修复旧播放器在页面重建时累积不释放、任务面板误触发设备重扫、任务历史日志导致配置膨胀、批量取消摘要未计入等待项、批量运行中开始按钮可点、TTS 分段计数不随文本刷新与 TXT 编码探测、批量推理中 Speaker 仍可改、开发工具硬编码路径、extract 误用打包 .pth 的报错可读性等（见 `docs\TEST-REPORT-0.1.4.md` 第 1 节）。
+- **质量边界**：rc.1 实测通过项与未实测/失败/设备限制严格区分，见 `docs\KNOWN-ISSUES-0.1.4.md`。GPU 使用率/显存仍不可用；真实物理 DPI/多显示器、Voicemeeter/CABLE 端到端、8 小时以上长稳未验证；实时只做了 FCPE 10/30 秒短时探针；训练只做了 40k/v2/F0/单说话人/1 epoch 与导出。
 
 ## 0.1.4-alpha.6 阶段要点
 
@@ -12,9 +21,15 @@
 - **模型工具页**：第 11 页保留原 `process_ckpt` 下拉入口（merge/extract/info/inspect）与 Process/Job 取消，并接入统一任务管理。
 - 构建：`powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage App -OutputRoot "$PWD\release" -RuntimeRoot "$PWD\build" -CredentialRoot "$PWD\vendor"`；阶段探针：`tests\creator014.ps1`（真实 MediaPlayer、SAPI、pymss 分离、可选原生推理、取消、数据集副本隔离）。完整测试与边界见 `docs\ALPHA6-PROGRESS.md`。
 
-## 0.1.3 离线版使用说明
+## 0.1.4-rc.1 使用与安装
 
-完整安装优先解压 `TimbreFacet-0.1.3-Windows-x64.zip` 到可写目录，运行 `TimbreFacet.exe`。安装器单独安装主程序与上游源码。使用安装器时另将 `TimbreFacet-0.1.3-PythonRuntime-x64.zip` 解压到安装根目录，并从免安装版复制 `assets/pymss_weights`。交付件及校验清单位于 `release/0.1.3/`，准确字节数及 SHA256 见同目录的 `RELEASE-MANIFEST.md` 和 `SHA256-0.1.3.txt`。
+1. **免安装（推荐用于验收）**：解压 `release\0.1.4\TimbreFacet-0.1.4-Windows-x64.zip` 到可写、非网络盘目录，运行 `TimbreFacet.exe`。首次启动自动把 0.1.3 配置只读复制到 `%LOCALAPPDATA%\TimbreFacet\0.1.4\Guest`（保留 `.before-0.1.3.bak` 与 ThemeImages），旧目录不改写。
+2. **Setup 离线安装**：保持 `release\0.1.4\安装包\TimbreFacet-0.1.4-Setup-x64.exe` 与上级目录两个资源 ZIP 的布局（或把 Setup 与两个 ZIP 放同一文件夹），运行 Setup 选择目录安装；安装器自动校验并部署运行库与分离权重。
+3. 校验：`release\0.1.4\SHA256-0.1.4.txt` 与 `RELEASE-MANIFEST.md`；本机最终构建产物字节数见 MANIFEST。`release\0.1.4\免安装版\` 为构建目录中的解压态，分发请使用完整 ZIP（构建目录内 runtime 与 pymss 权重使用 NTFS 硬链接节省空间，直接移动可能失效）。
+
+## 0.1.3 离线版使用说明（历史）
+
+0.1.3 的历史交付与校验清单位于 `TimbreFacet-0.1.3-dev\源码\release\0.1.3\`（本工程未改动）。0.1.3 安装器曾要求另将 `PythonRuntime-x64.zip` 解压到安装根目录并手动复制 `assets/pymss_weights`；0.1.4-rc.1 已由 Setup 自动完成。
 
 - **实时 RVC 调参和模型推理**均可选择 Speaker。读取 voice.meta.json 的 speakerCount、speakerInfo、speakerId。单说话人禁用。离线参数为 `--speaker 0`。优先匹配 features_spkid0.f32、_s0/features.f32 或 *_spkid0.index，默认 ID 可用 features.f32。没有匹配时清除索引。切换索引会重新启动流，保留独立的实验名_sID 目录。
 - **音高**支持 PM、YIN、RMVPE、FCPE、Harvest、CREPE。后两项使用 tools/f0_worker.py、pyworld 和 torchcrepe 内置 full.pth。模型加载需要时间，失败回退 PM，可查看 f0-worker.log。训练仍用 PM 或 RMVPE。
@@ -54,10 +69,10 @@
 要求 Windows x64、PowerShell 7（或 Windows PowerShell 5.1）、.NET Framework 4.8 编译器、MinGW-w64 gcc/g++。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All -OutputRoot '.\release\0.1.3'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All -Version 0.1.4 -OutputRoot '.\release\0.1.4'
 ```
 
-`-Stage App` 只编译管理与界面；`-Stage Native` 编译 `TimbreFacetCore.dll`；`-Stage Package` 生成安装程序。`RuntimeRoot` 需要提供 `onnxruntime.dll` 与 `DirectML.dll`；发行包附带 RMVPE、FCPE，不包含音色模型、Python venv 与 Voicemeeter 官方组件。
+`VERSION` 必须为三段数字且与 `-Version` 一致；`RELEASE_STAGE` 为 `rc.1`，标题显示 `0.1.4-rc.1`。`-Stage App` 只编译管理与界面；`-Stage Native` 编译 `TimbreFacetCore.dll`；`-Stage Package` 会从 `webui\rvc_webui\.venv` 暂存 `runtime\python`、打包运行时 ZIP 与分离权重 ZIP、把资源包元数据生成到 `src\Packs.generated.cs` 后编译 Setup（自动校验并解压两个本地资源包），最后生成完整 ZIP 与哈希清单。`build.ps1` 保持 UTF-8 BOM；`appFiles` 为显式清单（含 `AudioPlayer014/Creator014/Separate014/Task014/Tts014` 等）。`RuntimeRoot` 需要提供 `onnxruntime.dll` 与 `DirectML.dll`；发行包附带 RMVPE、FCPE，不包含个人音色模型与 Voicemeeter 官方组件。
 
 ## 原生 RVC 推理（v0.1.3）
 
@@ -79,6 +94,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All -Outp
 
 ## 升级与测试
 
-- v0.1.0 的 `preferences.json` 首次启动自动只读复制到 0.1.3 数据目录；`k[0..25]` 原值不变并补 `[50, 0, 0]`，0.1.0 原件与录音保留。
-- 回归：`powershell -File tools\check_sync.ps1`、`python -m unittest tests.test_workbench tests.test_import_voice_cli`、`tests\host_protocol.ps1`、`tests\test_rvc_math.cpp`、`tests\test_config_migration.ps1`、`tests\test_offline_cli.ps1`、`tests\test_native_inference.ps1 -InputWav <wav>`、`tests\test_native_training.ps1 -Dataset <目录> -Exp <实验名>`（更多规格见 `tests\README.md`）。
-- T-01 ~ T-24 结果见 `docs/TEST-REPORT.md`；硬件/环境缺失项诚实标 Pending/Partial。
+- 0.1.3 的 `preferences.json` 首次启动自动只读复制到 0.1.4 数据目录（`.before-0.1.3.bak`），palette/dark/customSkin/ThemeImages/voices/presets/imports 保留；0.1.2/0.1.1/0.1.0 链式只读迁移保留；26 槽 `k` 自动补 `[50,0,0]`。损坏配置保留原件与 `.bad-*` 并暂停自动保存。详见 `docs\MIGRATION-0.1.4.md`。
+- 回归：`powershell -File tools\check_sync.ps1`、`python -m unittest tests.test_workbench tests.test_import_voice_cli`、`tests\host_protocol.ps1`、`tests\test_rvc_math.cpp`、`tests\test_config_migration.ps1`、`tests\test_config_migration014.ps1`、`tests\test_offline_cli.ps1`、`tests\test_native_inference.ps1 -InputWav <wav>`、`tests\test_native_training.ps1 -Dataset <目录> -Exp <实验名>`、`tests\ui014.ps1`、`tests\task014.ps1`、`tests\creator014.ps1` 等；测试目录解析已支持 `release\0.1.4\免安装版`（可用 `TF_PORTABLE` 覆盖）。0.1.4-rc.1 真实命令/结果见 `docs\TEST-REPORT-0.1.4.md`。
+- T-01 ~ T-24 结果见 `docs/TEST-REPORT.md`；0.1.3 报告见 `docs/TEST-REPORT-0.1.3.md`；rc.1 报告见 `docs/TEST-REPORT-0.1.4.md`。硬件/环境缺失项诚实标为未实测/设备限制。

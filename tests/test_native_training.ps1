@@ -14,7 +14,7 @@
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$port=Join-Path $root 'release\免安装版'
+$projectRoot=$root; . (Join-Path $PSScriptRoot '_portable.ps1'); $port=$runtimeDirectory
 if(!(Test-Path -LiteralPath (Join-Path $port 'TimbreFacet.exe'))){throw 'build release first'}
 if(!(Test-Path -LiteralPath $Dataset)){throw "dataset not found: $Dataset"}
 $fx="$env:windir\Microsoft.NET\Framework64\v4.0.30319"

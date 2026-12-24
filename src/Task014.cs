@@ -100,7 +100,10 @@ partial class MainWindow {
   t.cancelAction=null;
   try{
    if(conf.taskHistory014==null)conf.taskHistory014=new List<TaskHistory014>();
-   conf.taskHistory014.Insert(0,new TaskHistory014{id=t.id,name=t.name,type=t.type,status=t.status,log=t.log,resultPath=t.resultPath,heavy=t.heavy,created=t.created,finished=t.finished,elapsedMs=t.elapsedMs});
+   // Keep preferences.json small: full logs stay on the live task row, the
+   // persisted history only keeps the tail needed for diagnosing the last run.
+   string histLog=t.log??"";if(histLog.Length>6000)histLog=histLog.Substring(histLog.Length-6000);
+   conf.taskHistory014.Insert(0,new TaskHistory014{id=t.id,name=t.name,type=t.type,status=t.status,log=histLog,resultPath=t.resultPath,heavy=t.heavy,created=t.created,finished=t.finished,elapsedMs=t.elapsedMs});
    if(conf.taskHistory014.Count>60)conf.taskHistory014.RemoveRange(60,conf.taskHistory014.Count-60);
    save();
   }catch{}
@@ -192,7 +195,7 @@ partial class MainWindow {
   var clear=btn("清理历史",ClearTaskHistory014);clear.MinHeight=30;clear.Padding=new Thickness(8,3,8,3);
   var body=stack(row("* 8 Auto",stack(title("统一任务管理"),gap(2),summary),null,clear),gap(8),rows);
   var panel=box(body,"card",12);
-  refresh();
+  RefreshTasksSoon014();
   return panel;
  }
 }

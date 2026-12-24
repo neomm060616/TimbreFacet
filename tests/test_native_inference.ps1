@@ -4,7 +4,7 @@
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$port=Join-Path $root 'release\免安装版'
+$projectRoot=$root; . (Join-Path $PSScriptRoot '_portable.ps1'); $port=$runtimeDirectory
 $exe=Join-Path $port 'TimbreFacet.exe'
 if(!(Test-Path -LiteralPath $exe)){throw 'build release first: missing release\免安装版\TimbreFacet.exe'}
 if([string]::IsNullOrWhiteSpace($InputWav)){throw 'pass -InputWav <a non-silent wav file>'}

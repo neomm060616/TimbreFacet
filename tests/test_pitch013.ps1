@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 $bin="$pwd\release\0.1.3\免安装版"
 $exe="$bin\TimbreFacet.exe"

@@ -74,6 +74,13 @@ partial class MainWindow {
  void StopCreatorAudio014(){
   foreach(var p in creatorPlayers014.ToArray()){try{p.Stop();}catch{}}
  }
+ // Page builders create fresh players on every structural re-render. Retire the
+ // previous page's players so MediaPlayer handles, DispatcherTimers and decoded
+ // waveform buffers are released instead of accumulating for the whole session.
+ void RetireCreatorPlayers014(){
+  foreach(var p in creatorPlayers014.ToArray()){try{p.Shutdown();}catch{}}
+  creatorPlayers014.Clear();
+ }
  void ShutdownCreatorPlayers014(){
   foreach(var p in creatorPlayers014.ToArray()){try{p.Shutdown();}catch{}}
   creatorPlayers014.Clear();

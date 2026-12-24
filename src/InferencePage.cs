@@ -12,7 +12,7 @@ using F=System.Windows.FrameworkElement;
 partial class MainWindow {
  F inferencePage(){
   LoadInferBatchFromConfig014();
-  StopCreatorAudio014();
+  RetireCreatorPlayers014();
   var models=sharedModelNames().ToList();
   string current=Directory.Exists(modelDir)?new DirectoryInfo(modelDir).Name:conf.aiName;
   if(models.Count==0)models.Add(current);
@@ -110,7 +110,7 @@ partial class MainWindow {
    gap(4),algoNote,line(),
    row("104 *",T("输出采样率"),resamplePick),line(),
    T("检索索引（.f32）",13,"sub"),gap(3),idxLabel,gap(4),row("* 8 *",idxPick,null,idxClear),gap(4),
-   wrapNote(conf.inferShareParams014?"当前为共享参数：模型、索引、Speaker 与实时配置联动；离线推理期间请勿启动实时引擎。":"当前为独立离线副本：下方索引、Speaker 只作用于离线副本；batch 推理也使用该副本快照。")),"card",14);
+   wrapNote(conf.inferShareParams014?"当前为共享参数：音高、检索、保护等参数读写实时 Mix；索引选择写入实时 Mix，Speaker 取上方离线 Speaker 选择并在推理启动时写入快照；离线推理期间请勿启动实时引擎。":"当前为独立离线副本：下方索引、Speaker 只作用于离线副本；batch 推理也使用该副本快照。")),"card",14);
 
   // Dual original/result tracks with reusable native WPF players.
   F originalPlayer=null,resultPlayer=null;AudioPlayer014 op=null,rp=null;
@@ -130,7 +130,7 @@ partial class MainWindow {
 
   string statusText=inferenceBusy?(inferenceBatchBusy?"批量推理运行中…":"正在推理…"):(string.IsNullOrEmpty(inferenceDetail)?(string.IsNullOrWhiteSpace(conf.inferInput)?"选择模型与输入音频后开始":"等待开始"):inferenceDetail);
   var status=T(statusText,15,inferenceBusy?"primary":(!string.IsNullOrEmpty(inferenceDetail)?"ok":"sub"));status.TextWrapping=TextWrapping.Wrap;status.TextTrimming=TextTrimming.None;
-  var start=btn(inferenceBusy?"推理中…":"开始推理",inferenceBusy?(Action)null:(Action)startInference,"main");
+  var start=btn(inferenceBusy?"推理中…":(inferenceBatchBusy?"批量运行中…":"开始推理"),busy?(Action)null:(Action)startInference,"main");
   var cancel=btn("取消当前推理",inferenceCts014!=null?(Action)CancelInference014:null);
   var actionCard=box(stack(row("* 8 128 8 110 8 100",status,null,start,null,cancel,null,btn("输出目录",(Action)openInferenceFolder))),"card",14);
 

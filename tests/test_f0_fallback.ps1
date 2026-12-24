@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference='Continue'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$rt=Join-Path $root 'release\免安装版'
+$projectRoot=$root; . (Join-Path $PSScriptRoot '_portable.ps1'); $rt=$runtimeDirectory
 $exe=Join-Path $rt 'TimbreFacet.exe'
 if(!(Test-Path $exe)){throw '请先构建 release\免安装版'}
 $qa=Join-Path (Split-Path $root -Parent) '_qa-runtime\models\rvc'

@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference='Continue'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$rt=Join-Path $root 'release\免安装版'
+$projectRoot=$root; . (Join-Path $PSScriptRoot '_portable.ps1'); $rt=$runtimeDirectory
 $exe=Join-Path $rt 'TimbreFacet.exe'
 if(!(Test-Path $exe)){throw "缺少已构建 EXE: $exe"}
 $model=Get-ChildItem (Join-Path $rt 'models\rvc') -Directory -ErrorAction SilentlyContinue | Where-Object { (Test-Path (Join-Path $_.FullName 'voice.onnx')) -and (Test-Path (Join-Path $_.FullName 'content.onnx')) } | Select-Object -First 1

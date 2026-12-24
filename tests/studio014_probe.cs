@@ -18,12 +18,13 @@ class StudioProbe014 {
  static void Pump(){var f=new DispatcherFrame();Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>f.Continue=false));Dispatcher.PushFrame(f);}
  static void Check(bool c,string s){if(!c)throw new Exception(s);Console.WriteLine("PASS "+s);}
  static void Shot(Window w,string p){w.UpdateLayout();var r=new RenderTargetBitmap((int)Math.Ceiling(w.ActualWidth),(int)Math.Ceiling(w.ActualHeight),96,96,PixelFormats.Pbgra32);r.Render(w);var e=new PngBitmapEncoder();e.Frames.Add(BitmapFrame.Create(r));using(var f=File.Create(p))e.Save(f);}
+ static string ProjectRoot014(){var d=new DirectoryInfo(Environment.CurrentDirectory);for(int i=0;i<6&&d!=null;i++){if(File.Exists(Path.Combine(d.FullName,"VERSION"))&&Directory.Exists(Path.Combine(d.FullName,"src")))return d.FullName;d=d.Parent;}return Path.GetFullPath("../..");}
  [STAThread]static int Main(){try{
   var app=new Application();System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
   var t=Assembly.LoadFrom("TimbreFacet.exe").GetType("MainWindow");
   string dir=Environment.GetEnvironmentVariable("TF_EVIDENCE014")??Path.GetFullPath("../../build/alpha2-evidence");Directory.CreateDirectory(dir);
   t.GetField("home",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,Path.Combine(dir,"profile/0.1.4/Guest"));
-  string seed=Path.GetFullPath("../../build/probe-profile/0.1.3/Guest/preferences.json");string previous=Path.Combine(dir,"profile/0.1.3/Guest");Directory.CreateDirectory(previous);
+ string seed=Path.Combine(ProjectRoot014(),"build","probe-profile","0.1.3","Guest","preferences.json");string previous=Path.Combine(dir,"profile/0.1.3/Guest");Directory.CreateDirectory(previous);
   if(File.Exists(seed)&&!File.Exists(Path.Combine(previous,"preferences.json")))File.Copy(seed,Path.Combine(previous,"preferences.json"));
   var w=(Window)Activator.CreateInstance(t,true);app.MainWindow=w;w.Width=1440;w.Height=920;w.Show();Pump();
   var conf=Get(w,"conf");Set(conf,"animations014",false);Set(conf,"navigation014",0);Set(conf,"inspector014",false);Set(conf,"liveMode014",0);

@@ -82,7 +82,7 @@ partial class MainWindow {
     if(running&&prev!=m.index){stop();toggle();}else syncMix();}
    save();render();
   });
-  pick.IsEnabled=names.Count>1&&!inferenceBusy;
+  pick.IsEnabled=names.Count>1&&!inferenceBusy&&!inferenceBatchBusy;
   return row("108 * 160",T("Speaker"),pick,T(File.Exists(speakerFile(d,id))?"已找到索引":"无对应索引",12,"sub"));
  }
  void ensureDefaultModel(){

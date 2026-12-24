@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 $log="$pwd\build\stream-8h.log"
 $report="$pwd\docs\STREAM-8H-0.1.3.md"
