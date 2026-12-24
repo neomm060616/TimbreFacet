@@ -1,6 +1,6 @@
-# 音棱 TimbreFacet v0.1.4-alpha.3
+# 音棱 TimbreFacet v0.1.4-alpha.4
 
-当前开发阶段为 **0.1.4-alpha.3 音色库及模型资产管理系统重构**，基于 0.1.3 完整功能与 alpha.1/alpha.2；阶段验证证据和未验证边界见 `docs\ALPHA3-PROGRESS.md`（第一阶段见 `docs\ALPHA1-PROGRESS.md`、第二阶段见 `docs\ALPHA2-PROGRESS.md`）。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
+当前开发阶段为 **0.1.4-alpha.4 实时音频分析与可视化工作台**，基于 0.1.3 完整功能与 alpha.1–alpha.3；阶段验证证据和未验证边界见 `docs\ALPHA4-PROGRESS.md`（前序阶段见 `docs\ALPHA1-PROGRESS.md`、`docs\ALPHA2-PROGRESS.md`、`docs\ALPHA3-PROGRESS.md`）。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
 
 ## 0.1.3 离线版使用说明
 

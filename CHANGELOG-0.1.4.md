@@ -1,4 +1,13 @@
-# TimbreFacet [0.1.4] — 0.1.4-alpha.3
+# TimbreFacet [0.1.4] — 0.1.4-alpha.4
+
+## 0.1.4-alpha.4 实时音频分析与可视化工作台
+
+- `src/Analysis014.cs`：通过原生 `visual.hpp` 的 `scopeSubscribe/scopeNext` 消费真实输入/输出 scope 环形缓冲区；C# 侧有界历史缓冲与独立 DispatcherTimer 分析，不阻塞音频线程，队列满由原生丢旧帧。
+- 实时标准页增加简洁/专业分析视图：输入/输出双波形、真实 FFT（1024/2048/4096/8192，Hann/Hamming/Blackman/矩形窗）、dBFS、峰值保持、平滑、时间/振幅缩放、Peak/RMS、削波计数、声谱图（1024 点 STFT、蓝白/热力/灰度配色）、输入/输出自相关 F0（无声帧保持 NaN）。
+- 支持暂停观察、15/30/60 FPS、关闭可视化、页面离开停止 UI 定时器；不把实时麦克风音频写入磁盘。
+- `build.ps1` 加入 `Analysis014`；截图见 `docs/alpha4/screenshots/`；阶段边界见 `docs/ALPHA4-PROGRESS.md`。
+
+## 0.1.4-alpha.3
 
 ## 0.1.4-alpha.3 音色库及模型资产管理系统重构
 

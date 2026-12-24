@@ -183,6 +183,7 @@ partial class MainWindow {
   }else restoreFields014(pageFields014[target]);
   currentScroll=pageViews014[target];content014.Content=currentScroll;displayed014=target;
   currentScroll.ScrollToVerticalOffset(offset);buildNavigation014(navHost014.Width<100);resizeWorkspace014();updateTheme014();update();
+  analysisRefresh014(target);
   if(focusedButton!=null){
    var replacement=descendants014(workspace014).OfType<Button>().FirstOrDefault(b=>b.IsEnabled&&((focusId!=""&&System.Windows.Automation.AutomationProperties.GetAutomationId(b)==focusId)||(!navigation&&focusId==""&&focusText!=""&&Equals(b.Content,focusText))));
    if(replacement!=null)Dispatcher.BeginInvoke(DispatcherPriority.Input,new Action(()=>replacement.Focus()));

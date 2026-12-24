@@ -133,7 +133,7 @@ partial class MainWindow : Window {
   latency=T("未测量",15);perf=T("",13,"sub");clock=T("",16,"sub");
   var meters=box(stack(title("音频可视化 · 输入 / 输出电平"),gap(10),meter(0),gap(8),meter(1),line(),
    row("* 130",label("metrics.latency","当前处理耗时（单块内部）"),latency),perf,
-   T("处理耗时不是端到端延迟；端到端延迟需按实际设备链路测量。",12,"sub")),"card",14);
+   T("处理耗时不是端到端延迟；端到端延迟需按实际设备链路测量。",12,"sub"),gap(8),analysisPanel014()),"card",14);
   var body=stack(header,gap(12),row("* 8 *",left,null,right),gap(12),meters,gap(12),studioControlBar014());
   return body;
  }
