@@ -120,9 +120,24 @@ partial class MainWindow:Window {
   if(guest||!accountAvailable)return;
   try{File.WriteAllBytes(session,ProtectedData.Protect(Encoding.UTF8.GetBytes(account),null,DataProtectionScope.CurrentUser));}catch{}
  }
- void save(){
-  if(!canSave)return;
-  try{File.WriteAllText(cfg+".tmp",json.Serialize(conf));if(File.Exists(cfg))File.Replace(cfg+".tmp",cfg,null);else File.Move(cfg+".tmp",cfg);}catch(Exception ex){error="配置写入失败 "+ex.Message;}
+ void save(){TrySavePreferences014();}
+ bool TrySavePreferences014(){
+  if(!canSave){error="配置文件不可写，操作未保存";return false;}
+  string temp=cfg+"."+Guid.NewGuid().ToString("N")+".tmp";
+  bool created=false;
+  try{
+   string payload=json.Serialize(conf);
+   using(var file=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+    created=true;
+    using(var writer=new StreamWriter(file,new System.Text.UTF8Encoding(false)))writer.Write(payload);
+   }
+   if(File.Exists(cfg))File.Replace(temp,cfg,null);else File.Move(temp,cfg);
+   return true;
+  }catch(Exception ex){
+   error="配置写入失败 "+ex.Message;
+   if(created)try{File.Delete(temp);}catch(IOException){}catch(UnauthorizedAccessException){}
+   return false;
+  }
  }
  void note(string s){try{if(File.Exists(log)&&new FileInfo(log).Length>4000000){File.Copy(log,log+".old",true);File.Delete(log);}File.AppendAllText(log,DateTime.Now.ToString("o")+" "+s+Environment.NewLine);}catch{}}
  static Brush brush(string s){return (Brush)new BrushConverter().ConvertFromString(s);}

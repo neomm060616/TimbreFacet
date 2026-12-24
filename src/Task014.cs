@@ -21,7 +21,10 @@ class TaskItem014 {
  public long elapsedMs;
  [ScriptIgnore] public Action cancelAction=null;
  [ScriptIgnore] public Action retryAction=null;
- public bool IsActive{get{return status=="等待"||status=="运行";}}
+ public bool IsActive{get{
+  return status=="等待"||status=="运行"||status=="运行中"||string.Equals(status,"waiting",StringComparison.OrdinalIgnoreCase)||
+    string.Equals(status,"running",StringComparison.OrdinalIgnoreCase);
+ }}
 }
 class TaskHistory014 {
  public string id="",name="",type="",status="",log="",resultPath="";
@@ -34,7 +37,8 @@ partial class Config {
 }
 partial class MainWindow {
  readonly List<TaskItem014> taskItems014=new List<TaskItem014>();
- Action taskRefresh014;
+ Action taskRefresh014,taskRows014;
+ string taskHistoryMessage014="";
 
  static bool TaskActive014(TaskItem014 t){return t!=null&&t.IsActive;}
  string TaskBlockingReason014(bool heavy,string label){
@@ -53,12 +57,12 @@ partial class MainWindow {
   return "";
  }
  string TaskStatusText014(string status){
-  switch(status??""){
+  switch((status??"").Trim().ToLowerInvariant()){
    case "waiting":case "等待":return "等待";
-   case "running":case "运行":return "运行";
-   case "success":case "成功":return "成功";
+   case "running":case "运行中":case "运行":return "运行";
+   case "success":case "completed":case "已完成":case "成功":return "成功";
    case "failed":case "失败":return "失败";
-   case "cancelled":case "已取消":return "已取消";
+   case "cancelled":case "canceled":case "已取消":return "已取消";
    default:return string.IsNullOrEmpty(status)?"等待":status;
   }
  }
@@ -70,7 +74,7 @@ partial class MainWindow {
   if(t.log.Length>0&&!t.log.EndsWith("\n"))t.log+="\r\n";
   taskItems014.Insert(0,t);
   while(taskItems014.Count>120){int at=taskItems014.FindLastIndex(x=>!x.IsActive);if(at<0)break;taskItems014.RemoveAt(at);}
-  RefreshTasksSoon014();
+  taskHistoryMessage014="";RefreshTasksSoon014(true);
   return t;
  }
  void MarkTaskRunning014(TaskItem014 t){
@@ -84,11 +88,12 @@ partial class MainWindow {
   lock(t){t.log+="["+DateTime.Now.ToString("HH:mm:ss")+"] "+line+"\r\n";if(t.log.Length>160000)t.log=t.log.Substring(t.log.Length-120000);}
   RefreshTasksSoon014();
  }
- void RefreshTasksSoon014(){
-  try{
-   if(Dispatcher.CheckAccess()){if(taskRefresh014!=null)taskRefresh014();}
-   else Dispatcher.BeginInvoke(new Action(delegate{if(taskRefresh014!=null)taskRefresh014();}));
-  }catch{}
+ void RefreshTasksSoon014(bool rebuild=false){
+  Action refresh=delegate{
+   if(rebuild&&taskRows014!=null)taskRows014();
+   if(taskRefresh014!=null)taskRefresh014();
+  };
+  if(Dispatcher.CheckAccess())refresh();else if(!Dispatcher.HasShutdownStarted)Dispatcher.BeginInvoke(refresh);
  }
  void FinishTask014(TaskItem014 t,string status,string resultPath=null,string finalLog=null){
   if(t==null)return;
@@ -103,11 +108,12 @@ partial class MainWindow {
    // Keep preferences.json small: full logs stay on the live task row, the
    // persisted history only keeps the tail needed for diagnosing the last run.
    string histLog=t.log??"";if(histLog.Length>6000)histLog=histLog.Substring(histLog.Length-6000);
+   conf.taskHistory014.RemoveAll(h=>h!=null&&h.id==t.id);
    conf.taskHistory014.Insert(0,new TaskHistory014{id=t.id,name=t.name,type=t.type,status=t.status,log=histLog,resultPath=t.resultPath,heavy=t.heavy,created=t.created,finished=t.finished,elapsedMs=t.elapsedMs});
    if(conf.taskHistory014.Count>60)conf.taskHistory014.RemoveRange(60,conf.taskHistory014.Count-60);
    save();
   }catch{}
-  RefreshTasksSoon014();
+  RefreshTasksSoon014(true);
  }
  void CancelTask014(TaskItem014 t){
   if(t==null||!t.IsActive)return;
@@ -131,11 +137,41 @@ partial class MainWindow {
    error="结果文件不存在："+path;render();
   }catch(Exception ex){error="无法打开结果："+ex.Message;render();}
  }
- void ClearTaskHistory014(){
-  if(conf.taskHistory014==null)conf.taskHistory014=new List<TaskHistory014>();
-  var ids=new HashSet<string>(taskItems014.Select(x=>x.id));
-  conf.taskHistory014.RemoveAll(x=>!ids.Contains(x.id));
-  save();render();
+ enum TaskFilter014{Success,Failure,Cancelled,Week,All}
+ bool SelectedHistory014(TaskFilter014 filter,string raw,DateTime finished,DateTime cutoff){
+  string status=TaskStatusText014(raw);
+  if(status!="成功"&&status!="失败"&&status!="已取消")return false;
+  switch(filter){
+   case TaskFilter014.Success:return status=="成功";
+   case TaskFilter014.Failure:return status=="失败";
+   case TaskFilter014.Cancelled:return status=="已取消";
+   case TaskFilter014.Week:return finished!=DateTime.MinValue&&finished.ToLocalTime()<cutoff;
+   case TaskFilter014.All:return true;
+   default:return false;
+  }
+ }
+ void ClearTaskHistory014(TaskFilter014 filter,string label){
+  // ShowDialog runs a nested message loop. Select object identities before opening
+  // it and re-check liveness afterwards so late arrivals are never swept up.
+  var cutoff=DateTime.Now.AddDays(-7);
+  var active=new HashSet<string>(taskItems014.Where(t=>t.IsActive).Select(t=>t.id));
+  var live=new HashSet<TaskItem014>(taskItems014.Where(t=>!active.Contains(t.id)&&SelectedHistory014(filter,t.status,t.finished,cutoff)));
+  var history=new HashSet<TaskHistory014>((conf.taskHistory014??new List<TaskHistory014>()).Where(h=>h!=null&&!active.Contains(h.id)&&SelectedHistory014(filter,h.status,h.finished,cutoff)));
+  if(live.Count+history.Count==0){
+   taskHistoryMessage014="没有符合条件的已结束任务。";RefreshTasksSoon014();return;
+  }
+  string prompt=label+"？\n本次会话 "+live.Count+" 行，本机历史 "+history.Count+" 条（同一任务可能同时出现）。\n只移除任务记录和记录中的日志，保留等待中、运行中的任务及所有音频、数据集、模型和输出文件。";
+  if(!confirm014(prompt,"确认清理任务记录"))return;
+  active=new HashSet<string>(taskItems014.Where(t=>t.IsActive).Select(t=>t.id));
+  var before=conf.taskHistory014;
+  var kept=(before??new List<TaskHistory014>()).Where(h=>h==null||!history.Contains(h)||active.Contains(h.id)||!SelectedHistory014(filter,h.status,h.finished,cutoff)).ToList();
+  conf.taskHistory014=kept;
+  if(!TrySavePreferences014()){
+   conf.taskHistory014=before;taskHistoryMessage014="未清理，"+error;RefreshTasksSoon014();return;
+  }
+  int removed=taskItems014.RemoveAll(t=>live.Contains(t)&&!active.Contains(t.id)&&SelectedHistory014(filter,t.status,t.finished,cutoff));
+  taskHistoryMessage014="已移除本次会话 "+removed+" 行、本机历史 "+((before==null?0:before.Count)-kept.Count)+" 条。所有输出文件均已保留。";
+  RefreshTasksSoon014(true);
  }
  bool ActiveHeavyTask014(){return taskItems014.Any(x=>x.IsActive&&x.heavy);}
  void CancelActiveTasks014(){
@@ -160,11 +196,14 @@ partial class MainWindow {
    try{
     int active=taskItems014.Count(x=>x.IsActive);
     summary.Text="进行中/等待 "+active+" 项  ·  本次会话 "+taskItems014.Count+" 项  ·  历史 "+((conf.taskHistory014??new List<TaskHistory014>()).Count)+" 项。实时或高负载任务运行时，其余高负载入口会被拒绝并提示先停止/等待。";
+    if(taskHistoryMessage014.Length!=0)summary.Text+="\n"+taskHistoryMessage014;
     foreach(var a in refreshActions)a();
    }catch{}
   };
+  taskRows014=delegate{
+  rows.Children.Clear();refreshActions.Clear();
   // Live registry rows (kept for the session so a finished/retried row remains visible).
-  foreach(var task in taskItems014.Take(14)){
+  foreach(var task in taskItems014.Where(x=>x.IsActive).Concat(taskItems014.Where(x=>!x.IsActive).Take(14))){
    var t=task;var status=T("",13,"primary",true);var logText=T("",12,"sub");logText.TextWrapping=TextWrapping.Wrap;logText.MaxHeight=54;logText.TextTrimming=TextTrimming.CharacterEllipsis;
    var elapsed=T("",12,"sub");var result=T("",12,"sub");result.TextWrapping=TextWrapping.Wrap;result.TextTrimming=TextTrimming.CharacterEllipsis;
    var cancel=btn("取消",()=>CancelTask014(t));var retry=btn("重试",()=>RetryTask014(t));var open=btn("打开结果",()=>OpenTaskResult014(t.resultPath));
@@ -192,10 +231,20 @@ partial class MainWindow {
    }
    rows.Children.Add(pad(T("历史任务（本机配置记录；重试请回到对应创作页面）",12,"sub"),0,6,0,3));rows.Children.Add(box(hist,"field",9,9));
   }
-  var clear=btn("清理历史",ClearTaskHistory014);clear.MinHeight=30;clear.Padding=new Thickness(8,3,8,3);
-  var body=stack(row("* 8 Auto",stack(title("统一任务管理"),gap(2),summary),null,clear),gap(8),rows);
+  };
+  var filters=new WrapPanel();
+  Action<TaskFilter014,string> addFilter=delegate(TaskFilter014 filter,string caption){
+   var button=btn(caption,()=>ClearTaskHistory014(filter,caption));
+   button.MinHeight=30;button.Padding=new Thickness(8,3,8,3);button.Margin=new Thickness(0,0,6,4);
+   System.Windows.Automation.AutomationProperties.SetAutomationId(button,"task-clear-"+filter);
+   filters.Children.Add(button);
+  };
+  addFilter(TaskFilter014.Success,"清理已完成");addFilter(TaskFilter014.Failure,"清理失败");
+  addFilter(TaskFilter014.Cancelled,"清理已取消");addFilter(TaskFilter014.Week,"清理 7 天以前");
+  addFilter(TaskFilter014.All,"清理全部历史");
+  var body=stack(title("统一任务管理"),gap(2),summary,gap(8),filters,gap(4),rows);
   var panel=box(body,"card",12);
-  RefreshTasksSoon014();
+  RefreshTasksSoon014(true);
   return panel;
  }
 }
