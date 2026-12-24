@@ -30,18 +30,21 @@ partial class MainWindow {
    return 0;
   }catch(Exception ex){Console.WriteLine(ex.Message);return 1;}
  }
- void workbench(string kind){
+ void workbench(string kind){go(kind=="TTS"?9:kind=="人声分离"?10:11);}
+ FrameworkElement workbenchPage014(string kind){
   var panel=new StackPanel{Margin=new Thickness(20)};
-  var win=new Window{Owner=this,Title=kind,Width=680,Height=740,Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};
+  var win=this;
   var fields=new Dictionary<string,Func<string>>();
   Action<string,string,string,string> field=(key,label,value,type)=>{
-   panel.Children.Add(new TextBlock{Text=label,Margin=new Thickness(0,8,0,3)});
+   panel.Children.Add(pad(T(label),0,8,0,4));
    if(type=="list"){
     var c=new ComboBox{ItemsSource=value.Split('|'),SelectedIndex=0,MinHeight=28};
-    panel.Children.Add(c);fields[key]=()=>Convert.ToString(c.SelectedItem);return;
+    System.Windows.Automation.AutomationProperties.SetName(c,label);panel.Children.Add(c);fields[key]=()=>Convert.ToString(c.SelectedItem);return;
    }
    var line=new DockPanel();panel.Children.Add(line);
    var t=new TextBox{Text=value,MinHeight=28,AcceptsReturn=key=="text",TextWrapping=TextWrapping.Wrap};
+   System.Windows.Automation.AutomationProperties.SetName(t,label);
+   if(key=="text")t.MinHeight=120;
    if(type!=""){
     var browse=new Button{Content="浏览",Width=65};
     DockPanel.SetDock(browse,Dock.Right);line.Children.Add(browse);
@@ -69,7 +72,7 @@ partial class MainWindow {
   if(kind=="TTS"){
    using(var synth=new SpeechSynthesizer()){
     var voices=synth.GetInstalledVoices().Where(x=>x.Enabled).Select(x=>x.VoiceInfo.Culture.Name+" "+x.VoiceInfo.Name).ToArray();
-    if(voices.Length==0){MessageBox.Show("未找到 Windows 离线语音，请在系统语言设置中安装语音包");return;}
+    if(voices.Length==0){return box(stack(title("没有可用的离线语音"),gap(),wrapNote("安装 Windows 语音包后可使用文本转语音。"),gap(),btn("重新检测",()=>{toolPages014.Remove(9);render();})));}
     field("voice","语言与音色",string.Join("|",voices),"list");
    }
    field("text","合成文本","","");field("rate","语速 -10 至 10","0","");field("pitch","音高 -10 至 10 半音","0","");
@@ -79,7 +82,7 @@ partial class MainWindow {
   var bar=new ProgressBar{Height=6,Margin=new Thickness(0,12,0,8)};
   panel.Children.Add(bar);
   var actions=new StackPanel{Orientation=Orientation.Horizontal};panel.Children.Add(actions);panel.Children.Add(log);
-  var start=new Button{Content="开始",Width=100};var cancel=new Button{Content="停止",Width=100,IsEnabled=false};
+  var start=btn("开始",()=>{},"main");start.Width=100;var cancel=btn("停止",null,"danger");cancel.Width=100;cancel.Margin=new Thickness(8,0,8,0);
   actions.Children.Add(start);actions.Children.Add(cancel);
   if(kind=="TTS"){
    actions.Children.Add(btn("试听",()=>{try{new System.Media.SoundPlayer(fields["output"]()).Play();}catch(Exception ex){log.Text=ex.Message;}}));
@@ -87,21 +90,21 @@ partial class MainWindow {
   }
   bool cancelled=false;Process proc=null;Microsoft.Win32.SafeHandles.SafeFileHandle job=null;
   Action kill=()=>{if(job!=null)job.Dispose();};
-  cancel.Click+=delegate{cancelled=true;cancel.IsEnabled=false;kill();};win.Closing+=delegate{kill();};
+  cancel.Click+=delegate{cancelled=true;cancel.IsEnabled=false;kill();};toolStops014.Add(kill);
   start.Click+=async delegate{
    try{
     var data=new Dictionary<string,string>();foreach(var item in fields)data[item.Key]=item.Value();
     var psi=new ProcessStartInfo(importPython084(),"-X utf8 -IBu \""+Path.Combine(rootDir,"tools",script)+"\""){WorkingDirectory=rootDir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
     if(kind=="TTS"){psi.FileName=Path.Combine(rootDir,"TimbreFacet.exe");psi.Arguments="--tts";}
     var bytes=Encoding.UTF8.GetBytes(json.Serialize(data));log.Text="启动中…\r\n";
-    cancelled=false;proc=Process.Start(psi);job=bindOffline084(proc);start.IsEnabled=false;cancel.IsEnabled=bar.IsIndeterminate=true;
+    cancelled=false;proc=Process.Start(psi);toolTasks014[kind]="运行中";job=bindOffline084(proc);start.IsEnabled=false;cancel.IsEnabled=bar.IsIndeterminate=true;
     DataReceivedEventHandler append=(s,e)=>{if(e.Data!=null)log.Dispatcher.BeginInvoke(new Action(()=>{log.AppendText(e.Data+"\r\n");log.ScrollToEnd();}));};
     proc.OutputDataReceived+=append;proc.ErrorDataReceived+=append;proc.BeginOutputReadLine();proc.BeginErrorReadLine();
     proc.StandardInput.BaseStream.Write(bytes,0,bytes.Length);proc.StandardInput.Close();
-    await Task.Run(()=>proc.WaitForExit());log.AppendText(cancelled?"已取消\r\n":proc.ExitCode==0?"完成\r\n":"停止或失败 "+proc.ExitCode+"\r\n");
-   }catch(Exception ex){log.AppendText(ex.Message);}
+    await Task.Run(()=>proc.WaitForExit());toolTasks014[kind]=cancelled?"已取消":proc.ExitCode==0?"完成":"失败 "+proc.ExitCode;log.AppendText(cancelled?"已取消\r\n":proc.ExitCode==0?"完成\r\n":"停止或失败 "+proc.ExitCode+"\r\n");
+   }catch(Exception ex){toolTasks014[kind]="失败";log.AppendText(ex.Message);}
    finally{kill();job=null;if(proc!=null)proc.Dispose();proc=null;start.IsEnabled=true;cancel.IsEnabled=bar.IsIndeterminate=false;}
   };
-  win.ShowDialog();
+  return panel;
  }
 }

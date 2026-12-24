@@ -17,11 +17,12 @@ partial class MainWindow {
   try{
    if(File.Exists(cfg))return;
    string baseDir=Directory.GetParent(home).Parent.FullName;
-   foreach(string ver in new[]{"0.1.2","0.1.1","0.1.0"}){
+   foreach(string ver in new[]{"0.1.3","0.1.2","0.1.1","0.1.0"}){
     string legacyDir=Path.Combine(baseDir,ver,guest?"Guest":"Account");
     string legacy=Path.Combine(legacyDir,"preferences.json");
-    if(!File.Exists(legacy))continue;
+    if(!File.Exists(legacy)||Path.GetFullPath(legacy)==Path.GetFullPath(cfg))continue;
     Directory.CreateDirectory(home);
+    File.Copy(legacy,cfg+".before-"+ver+".bak",false);
     File.Copy(legacy,cfg,false);
     string oldThemes=Path.Combine(legacyDir,"ThemeImages");
     if(Directory.Exists(oldThemes)){
@@ -44,7 +45,8 @@ partial class MainWindow {
  MainWindow(){
    Title=BuildInfo.Title;Icon=Brand084.Mark();FontFamily=new FontFamily("Microsoft YaHei UI");FontSize=16;
   Width=Math.Min(1456,SystemParameters.WorkArea.Width*.94);Height=Math.Min(939,SystemParameters.WorkArea.Height*.94);
-  MinWidth=Math.Min(1000,Width);MinHeight=Math.Min(650,Height);WindowStartupLocation=WindowStartupLocation.CenterScreen;
+  UseLayoutRounding=true;SnapsToDevicePixels=true;
+  MinWidth=480;MinHeight=300;WindowStartupLocation=WindowStartupLocation.CenterScreen;
   var asm=Assembly.GetExecutingAssembly();
   Resources=(ResourceDictionary)XamlReader.Load(asm.GetManifestResourceStream("skin"));
   var names=asm.GetManifestResourceNames();
@@ -58,10 +60,11 @@ partial class MainWindow {
   PreviewKeyDown+=workspaceKeys;
   if(guest||(accountAvailable&&remembered()))openProfile();
   render();
+  SizeChanged+=delegate{resizeWorkspace014();};
   timer.Interval=TimeSpan.FromMilliseconds(100);timer.Tick+=delegate{if(logged){remoteTick();if(++externalTicks%10==0)pollExternal();}update();};timer.Start();
   Closing+=(sender,e)=>{
    if(clipBusy){error="文件仍在处理中，请稍后关闭";e.Cancel=true;return;}
-   timer.Stop();stopTraining();if(switching084||!logged)return;
+   timer.Stop();foreach(var stopTool in toolStops014)stopTool();stopTraining();if(switching084||!logged)return;
    save();finishTake(false);stop();closeExternal();stopInferencePlayback();leavePreview();
   };
  }
@@ -100,11 +103,12 @@ partial class MainWindow {
   bool first;using(var singleton=new Mutex(true,"Local\\TimbreFacetDesktop01",out first)){
    if(!first&&Array.IndexOf(Environment.GetCommandLineArgs(),"--switch")>=0){try{first=singleton.WaitOne(5000);}catch(AbandonedMutexException){first=true;}}
    if(!first){MessageBox.Show("TimbreFacet 或旧版程序正在运行。请先退出旧窗口，再打开 "+BuildInfo.Version+"。");return;}
+   AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges",false);
    var app=new Application();
    app.DispatcherUnhandledException+=delegate(object s,System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e){halt();MessageBox.Show(e.Exception.Message,"操作失败，音频已停止");};
    try{
     var argv=Environment.GetCommandLineArgs();
-    bool startup=SystemParameters.ClientAreaAnimation&&Array.IndexOf(argv,"--no-startup-animation")<0&&argv.Length==1;
+    bool startup=startupAnimations014()&&SystemParameters.ClientAreaAnimation&&Array.IndexOf(argv,"--no-startup-animation")<0&&argv.Length==1;
     if(!startup){
      var w=new MainWindow();w.Loaded+=delegate{w.installTray();};w.Closed+=delegate{w.disposeTray();};app.Run(w);
     }else{

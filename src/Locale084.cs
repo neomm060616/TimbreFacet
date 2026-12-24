@@ -8,6 +8,19 @@ using F=System.Windows.FrameworkElement;
 partial class Config {public int locale084;}
 partial class MainWindow {
  static readonly string[][] translations={
+  new[]{"group.core","核心功能","核心功能","Core"},
+  new[]{"group.create","音频创作","音訊創作","Audio creation"},
+  new[]{"group.develop","模型开发","模型開發","Model development"},
+  new[]{"group.system","系统","系統","System"},
+  new[]{"nav.voices014","音色库","音色庫","Voice library"},
+  new[]{"nav.convert014","音频变声","音訊變聲","Voice conversion"},
+  new[]{"nav.tts014","文本转语音","文字轉語音","Text to speech"},
+  new[]{"nav.separate014","人声分离","人聲分離","Vocal separation"},
+  new[]{"nav.train014","模型训练","模型訓練","Model training"},
+  new[]{"nav.tools014","模型工具","模型工具","Model tools"},
+  new[]{"panel.advanced014","高级参数","進階參數","Advanced parameters"},
+  new[]{"nav.auto014","自动适应宽度","自動適應寬度","Automatic width"},
+
   new[]{"fx.trust","只加载可信插件。独立进程仍有当前用户的文件与网络权限。","只載入可信外掛。獨立處理程序仍有目前使用者的檔案與網路權限。","Only load trusted plugins. The separate process retains your file and network permissions."},
   new[]{"fx.confirm","允许本次会话使用此插件？","允許本次工作階段使用此外掛？","Allow this plugin for this session?"},
   new[]{"fx.invalidPath","请选择本地固定盘中的 x64 VST3 文件","請選取本機固定磁碟中的 x64 VST3 檔案","Choose an x64 VST3 file on a fixed local drive."},

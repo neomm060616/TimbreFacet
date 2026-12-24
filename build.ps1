@@ -1,13 +1,16 @@
 ﻿# Windows x64. Compile and package only. No tests, installations or downloads.
 [CmdletBinding()]
 param(
- [string]$OutputRoot=(Join-Path $PSScriptRoot 'release'),
- [string]$RuntimeRoot=(Join-Path $PSScriptRoot 'build'),
- [string]$CredentialRoot=(Join-Path $PSScriptRoot 'vendor'),
+ [string]$OutputRoot='',
+ [string]$RuntimeRoot='',
+ [string]$CredentialRoot='',
  [string]$Version='',
  [ValidateSet('All','Native','App','Package','Core')][string]$Stage='All'
 )
 $ErrorActionPreference='Stop'
+if(!$OutputRoot){$OutputRoot=Join-Path $PSScriptRoot 'release'}
+if(!$RuntimeRoot){$RuntimeRoot=Join-Path $PSScriptRoot 'build'}
+if(!$CredentialRoot){$CredentialRoot=Join-Path $PSScriptRoot 'vendor'}
 $OutputRoot=[IO.Path]::GetFullPath($OutputRoot)
 $RuntimeRoot=[IO.Path]::GetFullPath($RuntimeRoot)
 $CredentialRoot=[IO.Path]::GetFullPath($CredentialRoot)
@@ -16,13 +19,19 @@ if(!$Version){$Version=(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSI
 if($Version -ne (Get-Content -LiteralPath VERSION -Raw).Trim()){throw "Version differs from VERSION"}
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw "Invalid VERSION: $Version"}
 $asmVersion="$Version.0"
+$milestone=''
+if(Test-Path (Join-Path $PSScriptRoot 'RELEASE_STAGE')){$milestone=(Get-Content (Join-Path $PSScriptRoot 'RELEASE_STAGE') -Raw).Trim()}
+if($milestone -and $milestone -notmatch '^(alpha|beta|rc)\.\d+$'){throw 'Invalid RELEASE_STAGE'}
+$displayVersion=$Version
+if($milestone){$displayVersion+="-$milestone"}
 # Single source of truth: VERSION -> generated constants used by EXE, tray and Setup.
 $buildInfo=@"
 // Generated from VERSION by build.ps1. Do not edit by hand.
 static class BuildInfo {
  public const string Version="$Version";
  public const string AssemblyVersion="$asmVersion";
- public const string Title="音棱 TimbreFacet $Version";
+ public const string DisplayVersion="$displayVersion";
+ public const string Title="音棱 TimbreFacet $displayVersion";
 }
 "@
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'src\BuildInfo.generated.cs'),$buildInfo,(New-Object Text.UTF8Encoding($false)))
@@ -71,7 +80,7 @@ END
  Write-Host "Compiled $portable\TimbreFacetCore.dll"
 }
 if($Stage -in 'All','App'){
- $appFiles=@('App','Appearance','Brand084','BuildInfo.generated','CompatTools','ConsolePage','ConsoleState','EngineState','Entry','EffectPresets084','External','Icon084','InferenceHost','InferencePage','Locale084','ModelImportHost','Modules','Offline084','Pages','Plugin084','PreviewTools','Remote','Runtime084','Scenes','Session','Shell084','Studio','TrainHost','TrainPage','Workbench')|ForEach-Object {"src\$_.cs"}
+ $appFiles=@('App','Appearance','Brand084','BuildInfo.generated','CompatTools','ConsolePage','ConsoleState','EngineState','Entry','EffectPresets084','External','Icon084','InferenceHost','InferencePage','Locale084','ModelImportHost','Modules','Offline084','Pages','Plugin084','PreviewTools','Remote','Runtime084','Scenes','Session','Shell084','Studio','TrainHost','TrainPage','Workbench','Workspace014')|ForEach-Object {"src\$_.cs"}
  $refs=@('/nologo','/utf8output','/codepage:65001','/platform:x64','/optimize+',"/lib:$fx\WPF",'/r:PresentationFramework.dll,PresentationCore.dll,WindowsBase.dll,System.Xaml.dll,System.Security.dll,System.IO.Compression.dll,System.Drawing.dll,System.Speech.dll,System.Web.Extensions.dll,System.Management.dll,System.Windows.Forms.dll','/resource:src\skin.xaml,skin','/resource:src\TimbreFacet.ico,brandicon','/resource:src\TrayDark.ico,traydark','/resource:src\TrayLight.ico,traylight','/resource:src\TrayContrast.ico,traycontrast')
  if((Test-Path -LiteralPath "$CredentialRoot\username.txt") -and (Test-Path -LiteralPath "$CredentialRoot\account.dat")){
   $refs+=@("/resource:$CredentialRoot\username.txt,username","/resource:$CredentialRoot\account.dat,account")

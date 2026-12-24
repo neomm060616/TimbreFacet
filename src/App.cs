@@ -27,7 +27,7 @@ class Preset {
  public int schemaVersion=1;
 }
 partial class Config {
- public bool dark=true;
+ public bool dark=false;
  public int palette;
  public string resource082="";
  public bool studioLive,studioAnalysis;
@@ -126,53 +126,52 @@ partial class MainWindow:Window {
  }
  void note(string s){try{if(File.Exists(log)&&new FileInfo(log).Length>4000000){File.Copy(log,log+".old",true);File.Delete(log);}File.AppendAllText(log,DateTime.Now.ToString("o")+" "+s+Environment.NewLine);}catch{}}
  static Brush brush(string s){return (Brush)new BrushConverter().ConvertFromString(s);}
- Brush color(string s){return (Brush)Resources[s];}
+ Brush color(string s){var b=(Brush)Resources[s];brushKeys014[b]=s;return b;}
  void theme(){
   bool d=conf.dark;
   string[] keys={"card","ink","sub","line","primary","on","tint","side","field","warn","bad","ok"};
-  string[] colors=(d?"#27233E #FAF9FF #C3BEDA #423D5A #BCA5FF #21163D #433765 #1F1B33 #201D34 #492F48 #FFBE90 #77E6D6":"#FFFFFF #14243D #536987 #D6E2F2 #2563EB #FFFFFF #E6F0FF #F8FBFF #FBFDFF #FFFAEF #B95107 #008577").Split(' ');
-  if(conf.palette==2)colors="#23262D #F4F4F5 #BBC1CC #424852 #E9A23B #191B20 #473824 #1C1F25 #16181D #483427 #FFAA85 #55C98B".Split(' ');
+  string[] colors=(d?"#35264F #FAF9FF #C9BDDE #59436F #C5A8FF #21163D #4E2F6A #2A1E56 #291F43 #493849 #FF9292 #77E6D6":"#FFFFFF #172033 #748096 #E5EAF2 #3478F6 #FFFFFF #EAF1FF #FFFFFF #F5F7FB #FFF4DC #EF4444 #16B981").Split(' ');
+  if(conf.palette==2)colors="#1B2333 #F1F5F9 #94A3B8 #334155 #5591FF #101522 #253A5B #141C2B #101522 #3B3020 #FF7878 #35D5A2".Split(' ');
   if(conf.palette==3)colors="#111E32 #E7F6FF #ADC2DE #324869 #00E5FF #080E1D #193954 #0C1527 #080E1D #372140 #FF92AC #49E6B4".Split(' ');
-  for(int i=0;i<keys.Length;i++)Resources[keys[i]]=brush(colors[i]);
+  for(int i=0;i<keys.Length;i++)setBrush014(keys[i],brush(colors[i]));
+  setBrush014("hover",brush(!d?"#2563EB":conf.palette==2?"#78A8FF":"#D7C2FF"));
   Resources["radius"]=new CornerRadius(8);
   FontFamily=new FontFamily("Microsoft YaHei UI");
   if(conf.customSkin!=null){try{applySkin(conf.customSkin);return;}catch{conf.customSkin=null;error="主题验证失败，恢复内置主题";}}
   Foreground=color("ink");
-  if(conf.palette==2||conf.palette==3){Background=brush(conf.palette==2?"#191B20":"#080E1D");return;}
+  if(conf.palette==2||conf.palette==3){Background=brush(conf.palette==2?"#101522":"#080E1D");return;}
   if(d){var g=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(1,1)};
-   g.GradientStops.Add(new GradientStop(Color.FromRgb(61,49,85),0));g.GradientStops.Add(new GradientStop(Color.FromRgb(48,39,74),.30));g.GradientStops.Add(new GradientStop(Color.FromRgb(34,29,58),.68));g.GradientStops.Add(new GradientStop(Color.FromRgb(26,24,45),1));Background=g;}
-  else Background=brush("#F4F7FB");
+   g.GradientStops.Add(new GradientStop(Color.FromRgb(92,57,118),0));g.GradientStops.Add(new GradientStop(Color.FromRgb(78,47,106),.30));g.GradientStops.Add(new GradientStop(Color.FromRgb(42,30,86),.68));g.GradientStops.Add(new GradientStop(Color.FromRgb(29,22,77),1));Background=g;}
+  else Background=brush("#F5F7FB");
  }
- TextBlock T(string text,double fs=16,string col="ink",bool bold=false){
+ TextBlock T(string text,double fs=14,string col="ink",bool bold=false){
   return new TextBlock{Text=local084(text),FontSize=fs,Foreground=color(col),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,VerticalAlignment=V.Center,TextTrimming=TextTrimming.CharacterEllipsis};}
  F icon(string id,string col="ink"){
-  if(Icon084.IsWaveform(id)){var waveform=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=V.Center};foreach(int height in new[]{6,15,25,14,7})waveform.Children.Add(new Border{Width=3,Height=height,CornerRadius=new CornerRadius(2),Margin=new Thickness(1,0,1,0),Background=color(col)});return waveform;}
-  string glyph=Icon084.Glyph(id);
-  if(glyph==null||!iconFontReady)return new Border{Width=8,Height=8,CornerRadius=new CornerRadius(2),Background=color(col),Opacity=.7,VerticalAlignment=V.Center,HorizontalAlignment=HorizontalAlignment.Center};
-  var t=T(glyph,21,col);t.FontFamily=new FontFamily(Icon084.FontName);return t;
+  var path=new System.Windows.Shapes.Path{Data=Geometry.Parse(Icon084.Line014(id)),Stroke=color(col),StrokeThickness=1.6,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,StrokeLineJoin=PenLineJoin.Round,Stretch=Stretch.Uniform,Width=20,Height=20,VerticalAlignment=V.Center};
+  return path;
  }
  StackPanel stack(params F[] items){var s=new StackPanel();foreach(var a in items)if(a!=null)s.Children.Add(a);return s;}
  Grid row(string widths,params F[] items){
-  var g=new Grid();int i=0;
+  var g=new ResponsiveGrid014();int i=0;
   foreach(var w in widths.Split(' ')){
    g.ColumnDefinitions.Add(new ColumnDefinition{Width=(GridLength)new GridLengthConverter().ConvertFromString(w)});
    if(i<items.Length&&items[i]!=null){Grid.SetColumn(items[i],i);g.Children.Add(items[i]);}i++;
   }return g;
  }
  F pad(F f,double l=0,double t=0,double r=0,double b=0){f.Margin=new Thickness(l,t,r,b);return f;}
- F gap(double n=12){return new Border{Height=n};}
- Border box(F content,string bg="card",double inset=18,double radius=9,bool border=true){
+ F gap(double n=8){return new Border{Height=n};}
+ Border box(F content,string bg="card",double inset=16,double radius=12,bool border=true){
   return new Border{Background=color(bg),BorderBrush=color("line"),BorderThickness=new Thickness(border?1:0),CornerRadius=new CornerRadius(radius),Padding=new Thickness(inset),Child=content};}
  Button btn(object text,Action action,string style=""){
   if(text is string)text=local084((string)text);
-  var b=new Button{Content=text,Foreground=color(style=="main"?"on":style=="accent"||style=="selected"?"primary":"ink"),Background=color(style=="main"?"primary":style=="selected"?"tint":style=="plain"?"side":"card"),BorderBrush=color(style=="main"?"primary":style=="accent"?"primary":style=="plain"?"side":style=="selected"?"tint":"line"),FontSize=15,FontWeight=FontWeights.Medium};
+  var b=new Button{Content=text,Foreground=color(style=="danger"?"on":style=="main"?"on":style=="accent"||style=="selected"?"primary":"ink"),Background=color(style=="danger"?"bad":style=="main"?"primary":style=="selected"?"tint":style=="plain"?"side":"card"),BorderBrush=color(style=="danger"?"bad":style=="main"?"primary":style=="accent"?"primary":style=="plain"?"side":style=="selected"?"tint":"line"),FontSize=15,FontWeight=FontWeights.Medium};
   if(action==null)b.IsEnabled=false;else b.Click+=delegate{action();};return b;
  }
  TextBlock title(string name){return T(name,18,"ink",true);}
  F line(){return new Border{Height=1,Background=color("line"),Margin=new Thickness(0,9,0,9)};}
  F label(string id,string text,string col="ink"){return row("38 *",icon(id,col),T(text,16,col));}
  F combo<TItem>(IEnumerable<TItem> items,TItem current,Action<TItem> handler){
-  var b=new ComboBox{ItemsSource=items,SelectedItem=current,FontSize=16};
+  var b=new ComboBox{ItemsSource=items,SelectedItem=current,FontSize=14};
   b.SelectionChanged+=delegate{if(b.SelectedItem!=null)handler((TItem)b.SelectedItem);};return b;
  }
  void login(){
@@ -304,9 +303,10 @@ partial class MainWindow:Window {
    }
    if(latency!=null)latency.Text=running&&(!aiMode||blocks>0)?(aiMode?workerMs:metrics[2]).ToString("F2")+" ms":"未测量";
   }
-  if(page==5)updateModule();
+  if(page==5||conf.inspector014)updateModule();
   tickMatrix();
-  if(page==2&&diag!=null)diag.Text="设备占用     "+(externalRvcActive?"RVC 原窗":running?kind:"无内置会话")+"\n"+(running&&routed?"虚拟输出     "+outputMode()+"\n":"")+"欠载次数     "+(metrics[10]+metrics[16])+"\n录音丢块     "+metrics[5]+"\n队列深度     "+metrics[11]+" / "+metrics[17]+"\n时钟修正     "+metrics[13]+" / "+metrics[19]+" ppm\n内部 P50 / P95   "+metrics[22].ToString("F2")+" / "+metrics[23].ToString("F2")+" ms\n本机虚拟麦克风 P95    未测量";
+  updateWorkspace014();
+  if((page==1||page==2)&&diag!=null)diag.Text="设备占用     "+(externalRvcActive?"RVC 原窗":running?kind:"无内置会话")+"\n"+(running&&routed?"虚拟输出     "+outputMode()+"\n":"")+"欠载次数     "+(metrics[10]+metrics[16])+"\n录音丢块     "+metrics[5]+"\n队列深度     "+metrics[11]+" / "+metrics[17]+"\n时钟修正     "+metrics[13]+" / "+metrics[19]+" ppm\n内部 P50 / P95   "+metrics[22].ToString("F2")+" / "+metrics[23].ToString("F2")+" ms\n本机虚拟麦克风 P95    未测量";
  }
  void workspaceKeys(object sender,KeyEventArgs e){
   if(logged&&e.Key==Key.F12&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;if(!e.IsRepeat&&!emergency)emergencyAction(false);return;}

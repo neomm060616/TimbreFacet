@@ -1,0 +1,7 @@
+PASS host protocol: hello, format and block validators
+PASS host protocol: start applied and four ring blocks valid
+PASS host protocol: duplicate command id returned cached result
+PASS host protocol: emergency blocked pending start
+PASS host protocol: stale revision rejected
+PASS host protocol: post-emergency new start applied
+PASS host protocol: identity mismatch rejected

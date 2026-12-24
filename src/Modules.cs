@@ -99,6 +99,6 @@ partial class MainWindow {
   var ex=btn(board.exclusive?"外发优先独占":"外发共享",()=>{board.exclusive=!board.exclusive;save();render();});
   var cap=btn(board.micExclusive?"麦克风独占":"麦克风共享",()=>{board.micExclusive=!board.micExclusive;save();render();});ex.IsEnabled=cap.IsEnabled=!running&&!externalRvcActive;
   var dev=box(stack(row("* 132 8 145",title("音频设备"),cap,null,ex),line(),wrapNote("WASAPI · 48 kHz 固定混音，设备格式自动转换。更改下次启动生效。麦克风独占失败时不自动切换。"),gap(),btn("监听与发布设备",()=>go(1))));
-  return stack(box(row("* 8 *",title("RVC 调参"),btn("返回实时变声",()=>go(0),"accent"),null,btn("模型推理",()=>go(7),"main"))),gap(),rvcFiles(),gap(10),row("* 12 *",deviceBox(false),null,dev),gap(10),rvcControls(),gap(),processors(false),gap(10),liveControls());
+  return stack(box(row("* 8 Auto",title("高级参数"),null,btn("音频变声",()=>go(7),"accent"))),gap(),rvcFiles(),gap(10),row("* 12 *",deviceBox(false),null,dev),gap(10),rvcControls(),gap(),processors(false),gap(10),liveControls());
  }
 }

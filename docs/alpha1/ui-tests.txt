@@ -1,0 +1,39 @@
+PASS 0.1.3 migration backup byte equality
+PASS navigation 0
+PASS navigation 4
+PASS navigation 6
+PASS navigation 7
+PASS navigation 9
+PASS navigation 10
+PASS navigation 8
+PASS navigation 11
+PASS navigation 1
+PASS persistent tool view and text
+PASS cached training controls
+PASS training scroll restored
+PASS real model tools process launched
+PASS running process view retained during navigation
+PASS worker completion or failure reported from process
+PASS legacy quick workspace
+PASS advanced inspector mapping
+PASS parameter adjustment avoids page rebuild
+PASS slider updates real Mix.gate
+PASS global emergency stops sending
+PASS theme 0
+PASS custom theme editable copy 0
+PASS custom theme export import apply 0
+PASS theme 2
+PASS custom theme editable copy 2
+PASS custom theme export import apply 2
+PASS theme 1
+PASS custom theme editable copy 1
+PASS custom theme export import apply 1
+PASS legacy diagnostics integrated in settings
+PASS custom theme editor preview save apply
+PASS automatic icon mode at 640 DIP
+PASS preferences saved
+PASS window closed
+PASS theme navigation animation persisted after restart
+PASS actual Main entry title=音棱 TimbreFacet 0.1.4-alpha.1 splash=True elapsed_ms=1136 working_set=148508672
+PASS actual Main entry title=音棱 TimbreFacet 0.1.4-alpha.1 splash=False elapsed_ms=744 working_set=145674240
+Evidence saved in E:\实时变声器\软件\TimbreFacet-0.1.4-dev\源码\build\alpha1-run-5d4df407973b4a03867223334afda0da

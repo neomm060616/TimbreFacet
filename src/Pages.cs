@@ -71,7 +71,7 @@ partial class MainWindow {
   var name=new TextBox{Text=conf.aiName=="默认音色"?"我的音色":conf.aiName,FontSize=18,Height=42,Padding=new Thickness(8),MaxLength=36,Background=color("field"),Foreground=color("ink"),CaretBrush=color("ink")};
   var saveBtn=btn("保存",delegate{
    string key=name.Text.Trim();if(key==""||key=="默认音色"){MessageBox.Show("请输入新的预设名称");return;}
-   if(conf.voices.ContainsKey(key)&&MessageBox.Show("覆盖同名预设？","保存",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+   if(conf.voices.ContainsKey(key)&&!confirm014("覆盖同名预设？","保存预设"))return;
    conf.ai.dir=conf.modelDir;conf.voices[key]=cloneMix(conf.ai);conf.aiName=key;save();w.Close();render();
   },"main");
   saveBtn.IsDefault=true;w.Content=pad(stack(T("预设名称"),gap(),name,gap(),saveBtn),23,18,23);w.ShowDialog();
@@ -85,7 +85,7 @@ partial class MainWindow {
   engine=T(kind+" · "+(missingEngine()!=""?"模型缺失":mic!=null&&!needScan?"已就绪":"待检测"),15,"sub");engine.HorizontalAlignment=H.Right;
   perf=T(aiMode?"开始变声后显示后端、队列和欠载统计":"DSP 直通处理",13,"sub");
   latency=T("未测量",15);latency.HorizontalAlignment=H.Right;
-  var modes=box(stack(row("* 160",title("变声引擎"),btn("RVC 调参",()=>go(5),"accent")),gap(14),
+  var modes=box(stack(row("* 160",title("变声引擎"),btn("高级参数",()=>go(5),"accent")),gap(14),
    row("* 6 * 6 *",btn("内置 RVC",()=>selectEngine(true),aiMode?"selected":""),null,btn("低延迟 DSP",()=>selectEngine(false),!aiMode?"selected":""),null,btn("模型推理",()=>go(7),"accent")),
    gap(12),T(aiMode?"RVC v2   /   本地 ONNX 模型，可在模型推理页单次转换、在模型库管理":"原生 DSP   /   适合低延迟通话，支持音高和共振峰调节",14,"sub")));
   var left=stack(modes,gap(),deviceBox(false),gap(),box(row("1.2* 10 114 *",run,null,mute,engine)),gap(),
@@ -117,7 +117,7 @@ partial class MainWindow {
  }
  TextBlock center(string s){var t=T(s,32,"primary");t.HorizontalAlignment=H.Center;return t;}
  F preview(bool dark){
-  var mini=new Grid{Width=210,Height=112,Background=brush(dark?"#241B49":"#FFFFFF")};
+  var mini=new Grid{MaxWidth=210,Height=112,Background=brush(dark?"#241B49":"#FFFFFF")};
   mini.Children.Add(new Border{Width=53,HorizontalAlignment=H.Left,Background=brush(dark?"#413472":"#E5F0FF")});
   mini.Children.Add(pad(stack(new Border{Height=10,Background=brush(dark?"#7663A7":"#DDE8FC")},gap(),new Border{Height=13,Background=brush(dark?"#413667":"#EDF2FA")},gap(),new Border{Height=20,CornerRadius=new CornerRadius(4),Background=brush(dark?"#B39AFF":"#2563EB")}),63,22,12));
   var b=btn(mini,()=>setTheme(dark),conf.palette<2&&dark==conf.dark?"accent":"");b.Height=174;b.Background=dark?new LinearGradientBrush(Color.FromRgb(95,52,127),Color.FromRgb(26,23,77),40):brush("#F1F6FF");
@@ -131,7 +131,7 @@ partial class MainWindow {
  F settings(){
   var path=T(conf.path,14,"sub");path.ToolTip=conf.path;
   var chooseDir=btn("更改目录",delegate{using(var d=new Forms.FolderBrowserDialog{SelectedPath=conf.path})if(d.ShowDialog()==Forms.DialogResult.OK){conf.path=d.SelectedPath;save();render();}});chooseDir.IsEnabled=!rec;
-  var appearance=box(stack(title("外观"),gap(18),row("* 18 *",preview(false),null,preview(true)),gap(14),row("* 18 *",btn("录音棚黑",()=>setPalette(2),paletteId==2?"accent":""),null,btn("赛博霓虹",()=>setPalette(3),paletteId==3?"accent":""))));
+  var appearance=box(stack(title("外观"),gap(18),row("* 18 *",preview(false),null,preview(true)),gap(14),row("* 18 *",btn("深色",()=>setPalette(2),paletteId==2?"accent":""),null,btn("兼容霓虹",()=>setPalette(3),paletteId==3?"accent":""))));
   var files=box(stack(title("录音文件"),gap(18),T("录音目录"),gap(),row("* 9 122",box(path,"field",10),null,chooseDir),gap(),row("* 140",T("WAV · 48 kHz / 立体声 PCM16",15,"sub"),btn("打开文件夹",folder))));
   var account=box(stack(title("账号"),gap(18),row("* 140",label("account.user",user),btn(accountAction,logout))));
   var left=stack(preferences084(),gap(16),performancePanel(),gap(16),appearance,gap(16),files,gap(16),account);
@@ -139,51 +139,14 @@ partial class MainWindow {
   return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             "+BuildInfo.Version),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("模型推理",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
  }
  void go(int n){navigateSection084(n,-1);}
- void navigateSection084(int target,int section){
-  if(target==3)target=1;
-  if(!allowNavigation())return;
-  leavePreview();page=target;render();
- }
+ void navigateSection084(int target,int section){navigate014(target,section);}
  void setTheme(bool d){setPalette(d?1:0);}
  int paletteId{get{return conf.palette==2||conf.palette==3?conf.palette:conf.dark?1:0;}}
  void setPalette(int id){
-  if(id<0||id>3||clipBusy||takeButton!=null){error="试录或任务结束后再切换主题";return;}
-  conf.customSkin=null;conf.palette=id;conf.dark=id!=0;save();render();
+  if(id<0||id>3)return;
+  conf.customSkin=null;conf.palette=id;conf.dark=id!=0;save();
+  theme();if(workspace014!=null)workspace014.Background=Background;updateTheme014();
  }
  ScrollViewer currentScroll;
- void render(){
-  if(!logged){login();return;}
-  var previous=System.Windows.Input.FocusManager.GetFocusedElement(this) as Button;
-  var focused=previous==null?"":System.Windows.Automation.AutomationProperties.GetAutomationId(previous);
-  bool hadKeyboard=previous!=null&&previous.IsKeyboardFocused;
-  Button restore=null;
-  Action<Button,string> identify=(button,key)=>{
-   System.Windows.Automation.AutomationProperties.SetAutomationId(button,key);
-   if(focused==key)restore=button;
-  };
-  Action focusAfterRender=delegate{if(restore==null||!restore.IsEnabled)return;System.Windows.Input.FocusManager.SetFocusedElement(this,restore);if(hadKeyboard&&IsActive)restore.Focus();};
-  finishTake(false);theme();routeLabel=null;
-  var nav=stack(T("音棱",25,"ink",true),gap(5),T("TimbreFacet "+BuildInfo.Version,14,"sub"),gap(31));
-  foreach(int i in new[]{0,7,6,8,4,1}){
-   int n=i;string caption=titles[i];var b=btn(label(icons[i],caption,"ink"),()=>go(n));b.Height=50;b.HorizontalContentAlignment=H.Stretch;
-   System.Windows.Automation.AutomationProperties.SetName(b,local084(caption));identify(b,"nav-"+i);
-   nav.Children.Add(b);nav.Children.Add(gap(5));
-  }
-  var stopButton=btn(emergency?"解除外发急停":"外发急停  Ctrl+F12",()=>emergencyAction(emergency),"selected");identify(stopButton,"emergency");
-  var accountButton=btn(accountAction,logout,"selected");identify(accountButton,"account");
-  var side=new DockPanel();var bottom=stack(stopButton,gap(8),pad(label("account.user",user),14),gap(20),accountButton,gap(9));DockPanel.SetDock(bottom,Dock.Bottom);side.Children.Add(bottom);side.Children.Add(new ScrollViewer{Content=nav,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled});
-  state=T("",16,"sub");warning=T(error,15,"bad");warning.TextWrapping=TextWrapping.Wrap;warning.MaxHeight=65;
-  var settingsButton=btn(icon("settings.gear"),()=>go(2));System.Windows.Automation.AutomationProperties.SetName(settingsButton,local084("偏好与诊断"));identify(settingsButton,"settings");
-  var themeButton=btn(new[]{"极昼白","星云紫","录音棚黑","赛博霓虹"}[paletteId],()=>setPalette((paletteId+1)%4));identify(themeButton,"theme");
-  var header=row("Auto 12 156 * 111 10 52",T(titles[page],27,"ink",true),null,state,warning,themeButton,null,settingsButton);
-  refreshBoard=null;showOfficial=null;remoteTab=false;
-  F body=page==0?desk():page==1?routing():page==2?settings():page==4?consolePage():page==5?rvcPage():page==6?modelLibraryPage():page==7?inferencePage():page==8?trainPage():desk();
-  var panel=new DockPanel();DockPanel.SetDock(header,Dock.Top);panel.Children.Add(pad(header,0,17,0,18));
-  if(page==4){panel.Children.Add(pad(body,19,0,19,14));var consoleRoot=row("Auto *",box(side,"side",14,0,false),panel);side.Width=175;consoleRoot.Background=Background;Content=consoleRoot;update();focusAfterRender();return;}
-  body.MinWidth=page==0||page==5?1050:960;
-  var scroll=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
-  body.SetBinding(FrameworkElement.WidthProperty,new System.Windows.Data.Binding("ViewportWidth"){Source=scroll});
-  currentScroll=scroll;panel.Children.Add(scroll);
-  var root=row("Auto *",box(side,"side",14,0,false),pad(panel,19,0,19,14));side.Width=184;root.Background=Background;Content=root;update();focusAfterRender();
- }
+ void render(){renderWorkspace014(false);}
 }

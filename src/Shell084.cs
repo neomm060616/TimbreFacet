@@ -15,13 +15,14 @@ partial class MainWindow {
  readonly Guid session084=Guid.NewGuid();
  long stream084;
  bool allowNavigation(){
-  if(clipBusy||takeButton!=null){error="请先结束当前试录或任务";return false;}
+  // Navigation does not own task or recording lifetime.
   return true;
  }
  F preferences084(){
   int b=conf.controlStyle;if(b<0||b>=styles084.Length)b=conf.controlStyle=0;
   return box(stack(title("工作环境"),gap(),languagePanel(),gap(),
    row("* 5 * 5 *",btn("编辑主题",editSkin),null,btn("导入主题",loadSkin),null,btn("导出主题",exportSkin)),gap(),
+   animationToggle014(),gap(),
    row("122 *",T("调参控件"),combo(styles084,styles084[b],s=>{conf.controlStyle=Array.IndexOf(styles084,s);save();render();}))));
  }
  static double quantize084(Slider s,double value){

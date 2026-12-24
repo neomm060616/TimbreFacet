@@ -198,8 +198,7 @@ partial class MainWindow {
   checkSkin(skin);
   restoreSkinImage(skin);var background=skinBrush(skin);
   var family=new FontFamily(skin.font["ui"]);
-  foreach(var key in mandatory)Resources[key]=brush(skin.tokens[key]);
-  color("card").Opacity=skin.panelOpacity;
+  foreach(var key in mandatory){var value=brush(skin.tokens[key]);if(key=="card")value.Opacity=skin.panelOpacity;setBrush014(key,value);}
   Resources["radius"]=new CornerRadius(skin.radius);FontFamily=family;
   Foreground=color("ink");
   Background=background;
@@ -212,14 +211,19 @@ partial class MainWindow {
   }
   var s=new Skin084{@base=baseNames[paletteId]};
   foreach(string k in mandatory)s.tokens[k]="#"+((SolidColorBrush)color(k)).Color.ToString().Substring(3);
-  s.tokens["bg"]=new[]{"#F3F6FC","#201638","#191B20","#080E1D"}[paletteId];
-  s.tokens["bg2"]=paletteId==1?"#372754":s.tokens["bg"];
+  s.tokens["bg"]=new[]{"#F5F7FB","#1D164D","#101522","#080E1D"}[paletteId];
+  s.tokens["bg2"]=paletteId==1?"#5C3976":s.tokens["bg"];
+  // Custom themes retain the existing strict contrast validation. The specified
+  // light preset uses softer secondary/status colors, so its editable copy
+  // starts with contrast-compliant text tokens.
+  if(paletteId==0){s.tokens["sub"]="#637086";s.tokens["primary"]="#2563EB";s.tokens["bad"]="#D43838";s.tokens["ok"]="#008577";}
   return s;
  }
  void editSkin(){showSkin(copySkin());}
  void showSkin(Skin084 themeData){
   var w=new Window{Owner=this,Title="主题预览 · 保存后生效",Width=600,Height=620,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Background,Resources=Resources};
   var panel=stack();var status=T("",14,"bad");
+  if(paletteId==0&&conf.customSkin==null)panel.Children.Add(wrapNote("蓝白主题的编辑副本会提高次级文字与状态色对比度，以满足自定义主题校验。"));
   var example=box(stack(T("音棱 TimbreFacet",22,"ink",true),T("预览文字",15,"primary")));
   Action<string,string,Action<string>> field=(caption,value,change)=>{
    var input=new TextBox{Text=value,MinHeight=28,Padding=new Thickness(5)};

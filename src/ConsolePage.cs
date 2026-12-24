@@ -296,7 +296,7 @@ partial class MainWindow {
    b.Children.Insert(0,btn("人声增强 "+board.enhance[i].ToString("0.0")+" · 返回手动值",()=>{board.enhance[i]=0;syncConsole();render();},"accent"));
   }
   var rack=box(stack(row("* 10 130 10 130 10 169",select,null,on,null,reset,null,btn("引擎与多段 EQ",()=>{navigateSection084(3,0);})),line(),row("* 24 *",a,null,b),gap(),note,extra));
-  rack.MinWidth=850;return rack;
+  rack.MinWidth=0;return rack;
  }
  F preferencesPane(List<Action> actions){
   var modes=combo(monitorModes,monitorModes[board.listen],s=>{board.listen=Array.IndexOf(monitorModes,s);raw=solo=false;apply();save();render();});
@@ -355,7 +355,7 @@ partial class MainWindow {
   if(boardView==0)root.Children.Add(mixSurface(actions));
   else{
    var content=boardView==1?rackPane():boardView==2?preferencesPane(actions):boardView==3?scenePane():officialPane();
-   content.MinWidth=Math.Max(content.MinWidth,750);content.VerticalAlignment=V.Top;
+   content.MinWidth=0;content.VerticalAlignment=V.Top;
    var detailScroll=new ScrollViewer{Content=content,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
    content.SetBinding(FrameworkElement.WidthProperty,new System.Windows.Data.Binding("ViewportWidth"){Source=detailScroll});
    root.Children.Add(detailScroll);
