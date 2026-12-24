@@ -64,8 +64,8 @@ partial class MainWindow {
   timer.Interval=TimeSpan.FromMilliseconds(100);timer.Tick+=delegate{if(logged){remoteTick();if(++externalTicks%10==0)pollExternal();}update();};timer.Start();
   Closing+=(sender,e)=>{
    if(clipBusy){error="文件仍在处理中，请稍后关闭";e.Cancel=true;return;}
-   timer.Stop();foreach(var stopTool in toolStops014)stopTool();stopTraining();if(switching084||!logged)return;
-   save();finishTake(false);stop();closeExternal();stopInferencePlayback();leavePreview();
+   timer.Stop();foreach(var stopTool in toolStops014)stopTool();CancelActiveTasks014();stopTraining();if(switching084||!logged)return;
+   save();finishTake(false);stop();closeExternal();stopInferencePlayback();ShutdownCreatorPlayers014();leavePreview();
   };
  }
  [System.Runtime.InteropServices.DllImport(dll,CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)]

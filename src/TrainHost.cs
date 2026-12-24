@@ -21,6 +21,7 @@ partial class MainWindow {
 
  Process trainProcess;IntPtr trainJob=IntPtr.Zero;
  bool trainBusy,trainCancelRequested;
+ TaskItem014 trainTask014=null;
  string trainStage="",trainError="",trainLog="",trainLoss="",trainExportNote="";
  int trainProgress=-1,trainEpoch,trainEpochPercent,trainTotalEpochs;
  TextBox trainLogBox;TextBlock trainStateText;
@@ -240,11 +241,8 @@ partial class MainWindow {
  }
  async void startTraining(){
   if(trainBusy)return;
-  if(running){
-   if(MessageBox.Show(this,"开始训练将先停止实时变声并释放显存，是否继续？","显存互斥",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-   stop();
-  }
-  if(inferenceBusy||modelImportBusy){error="模型推理或模型导入正在进行，请等待完成后再开始训练";render();return;}
+  string heavyBlock=TaskBlockingReason014(true,"模型训练");
+  if(heavyBlock!=""){error=heavyBlock;render();return;}
   if(conf.trainVersion=="v1"&&conf.trainSr=="32k")conf.trainSr="40k";
   string exp=safeTrainName084(conf.trainExp);if(string.IsNullOrEmpty(exp)){error="请输入实验名";render();return;}conf.trainExp=exp;
   string notes;string pre=preflightTrain084(out notes);
@@ -256,7 +254,9 @@ partial class MainWindow {
   string f0=string.Equals(conf.trainF0,"pm",StringComparison.OrdinalIgnoreCase)?"pm":"rmvpe";
   int saveEvery=Math.Max(1,Math.Min(conf.trainSaveEvery,conf.trainEpochs));
   int spkId=Math.Max(0,Math.Min(109,conf.trainSpkId));
-  trainLog="";trainStage="准备训练";trainProgress=-1;trainEpoch=0;trainEpochPercent=0;trainTotalEpochs=conf.trainEpochs;trainLoss="";trainExportNote="";trainError="";trainCancelRequested=false;trainBusy=true;error="";save();render();
+  trainLog="";trainStage="准备训练";trainProgress=-1;trainEpoch=0;trainEpochPercent=0;trainTotalEpochs=conf.trainEpochs;trainLoss="";trainExportNote="";trainError="";trainCancelRequested=false;trainBusy=true;error="";
+  trainTask014=BeginTask014("模型训练 · "+exp,"训练",true,()=>stopTraining(),()=>startTraining(),"实验 "+exp+"\n数据模式 "+conf.trainMode+"\n版本 "+conf.trainVersion+" / "+conf.trainSr+"\nEpoch "+conf.trainEpochs+" · Batch "+conf.trainBatch+"\n生成器底模 "+(string.IsNullOrEmpty(preG)?"自动/不使用":preG)+"\n判别器底模 "+(string.IsNullOrEmpty(preD)?"自动/不使用":preD));
+  MarkTaskRunning014(trainTask014);save();render();
   addTrainLog(notes);
   try{
    string args="-X utf8 -B \""+worker+"\" --source \""+source+"\" --models \""+modelsRoot+"\" --dataset \""+dataset+"\" --exp \""+exp+"\" --epochs "+conf.trainEpochs+" --batch "+conf.trainBatch+" --save-every "+saveEvery+" --mode "+conf.trainMode+" --sr "+conf.trainSr+" --version "+conf.trainVersion+" --if-f0 "+(conf.trainUseF0?1:0)+" --f0 "+f0+" --spk-id "+spkId+" --np "+conf.trainNp+" --per "+conf.trainPer.ToString("0.0##",CultureInfo.InvariantCulture)+" --pre-g \""+preG+"\" --pre-d \""+preD+"\" --save-latest "+(conf.trainSaveLatest?1:0)+" --cache-gpu "+(conf.trainCacheGpu?1:0)+" --save-weights "+(conf.trainSaveWeights?1:0)+" --gpus \""+(conf.trainGpus??"")+"\" --feature-gpus \""+(conf.trainFeatureGpus??"")+"\" --rmvpe-gpus \""+(conf.trainRmvpeGpus??"")+"\" --index "+(conf.trainIndex?1:0)+" --index-cpu "+conf.trainIndexCpu+" --index-mode "+conf.trainIndexMode+" --export "+(conf.trainExport?1:0)+" --export-speaker "+conf.trainExportSpeaker+" --resume "+(conf.trainResume?1:0)+" --multi-manifest "+(conf.trainMultiUseManifest?1:0);
@@ -282,12 +282,19 @@ partial class MainWindow {
    try{string target=Path.Combine(modelsRoot,exp);if(File.Exists(Path.Combine(target,"voice.onnx"))&&File.Exists(Path.Combine(target,"content.onnx"))&&!running){selectSharedModel(exp);error="";}}catch{}
   }
   try{if(trainProcess!=null)trainProcess.Dispose();}catch{}trainProcess=null;
+  if(trainTask014!=null){
+   string trainResult="";try{trainResult=Path.Combine(modelsRoot,exp);}catch{}
+   AppendTaskLog014(trainTask014,trainStage+(string.IsNullOrEmpty(trainError)?"":" · "+trainError));
+   FinishTask014(trainTask014,ok?"成功":trainCancelRequested?"已取消":"失败",ok&&Directory.Exists(trainResult)?trainResult:null);
+   trainTask014=null;
+  }
   try{File.AppendAllText(Path.Combine(home,"events.log"),DateTime.Now.ToString("o")+" training "+(ok?"ok":"fail")+" exp="+exp+" code="+code+" "+(trainError??"")+Environment.NewLine);}catch{}
   save();render();
  }
  void stopTraining(){
   if(!trainBusy)return;
   trainCancelRequested=true;trainStage="正在取消训练";
+  if(trainTask014!=null)AppendTaskLog014(trainTask014,"用户请求取消训练，终止 worker 与 Job 子进程");
   try{if(trainProcess!=null&&!trainProcess.HasExited)trainProcess.Kill();}catch{}
   if(trainJob!=IntPtr.Zero){try{CloseHandle(trainJob);}catch{}trainJob=IntPtr.Zero;}
   setTrainStateUi();render();
@@ -331,6 +338,8 @@ partial class MainWindow {
  }
  async void runManifestBuild084(string rowsFile){
   if(trainBusy)return;
+  string manifoldBlock=TaskBlockingReason014(true,"训练清单生成");
+  if(manifoldBlock!=""){error=manifoldBlock;render();return;}
   string exp=safeTrainName084(conf.trainExp);if(string.IsNullOrEmpty(exp)){error="请输入实验名";render();return;}
   if(string.IsNullOrEmpty(rowsFile)&&(string.IsNullOrWhiteSpace(conf.trainDataset)||!Directory.Exists(conf.trainDataset))){error="请选择多说话人根目录（子文件夹：名称_ID_重复次数）";render();return;}
   string source=trainSource084();string py=importPython084();string worker=Path.Combine(rootDir,"tools","rvc_train_worker.py");

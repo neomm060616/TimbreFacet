@@ -1,6 +1,16 @@
-# 音棱 TimbreFacet v0.1.4-alpha.5
+# 音棱 TimbreFacet v0.1.4-alpha.6
 
-当前开发阶段为 **0.1.4-alpha.5 训练工作台及模型工具重构**；阶段验证证据和未验证边界见 `docs\ALPHA5-PROGRESS.md`（前序阶段见 `docs\ALPHA1-PROGRESS.md` 至 `docs\ALPHA4-PROGRESS.md`）。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
+当前开发阶段为 **0.1.4-alpha.6 音频创作工具全面升级**；阶段验证证据和未验证边界见 `docs\ALPHA6-PROGRESS.md`（前序阶段见 `docs\ALPHA1-PROGRESS.md` 至 `docs\ALPHA5-PROGRESS.md`）。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
+
+## 0.1.4-alpha.6 阶段要点
+
+- **统一任务管理**：实时页底部新增任务面板，记录等待/运行/成功/失败/已取消、日志、取消/重试、结果路径与历史；训练、单次/批量推理、人声分离、TTS、模型工具启动均接入。实时变声运行时拒绝启动高负载任务并提示先停止实时；同一时间只允许一个高负载任务。
+- **原生 WPF 播放器**：`AudioPlayer014` 使用进程内 `MediaPlayer`，支持选择/拖入本地音频、播放/暂停/停止、真实样本波形、定位、时间、音量、循环、区间拖动、A/B 两路和打开所在目录；不启动外部播放器窗口。
+- **音频变声页**：顶部模型/Speaker、原声/结果双轨与快速切换、保留全部推理参数，新增推理参数预设、索引选择/清除；默认独立离线 Mix 参数副本（不写 `conf.ai`），可显式切换共享实时；批量队列支持多选/目录、命名规则、WAV 输出、真实耗时、逐项状态、失败重试、单项/全部取消。
+- **人声分离独立页**：五种真实 pymss 模型、三轨波形试听与静音/独奏/音量、模型说明/权重大小/资源需求、分轨/全部导出、送入音频变声、新建训练数据集副本（不改原数据集）；任务可取消。
+- **TTS 新页**：本机 System.Speech/SAPI 语音/语言列表、多行文本/TXT/字符统计、真实语速/音高/音量、WAV 生成/试听/历史/导出、按行或标点分段逐段合成合并与分段导出、可选 SAPI→RVC 原生推理工作流（必须选择完整音色库模型与 Speaker；非 AI 音色复刻）。
+- **模型工具页**：第 11 页保留原 `process_ckpt` 下拉入口（merge/extract/info/inspect）与 Process/Job 取消，并接入统一任务管理。
+- 构建：`powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage App -OutputRoot "$PWD\release" -RuntimeRoot "$PWD\build" -CredentialRoot "$PWD\vendor"`；阶段探针：`tests\creator014.ps1`（真实 MediaPlayer、SAPI、pymss 分离、可选原生推理、取消、数据集副本隔离）。完整测试与边界见 `docs\ALPHA6-PROGRESS.md`。
 
 ## 0.1.3 离线版使用说明
 
@@ -23,7 +33,7 @@
 ## 特性
 
 - **RVC 实时主链**：48 kHz WASAPI、内置五路调音台、DirectML 自动选择 GPU；沿用 RVC 实时 ONNX 推理、SOLA 拼接与音频宿主隔离。
-- **原生 RVC 单次推理**：RVC WebUI `VC.vc_single` / `Pipeline.pipeline` 的能力已迁移为主工程 WPF 页面（`InferencePage.cs`）与原生控制逻辑（`InferenceHost.cs`），直接调用内置 C++ RVC ONNX 引擎（`rvc.hpp`），不启动 RVC WebUI/Python/浏览器。与实时变声共用模型库和 `conf.ai` 参数、互斥显存。
+- **原生 RVC 单次推理**：RVC WebUI `VC.vc_single` / `Pipeline.pipeline` 的能力已迁移为主工程 WPF 页面（`InferencePage.cs`）与原生控制逻辑（`InferenceHost.cs`），直接调用内置 C++ RVC ONNX 引擎（`rvc.hpp`），不启动 RVC WebUI/Python/浏览器。alpha.6 起模型来自共享模型库，但参数默认使用独立离线 Mix 副本（不改 `conf.ai`），可显式切换共享实时参数；支持批量队列与任务取消。
 - **原生训练与索引页**：`TrainPage.cs` / `TrainHost.cs` 提供 WPF 原生「训练与索引」页，`tools/rvc_train_worker.py` 调用主工程内 `webui/rvc_webui/train/` 源码与随包 Python。支持单/多说话人（目录命名或清单行编辑）、32k/40k/48k、v1/v2、F0 开/关、PM/RMVPE；暴露 epoch/batch/save_every、-l/-c/-sw、GPU 列表、预处理 n_p/per、预训练 G/D（自动/覆盖）、索引 CPU/模式、续训/从头训练备份；自动补齐静音样本、生成 filelist/config、真实 epoch/loss 进度、日志、取消、环境预检；自动建索引并导出 `voice.onnx`/`content.onnx`/`features.f32`。
 - **v0.1.2 实时增强**：`Mix.k` 26→29 兼容扩展，新增清辅音保护 `protect`、独立检索半径、F0 PM/YIN/RMVPE/FCPE 枚举与安全回退；旧配置自动只读迁移。
 - **共享模型目录**：`models/rvc/<音色名>/` 下放置 `voice.onnx`、`content.onnx`，可选 `features.f32`；实时页与模型推理页共用同一目录与参数。

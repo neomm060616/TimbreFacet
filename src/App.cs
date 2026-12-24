@@ -253,6 +253,7 @@ partial class MainWindow:Window {
  error="";
   if(!running&&trainBusy){error="训练正在运行，请等待完成后再启动实时变声";render();return;}
   if(!running&&inferenceBusy){error="模型推理正在运行，请等待完成后再启动实时变声";render();return;}
+  if(!running&&ActiveHeavyTask014()){error="高负载任务正在运行，请等待完成或取消后再启动实时变声";render();return;}
   if(running)stop();
   else if(needScan)refresh();
   else if(externalRvcActive)error="RVC 原窗管理设备，请先在原窗停止并关闭";

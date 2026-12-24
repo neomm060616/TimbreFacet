@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Threading;
 using System.Globalization;
 partial class MainWindow {
  const int protocol084=0x564D8401,protocol084v2=0x564D8402;
@@ -54,7 +55,7 @@ partial class MainWindow {
   if(k!=null&&k.Length==26){var a=new float[29];Array.Copy(k,a,26);a[26]=50;a[27]=0;a[28]=0;return a;}
   return k;
  }
- static float[] offlineJob084(float[] source,Mix m,float[] p,string folder,Action<int> reportPitch=null){
+ static float[] offlineJob084(float[] source,Mix m,float[] p,string folder,Action<int> reportPitch=null,CancellationToken cancel=default(CancellationToken)){
   if(source==null||source.Length==0||source.Length>48000*600||m.k==null||(m.k.Length!=26&&m.k.Length!=29)||p.Length!=7)throw new InvalidDataException("离线转换参数无效");
   if(m.k.Length==26)m.k=ExtendK084(m.k);
   var exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
@@ -73,7 +74,17 @@ partial class MainWindow {
     }
    });
    try{
-    if(!exchange.Wait(600000)||!child.WaitForExit(5000))throw new InvalidDataException("离线转换超时，已终止独立任务");
+    var wait=Stopwatch.StartNew();
+    while(!exchange.IsCompleted){
+     if(cancel.IsCancellationRequested){
+      try{if(!child.HasExited)child.Kill();}catch{}
+      throw new OperationCanceledException(cancel);
+     }
+     if(wait.ElapsedMilliseconds>600000)throw new InvalidDataException("离线转换超时，已终止独立任务");
+     exchange.Wait(100);
+    }
+    if(cancel.IsCancellationRequested)throw new OperationCanceledException(cancel);
+    if(!exchange.Wait(5000)||!child.WaitForExit(5000))throw new InvalidDataException("离线转换超时，已终止独立任务");
     if(child.ExitCode!=0)throw new InvalidDataException("离线进程异常退出");
     return exchange.Result;
    }catch(AggregateException ex){

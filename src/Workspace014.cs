@@ -72,7 +72,7 @@ partial class MainWindow {
   var current=Resources[key] as SolidColorBrush;var next=value as SolidColorBrush;
   if(current!=null&&next!=null&&!current.IsFrozen){current.Color=next.Color;current.Opacity=next.Opacity;}else Resources[key]=value;
  }
- string signature014(){return json.Serialize(conf)+"|"+running+"|"+rec+"|"+sendMuted+"|"+muted+"|"+listening+"|"+inferenceBusy+"|"+trainBusy;}
+ string signature014(){return json.Serialize(conf)+"|"+running+"|"+rec+"|"+sendMuted+"|"+muted+"|"+listening+"|"+inferenceBusy+"|"+trainBusy+"|tasks:"+string.Join(",",taskItems014.Take(10).Select(x=>x.id+":"+x.status).ToArray());}
  void navigate014(int target,int section){
   if(target==3){target=section==1?1:0;if(section!=1)conf.liveMode014=1;}
   if(target==2){target=1;settingsTab014=1;}
@@ -153,6 +153,7 @@ partial class MainWindow {
   if(!logged){theme();login();return;}
   theme();if(workspace014==null)buildWorkspace014();workspace014.Background=Background;
   int target=page;if(target==2){target=page=1;settingsTab014=1;}if(target==5){target=page=0;conf.inspector014=true;}
+  if(displayed014>=0&&displayed014!=target)StopCreatorAudio014();
   double offset=currentScroll!=null&&displayed014==target?currentScroll.VerticalOffset:scroll014.ContainsKey(target)?scroll014[target]:0;
   string sig=signature014();bool reuse=navigation&&pageViews014.ContainsKey(target)&&pageSignatures014[target]==sig;
   if(target>=9)reuse=pageViews014.ContainsKey(target)&&toolPages014.ContainsKey(target);
@@ -161,7 +162,7 @@ partial class MainWindow {
    var draft=pageViews014.ContainsKey(target)?captureDraft014(pageViews014[target]):null;
    routeLabel=null;refreshBoard=null;showOfficial=null;remoteTab=false;
    F body;
-   if(target>=9){if(!toolPages014.ContainsKey(target))toolPages014[target]=workbenchPage014(target==9?"TTS":target==10?"人声分离":"模型处理");body=toolPages014[target];var parent=body.Parent as ContentControl;if(parent!=null)parent.Content=null;}
+   if(target>=9){if(!toolPages014.ContainsKey(target))toolPages014[target]=target==9?ttsPage014():target==10?separatePage014():modelToolsPage014();body=toolPages014[target];var parent=body.Parent as ContentControl;if(parent!=null)parent.Content=null;}
    else if(target==0){
     var liveModes014=new[]{"标准模式","简洁模式","专家模式"};
     int liveModeIndex=Math.Max(0,Math.Min(2,conf.liveMode014));
@@ -171,7 +172,7 @@ partial class MainWindow {
     if(inspectorHost014!=null)inspectorHost014.Child=null;
     inlineInspector014=new Border();inspectorView014=null;
     if(conf.inspector014)inspectorView014=new ScrollViewer{Content=rvcPage(),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
-    body=stack(row("* 8 Auto",mode,null,advancedButton),gap(16),live,gap(),inlineInspector014);
+    body=stack(row("* 8 Auto",mode,null,advancedButton),gap(16),live,gap(12),taskPanel014(),gap(),inlineInspector014);
    }
    else if(target==1){body=stack(row("* 8 *",btn("设备与路由",()=>{settingsTab014=0;render();},settingsTab014==0?"selected":""),null,btn("偏好与诊断",()=>{settingsTab014=1;render();},settingsTab014==1?"selected":"")),gap(16),settingsTab014==0?routing():settings());}
    else body=target==4?consolePage():target==6?libraryPage014():target==7?inferencePage():trainWorkbench014();
@@ -234,7 +235,9 @@ partial class MainWindow {
   global014.Text="引擎 "+kind+"  ·  音色 "+(aiMode?conf.aiName:conf.selected)+"  ·  "+device+"  ·  处理 "+cost+"  ·  GPU 使用率 / 显存 不可用";
   global014.ToolTip=global014.Text;
   emergency014.Content=emergency?"解除急停":"外发急停";
-  task014.Text="外发 "+(emergency?"急停":running&&!sendMuted?"已启用":"关闭")+"  ·  "+(trainBusy?"训练运行中":modelImportBusy?"模型导入中":inferenceBusy?"推理运行中":clipBusy?"音频处理中":"就绪")+string.Concat(toolTasks014.Select(x=>"  ·  "+x.Key+" "+x.Value));task014.ToolTip=task014.Text;
+  var taskActive=taskItems014.FirstOrDefault(x=>x.IsActive);
+  task014.Text="外发 "+(emergency?"急停":running&&!sendMuted?"已启用":"关闭")+"  ·  "+(taskActive!=null?taskActive.name+" "+TaskStatusText014(taskActive.status):trainBusy?"训练运行中":modelImportBusy?"模型导入中":inferenceBusy?"推理运行中":clipBusy?"音频处理中":"就绪")+string.Concat(toolTasks014.Where(x=>x.Value=="运行中").Select(x=>"  ·  "+x.Key+" "+x.Value));task014.ToolTip=task014.Text;
+  if(taskRefresh014!=null){try{taskRefresh014();}catch{}}
   if(trainMonitorRefresh014!=null)trainMonitorRefresh014();
  }
 }

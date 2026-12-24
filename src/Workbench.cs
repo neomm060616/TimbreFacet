@@ -8,6 +8,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Threading.Tasks;
+using F=System.Windows.FrameworkElement;
 
 partial class MainWindow {
  static int speechWorker(){
@@ -89,23 +90,41 @@ partial class MainWindow {
    actions.Children.Add(btn("打开目录",()=>{try{Process.Start("explorer.exe","\""+Path.GetDirectoryName(fields["output"]())+"\"");}catch(Exception ex){log.Text=ex.Message;}}));
    actions.Children.Add(btn("送入音频变声",()=>{string file=fields["output"]();if(!File.Exists(file)){log.Text="请先生成 WAV";return;}conf.inferInput=file;save();log.Text="已送入音频变声页面："+file;go(7);},"accent"));
   }
-  bool cancelled=false;Process proc=null;Microsoft.Win32.SafeHandles.SafeFileHandle job=null;
-  Action kill=()=>{if(job!=null)job.Dispose();};
-  cancel.Click+=delegate{cancelled=true;cancel.IsEnabled=false;kill();};toolStops014.Add(kill);
-  start.Click+=async delegate{
+  bool cancelled=false;Process proc=null;Microsoft.Win32.SafeHandles.SafeFileHandle job=null;TaskItem014 toolTask014=null;
+  Action kill=delegate{if(job!=null)job.Dispose();try{if(proc!=null&&!proc.HasExited)proc.Kill();}catch{}};
+  cancel.Click+=delegate{cancelled=true;cancel.IsEnabled=false;if(toolTask014!=null)AppendTaskLog014(toolTask014,"用户请求取消 "+kind);kill();};toolStops014.Add(kill);
+  Action startAction=null;
+  startAction=async delegate{
    try{
+    bool heavy=kind=="模型处理";
+    string block=TaskBlockingReason014(heavy,kind);if(block!=""){log.Text=block+"\r\n";error=block;return;}
     var data=new Dictionary<string,string>();foreach(var item in fields)data[item.Key]=item.Value();
     var psi=new ProcessStartInfo(importPython084(),"-X utf8 -IBu \""+Path.Combine(rootDir,"tools",script)+"\""){WorkingDirectory=rootDir,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
     if(kind=="TTS"){psi.FileName=Path.Combine(rootDir,"TimbreFacet.exe");psi.Arguments="--tts";}
     var bytes=Encoding.UTF8.GetBytes(json.Serialize(data));log.Text="启动中…\r\n";
-    cancelled=false;proc=Process.Start(psi);toolTasks014[kind]="运行中";job=bindOffline084(proc);start.IsEnabled=false;cancel.IsEnabled=bar.IsIndeterminate=true;
-    DataReceivedEventHandler append=(s,e)=>{if(e.Data!=null)log.Dispatcher.BeginInvoke(new Action(()=>{log.AppendText(e.Data+"\r\n");log.ScrollToEnd();}));};
+    cancelled=false;
+    var task=BeginTask014("模型工具 · "+(data.ContainsKey("op")?data["op"]:kind),heavy?"模型工具":"TTS",heavy,()=>{cancelled=true;kill();},()=>startAction(),"脚本 "+script+"\n输入 "+(data.ContainsKey("a")?data["a"]:"")+"\n名称 "+(data.ContainsKey("name")?data["name"]:""));
+    toolTask014=task;MarkTaskRunning014(task);
+    proc=Process.Start(psi);toolTasks014[kind]="运行中";job=bindOffline084(proc);start.IsEnabled=false;cancel.IsEnabled=bar.IsIndeterminate=true;
+    DataReceivedEventHandler append=(s,e)=>{if(e.Data!=null){AppendTaskLog014(task,e.Data);log.Dispatcher.BeginInvoke(new Action(()=>{log.AppendText(e.Data+"\r\n");log.ScrollToEnd();}));}};
     proc.OutputDataReceived+=append;proc.ErrorDataReceived+=append;proc.BeginOutputReadLine();proc.BeginErrorReadLine();
     proc.StandardInput.BaseStream.Write(bytes,0,bytes.Length);proc.StandardInput.Close();
-    await Task.Run(()=>proc.WaitForExit());toolTasks014[kind]=cancelled?"已取消":proc.ExitCode==0?"完成":"失败 "+proc.ExitCode;log.AppendText(cancelled?"已取消\r\n":proc.ExitCode==0?"完成\r\n":"停止或失败 "+proc.ExitCode+"\r\n");
-   }catch(Exception ex){toolTasks014[kind]="失败";log.AppendText(ex.Message);}
-   finally{kill();job=null;if(proc!=null)proc.Dispose();proc=null;start.IsEnabled=true;cancel.IsEnabled=bar.IsIndeterminate=false;}
+    var p=proc;await Task.Run(delegate{p.WaitForExit();});
+    string resultText=cancelled?"已取消":p.ExitCode==0?"完成":"失败 "+p.ExitCode;
+    toolTasks014[kind]=cancelled?"已取消":p.ExitCode==0?"完成":"失败 "+p.ExitCode;
+    log.AppendText(cancelled?"已取消\r\n":p.ExitCode==0?"完成\r\n":"停止或失败 "+p.ExitCode+"\r\n");
+    FinishTask014(task,cancelled?"已取消":p.ExitCode==0?"成功":"失败",null,resultText);
+   }catch(Exception ex){toolTasks014[kind]="失败";try{log.AppendText(ex.Message);}catch{}if(toolTask014!=null)FinishTask014(toolTask014,"失败",null,"模型工具失败："+ex.Message);}
+   finally{kill();try{if(job!=null)job.Dispose();}catch{}job=null;if(proc!=null)proc.Dispose();proc=null;start.IsEnabled=true;cancel.IsEnabled=bar.IsIndeterminate=false;toolTask014=null;}
   };
+  start.Click+=delegate{startAction();};
   return panel;
+ }
+ F modelToolsPage014(){
+  F legacy=workbenchPage014("模型处理");
+  var top=box(stack(title("模型工具（process_ckpt 原生入口）"),gap(),
+   wrapNote("保留原真实后端：tools/rvc_model_tools.py 的 merge（融合）/ extract（提取）/ info（修改说明）/ inspect（查看）。输入 .pth 为训练检查点或模型；A 必填，B 仅在融合时必填，另存名称不含扩展名。每次运行已接入统一任务管理，保留 Process/Job 取消。"),
+   gap(4),wrapNote("运行前请先停止实时变声；同一时间只允许一个高负载任务。模型工具进程使用独立 Job 对象，取消或关闭窗口会终止子进程树。")),"card",12);
+  return stack(top,gap(),legacy);
  }
 }

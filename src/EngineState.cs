@@ -74,7 +74,10 @@ partial class MainWindow {
   int id=offline?conf.inferSpeakerId:m.speakerId;
   var pick=combo(names,names[id],v=>{
    int next=names.IndexOf(v);if(next<0||next==id)return;
-   if(offline)conf.inferSpeakerId=next;
+   if(offline){
+    conf.inferSpeakerId=next;
+    if(!conf.inferShareParams014&&conf.inferMix014!=null){conf.inferMix014.speakerModel=d;conf.inferMix014.speakerId=next;conf.inferMix014.k[28]=next+1;conf.inferMix014.dir=d;conf.inferMix014.index="";}
+   }
    else{string prev=m.index;m.speakerId=next;tryBindModelIndex(d,m);
     if(running&&prev!=m.index){stop();toggle();}else syncMix();}
    save();render();

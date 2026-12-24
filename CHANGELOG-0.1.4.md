@@ -1,4 +1,13 @@
-# TimbreFacet [0.1.4] — 0.1.4-alpha.5
+# TimbreFacet [0.1.4] — 0.1.4-alpha.6
+
+## 0.1.4-alpha.6 音频创作工具全面升级
+
+- 新增统一任务管理（`src/Task014.cs`）：等待/运行/成功/失败/已取消，任务名/类型/日志/取消与重试 Action/结果路径/历史；训练、单次与批量推理、人声分离、TTS、模型工具启动入口登记；实时变声运行时拒绝高负载任务，同一时间只串行一个高负载任务；实时页底部提供任务管理面板。
+- 新增原生 WPF 播放器 `src/AudioPlayer014.cs`：`MediaPlayer` 进程内播放、播放/暂停/停止/定位/音量/循环、真实 WAV/原生解码波形、拖动区间、A/B 两路文件、打开所在目录；不嵌入外部播放器窗口。
+- 音频变声页升级（`InferencePage.cs` / `InferenceHost.cs` / `Offline084.cs`）：原声/结果双轨播放器与快速切换；默认独立离线 Mix 参数副本（不写 `conf.ai`），显式共享/独立切换与从实时复制；推理参数预设；索引自动/选择/清除；保留全部六种 F0 与原有参数；多选/目录批量队列、命名规则、WAV 输出、真实耗时、逐项状态、失败重试、单项/全部取消；复用原生 `--offline-084` 路径。
+- 新增人声分离独立页（`src/Separate014.cs`）：五种真实 pymss 模型 label、单音频/批量目录/输出目录、三轨原声/主输出/辅输出波形试听与静音/独奏/音量、模型/格式/精度/说明/资源需求、分轨与全部导出、送入音频变声、新建训练数据集副本（不改原数据集）；统一任务支持取消。
+- 新增 TTS 页（`src/Tts014.cs`）：本机 System.Speech/SAPI 组合音列表与语言筛选、多行文本/字符统计/TXT 导入/清空、真实语速/音高/音量、WAV 生成、播放器/历史/导出、按行或标点分段逐段合成并合并 WAV、可保留分段、可选 SAPI→RVC 原生推理工作流（需完整模型与 Speaker，非 AI 音色复刻）。
+- Workspace 第 9/10/11 页切换到新 TTS、人声分离、模型工具封装页（保留原 process_ckpt 下拉 merge/extract/info/inspect 与 Process/Job 取消）；新增 `tests/creator014_probe.cs`、`tests/creator014.ps1` 与阶段报告 `docs/ALPHA6-PROGRESS.md`；`RELEASE_STAGE` 更新为 `alpha.6`。
 
 ## 0.1.4-alpha.5 训练工作台及模型工具重构
 
