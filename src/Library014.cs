@@ -111,13 +111,19 @@ partial class MainWindow {
  }
  static string Esc014(string s){return (s??"").Replace("\\","\\\\").Replace("\"","\\\"");}
  void LibraryRemoveRecord014(ModelEntry014 e){if(!conf.libraryHidden014.Contains(e.Name))conf.libraryHidden014.Add(e.Name);conf.librarySelected014="";save();error="已从音色库移除管理记录（本地文件保留）";render();}
- bool Hardlinked014(string dir){
-  try{foreach(string f in Directory.EnumerateFiles(dir)){var p=new ProcessStartInfo("fsutil","hardlink list \""+f+"\""){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};using(var q=Process.Start(p)){string o=q.StandardOutput.ReadToEnd();q.WaitForExit(1000);if(o.Split('\n').Count(x=>x.Trim()!="")>1)return true;}}}catch{}return false;
- }
- void LibraryDeletePhysical014(ModelEntry014 e){
-  if(Hardlinked014(e.Dir)){error="检测到硬链接/共享依赖，已拒绝物理删除: "+e.Dir;render();return;}
-  if(!confirm014("物理删除本地模型目录 "+e.Name+"？此操作不可撤销。\n"+e.Dir,"删除本地模型"))return;
-  try{Directory.Delete(e.Dir,true);libraryCache014.Remove(e.Dir);conf.librarySelected014="";save();error="已删除本地模型: "+e.Name;render();}catch(Exception ex){error="删除失败: "+ex.Message;render();}
+ void LibraryCategory014(ModelEntry014 e,string name,bool remove){
+  name=(name??"").Trim();
+  if(name.Length==0)return;
+  if(new[]{"全部音色","我的收藏","最近使用","最近导入","异常模型"}.Contains(name)){
+   error="该名称已用于内置分类";render();return;
+  }
+  List<string> members;
+  if(!conf.libraryCategories014.TryGetValue(name,out members))conf.libraryCategories014[name]=members=new List<string>();
+  if(e!=null){
+   if(remove)members.Remove(e.Name);else if(!members.Contains(e.Name))members.Add(e.Name);
+   error=DisplayName014(e)+(remove?" 已移出 ":" 已加入 ")+name;
+  }
+  save();render();
  }
  void LibraryPlayPreview014(){
   try{
@@ -145,6 +151,14 @@ partial class MainWindow {
     var dup=ScanLibrary014(false).Where(x=>x.Fingerprint==e.Fingerprint&&x.Name!=e.Name).Select(x=>x.Name).ToList();
     conf.libraryDiagnostic014="模型: "+e.Name+"\n版本/采样率/维度/F0: "+e.Version+" / "+e.SampleRate+" / "+e.FeatureDim+" / "+e.F0+"\n索引: "+e.IndexStatus+"\n音量文件: "+(e.HasVoice?"OK":"缺失")+" / content: "+(e.HasContent?"OK":"缺失")+"\n重复模型: "+(dup.Count==0?"无":string.Join(",",dup.ToArray()))+"\n错误: "+(e.Error==""?"无":e.Error);save();render();
    }),btn("自定义名称",delegate{LibraryRename014(e);}),btn("选择封面",delegate{LibraryCover014(e);}),btn("收藏",delegate{LibraryFavorite014(e);}),btn("打开目录",delegate{LibraryOpen014(e);}),btn("导出资料",delegate{LibraryExport014(e);}),btn("从库移除",delegate{LibraryRemoveRecord014(e);}),btn("物理删除",delegate{LibraryDeletePhysical014(e);},"danger")}});
+  if(conf.libraryCategories014.Count>0){
+   string[] choices=conf.libraryCategories014.Keys.OrderBy(n=>n).ToArray();
+   string chosen=choices.Contains(conf.librarySection014)?conf.librarySection014:choices[0];
+   var assign=combo(choices,chosen,s=>chosen=s);
+   System.Windows.Automation.AutomationProperties.SetName(assign,"音色分类");
+   sb.Children.Add(gap(6));sb.Children.Add(assign);
+   sb.Children.Add(new WrapPanel{Children={btn("加入分类",()=>LibraryCategory014(e,chosen,false)),btn("移出分类",()=>LibraryCategory014(e,chosen,true))}});
+  }
   if(conf.libraryDiagnostic014!=""){sb.Children.Add(gap(6));sb.Children.Add(box(wrapNote(conf.libraryDiagnostic014),"field",9));}
   return box(new ScrollViewer{Content=sb,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}, "card",12);
  }
@@ -157,26 +171,26 @@ partial class MainWindow {
   else if(section=="异常模型")all=all.Where(x=>x.Error!="").ToList();
   else if(section!="全部音色"&&section!="")all=all.Where(x=>conf.libraryCategories014.ContainsKey(section)&&conf.libraryCategories014[section].Contains(x.Name)).ToList();
   string q=(conf.librarySearch014??"").Trim();
-  if(q!="")all=all.Where(x=>DisplayName014(x).IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0||x.Name.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0||Tags014(x).Any(t=>t.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0)).ToList();
+  if(q!="")all=all.Where(x=>DisplayName014(x).IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0||x.Name.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0||x.Dir.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0||Tags014(x).Any(t=>t.IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0)).ToList();
   if(conf.libraryFilter014=="有索引")all=all.Where(x=>x.HasIndex).ToList();else if(conf.libraryFilter014=="无索引")all=all.Where(x=>!x.HasIndex).ToList();else if(conf.libraryFilter014=="异常")all=all.Where(x=>x.Error!="").ToList();
-  if(conf.librarySort014=="名称")all=all.OrderBy(x=>DisplayName014(x)).ToList();else if(conf.librarySort014=="大小")all=all.OrderByDescending(x=>x.SizeBytes).ToList();else if(conf.librarySort014=="导入时间")all=all.OrderByDescending(x=>x.ImportTime).ToList();
+  if(section=="最近使用"||conf.librarySort014=="最近使用")all=all.OrderByDescending(x=>x.LastUsedTime).ToList();else if(section=="最近导入")all=all.OrderByDescending(x=>x.ImportTime).ToList();else if(conf.librarySort014=="名称")all=all.OrderBy(x=>DisplayName014(x)).ToList();else if(conf.librarySort014=="大小")all=all.OrderByDescending(x=>x.SizeBytes).ToList();else if(conf.librarySort014=="导入时间")all=all.OrderByDescending(x=>x.ImportTime).ToList();
+  var selected=all.FirstOrDefault(x=>x.Name==conf.librarySelected014)??all.FirstOrDefault();
   var searchBox=new TextBox{Text=conf.librarySearch014,Height=34,FontSize=14,ToolTip="按名称、标签、路径搜索"};
   searchBox.Tag="persistent-draft014";System.Windows.Automation.AutomationProperties.SetName(searchBox,"搜索音色");
   searchBox.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){conf.librarySearch014=searchBox.Text;save();render();e.Handled=true;}};
   var sortCombo=combo(new[]{"名称","最近使用","导入时间","大小"},conf.librarySort014,s=>{conf.librarySort014=s;save();render();});
   var filterCombo=combo(new[]{"全部","有索引","无索引","异常"},conf.libraryFilter014,s=>{conf.libraryFilter014=s;save();render();});
   var viewButton=btn(conf.libraryView014=="card"?"切换列表视图":"切换卡片视图",delegate{conf.libraryView014=conf.libraryView014=="card"?"list":"card";save();render();});
-  F top=box(stack(title("音色库"),gap(8),row("* 8 * 8 * 8 * 8 * 8 * 128 8 112",searchBox,btn("搜索",delegate{conf.librarySearch014=searchBox.Text;save();render();}),sortCombo,filterCombo,viewButton,btn("创建分类",delegate{string n=askName014("新建分类","我的分类");if(n!=null&&n!=""){if(!conf.libraryCategories014.ContainsKey(n))conf.libraryCategories014[n]=new List<string>();save();render();}}),btn("刷新",delegate{ScanLibrary014(true);error="模型库已扫描/刷新";render();},"accent")),
-    gap(6),row("* 8 * 8 * 8 * 8 *",btn("导入模型目录",chooseModel),null,btn("导入 .pth",modelImportBusy?(Action)null:(Action)importPthModel,"accent"),null,btn("导入 .index",modelImportBusy?(Action)null:(Action)importIndexModel),null,btn("TTS",()=>workbench("TTS")),null,btn("人声分离",()=>workbench("人声分离")),null,btn("模型工具",()=>workbench("模型处理"))),
+  F top=box(stack(title("音色库"),gap(8),row("1.6* 8 Auto 8 * 8 * 8 Auto 8 Auto 8 Auto",searchBox,null,btn("搜索",delegate{conf.librarySearch014=searchBox.Text;save();render();}),null,sortCombo,null,filterCombo,null,viewButton,null,btn("创建分类",delegate{string n=askName014(selected==null?"新建分类":"新建分类并加入当前音色","我的分类");if(n!=null)LibraryCategory014(selected,n,false);}),null,btn("刷新",delegate{ScanLibrary014(true);error="模型库已扫描/刷新";render();},"accent")),
+    gap(6),row("* 8 * 8 * 8 * 8 * 8 *",btn("导入模型目录",chooseModel),null,btn("导入 .pth",modelImportBusy?(Action)null:(Action)importPthModel,"accent"),null,btn("导入 .index",modelImportBusy?(Action)null:(Action)importIndexModel),null,btn("TTS",()=>workbench("TTS")),null,btn("人声分离",()=>workbench("人声分离")),null,btn("模型工具",()=>workbench("模型处理"))),
     gap(5),wrapNote(string.IsNullOrEmpty(modelImportStatus)?"导入流程：文件检查 → 兼容性检查 → 转换 → 索引匹配 → 验证 → 完成。支持拖入/选择模型目录、.pth、ONNX 组合与索引；当前导入日志见提示。":modelImportStatus)),"card",12);
   var side=new StackPanel();
   var sections=new List<string>{"全部音色","我的收藏","最近使用","最近导入"};sections.AddRange(conf.libraryCategories014.Keys.OrderBy(x=>x));sections.Add("异常模型");
   foreach(string s in sections){string sec=s;var b=btn(sec+(sec==section?"  ✓":""),delegate{conf.librarySection014=sec;save();render();},sec==section?"selected":"plain");b.HorizontalContentAlignment=H.Left;side.Children.Add(b);}
   var mid=new StackPanel();
   if(all.Count==0)mid.Children.Add(box(wrapNote(all.Count==0?"当前筛选/分类下没有模型。点击「刷新」或导入兼容模型目录；需要先有 voice.onnx + content.onnx。":"没有匹配项。"),"field",16));
-  var selected=all.FirstOrDefault(x=>x.Name==conf.librarySelected014)??all.FirstOrDefault();
   if(conf.libraryView014=="list"){
-   foreach(var e in all){var entry=e;var b=btn(row("* 90 90 80 100",stack(T(DisplayName014(entry),15,"ink",true),T(entry.Version+" · "+entry.SampleRate+" Hz · "+entry.F0,12,"sub")),T(entry.Speakers,12,"sub"),T(entry.IndexStatus,12,"sub"),T(entry.Error==""?"正常":"异常",12,entry.Error==""?"ok":"bad")),delegate{LibrarySelect014(entry);},entry.Name==conf.librarySelected014?"selected":"plain");b.HorizontalContentAlignment=H.Stretch;mid.Children.Add(pad(b,0,0,0,5));}
+   foreach(var e in all){var entry=e;var b=btn(row("* 90 90 80",stack(T(DisplayName014(entry),15,"ink",true),T(entry.Version+" · "+entry.SampleRate+" Hz · "+entry.F0,12,"sub")),T(entry.Speakers,12,"sub"),T(entry.IndexStatus,12,"sub"),T(entry.Error==""?"正常":"异常",12,entry.Error==""?"ok":"bad")),delegate{LibrarySelect014(entry);},entry.Name==conf.librarySelected014?"selected":"plain");b.HorizontalContentAlignment=H.Stretch;mid.Children.Add(pad(b,0,0,0,5));}
   }else{
    var wrap=new WrapPanel();foreach(var e in all){var entry=e;var card=new StackPanel();card.Children.Add(cover014(entry));card.Children.Add(gap(6));card.Children.Add(T(DisplayName014(entry),16,"ink",true));card.Children.Add(T(entry.Version+" · "+entry.SampleRate+" Hz · "+entry.F0,12,"sub"));card.Children.Add(T(entry.Speakers+" · "+(entry.HasIndex?"有索引":"无索引")+" · "+(entry.Error==""?"正常":"异常"),12,entry.Error==""?"sub":"bad"));if(Tags014(entry).Count>0)card.Children.Add(T("🏷 "+string.Join(" ",Tags014(entry)),12,"sub"));if(entry.Name==conf.librarySelected014&&Directory.Exists(modelDir)&&Path.GetFullPath(modelDir).TrimEnd('\\').Equals(Path.GetFullPath(entry.Dir).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))card.Children.Add(T("● 当前启用",12,"ok",true));
     var b=btn(card,delegate{LibrarySelect014(entry);},entry.Name==conf.librarySelected014?"selected":"plain");b.Width=235;b.Margin=new Thickness(0,0,9,9);b.HorizontalContentAlignment=H.Stretch;b.Padding=new Thickness(10);wrap.Children.Add(b);}
