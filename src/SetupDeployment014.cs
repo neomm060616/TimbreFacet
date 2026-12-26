@@ -68,7 +68,7 @@ partial class Installer {
     }
    }
    using(var source=File.OpenRead(self))Main.Add(setupName,new Item(setupName,digest(source),source.Length));
-   if(!Main.ContainsKey(appName)||Packs.Count==0||Main.Keys.Any(Packs.ContainsKey))throw new InvalidDataException("部署资源不完整");
+   if(!Main.ContainsKey(appName)||!Main.ContainsKey(releaseNotesName)||Packs.Count==0||Main.Keys.Any(Packs.ContainsKey))throw new InvalidDataException("部署资源不完整");
   }
   public byte[] Manifest(){
    return utf8.GetBytes(string.Join("\r\n",Packs.Keys.OrderBy(n=>n,ci))+"\r\n");

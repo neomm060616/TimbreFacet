@@ -13,7 +13,9 @@ try{
  if($LASTEXITCODE){throw 'fixture compilation'}
  [IO.File]::WriteAllText("$case\TimbreFacetCore.dll","Core managed payload",$utf8)
  [IO.File]::WriteAllText("$case\manual.md","Managed release notes",$utf8)
- $paths=@('TimbreFacet.exe','TimbreFacetCore.dll','manual.md')
+ $notes='CHANGELOG-'+(Get-Content -LiteralPath "$project\VERSION" -Raw).Trim()+'.md'
+ Copy-Item -LiteralPath "$project\$notes" -Destination "$case\$notes"
+ $paths=@('TimbreFacet.exe','TimbreFacetCore.dll','manual.md',$notes)
  [IO.File]::WriteAllLines("$case\embedded.txt",$paths,$utf8)
  Add-Type -AssemblyName System.IO.Compression.FileSystem
  Add-Type -AssemblyName System.IO.Compression

@@ -26,6 +26,7 @@ partial class Installer {
  static string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string desk=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"音棱 TimbreFacet "+BuildInfo.Version+".lnk");
  static string self=Assembly.GetExecutingAssembly().Location;
+ static string releaseNotesName{get{return "CHANGELOG-"+BuildInfo.Version+".md";}}
  const string manifestName=".timbrefacet-deployed.txt";
  const string appName="TimbreFacet.exe",setupName="Setup.exe";
  static ImageSource brandIcon(){
