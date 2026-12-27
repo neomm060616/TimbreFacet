@@ -62,7 +62,24 @@ partial class MainWindow {
     return alt;
    }
   }
-  if(id!=s.speakerId)return alt;
+  if(id!=s.speakerId){
+   // Native multi-speaker exports are sibling folders (<experiment>_sN).
+   // Accept a sibling only if it is an alias of the same voice graph.
+   if(!string.IsNullOrEmpty(d)&&id>=0&&id<s.speakerCount){
+    string stem=d.TrimEnd('\\','/'),suffix="_s"+s.speakerId;
+    if(stem.EndsWith(suffix,StringComparison.OrdinalIgnoreCase))stem=stem.Substring(0,stem.Length-suffix.Length);
+    foreach(string sibling in new[]{stem+"_s"+id,stem}){
+     string file=Path.Combine(sibling,"features.f32");
+     if(!File.Exists(file)||!File.Exists(Path.Combine(sibling,"voice.meta.json")))continue;
+     try{
+      var other=speakers(sibling);
+      if(other.speakerId==id&&other.speakerCount==s.speakerCount&&
+         LocalPaths014.SameFile(Path.Combine(d,"voice.onnx"),Path.Combine(sibling,"voice.onnx"))&&LocalPaths014.Exists(file))return file;
+     }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+   }
+   return alt;
+  }
   return Path.Combine(d,"features.f32");
  }
  F speakerPicker(bool offline){

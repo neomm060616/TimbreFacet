@@ -15,7 +15,8 @@ class TrainProbe {
   var app=new Application();SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
   var asm=Assembly.LoadFrom("TimbreFacet.exe");t=asm.GetType("MainWindow");if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("TF_PROBE_HOME")))t.GetField("home",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,Environment.GetEnvironmentVariable("TF_PROBE_HOME"));w=(Window)Activator.CreateInstance(t,true);w.ShowInTaskbar=false;w.WindowState=WindowState.Minimized;w.Show();Pump(400);
   var conf=F("conf");var ct=conf.GetType();
-  string dataset=args.Length>0?args[0]:@"E:\实时变声器\软件\TimbreFacet-0.1.3-dev\qa_dataset";
+  if(args.Length==0||!Directory.Exists(args[0]))throw new ArgumentException("Dataset directory required");
+  string dataset=args[0];
   string exp=args.Length>1?args[1]:"qa_wpf";
   string mode=args.Length>2?args[2]:"single";
   string sr=args.Length>3?args[3]:"40k";
@@ -31,7 +32,7 @@ class TrainProbe {
   ct.GetField("trainVersion").SetValue(conf,version);
   ct.GetField("trainUseF0").SetValue(conf,useF0);
   ct.GetField("trainF0").SetValue(conf,f0);
-  ct.GetField("trainEpochs").SetValue(conf,1);
+  ct.GetField("trainEpochs").SetValue(conf,args.Length>9?int.Parse(args[9]):1);
   ct.GetField("trainBatch").SetValue(conf,1);
   ct.GetField("trainSaveEvery").SetValue(conf,1);
   ct.GetField("trainIndex").SetValue(conf,true);

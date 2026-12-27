@@ -7,6 +7,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 
 
 def fail(code, message, json_mode=False):
@@ -18,10 +19,10 @@ def fail(code, message, json_mode=False):
 
 
 def atomic_write_bytes(path, data):
-    tmp = str(path) + ".tmp-" + str(os.getpid())
-    with open(tmp, "wb") as f:
-        f.write(data)
-    os.replace(tmp, path)
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".tf-write-") as work:
+        tmp = Path(work) / path.name
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
 
 
 def atomic_write_text(path, text):
@@ -88,14 +89,18 @@ def ensure_v1_content(target, json_mode=False):
                 o = self.m(input_values=input_values, attention_mask=attention_mask, output_hidden_states=True, return_dict=True)
                 return self.m.final_proj(o.hidden_states[9])
 
-        with torch.no_grad():
-            torch.onnx.export(V1(model), (torch.zeros(1, 9680), torch.ones(1, 9680, dtype=torch.long)),
-                              str(existing), input_names=["input_values", "attention_mask"],
-                              output_names=["hidden_states"], opset_version=17, dynamo=False)
-        s = ort.InferenceSession(str(existing), providers=["CPUExecutionProvider"])
-        shp = s.get_outputs()[0].shape
-        if not shp or int(shp[-1]) != 256:
-            fail(11, "v1 content encoder export shape invalid: %r" % (shp,), json_mode)
+        with tempfile.TemporaryDirectory(dir=target, prefix=".tf-export-") as work:
+            staged = Path(work) / "content.onnx"
+            with torch.no_grad():
+                torch.onnx.export(V1(model), (torch.zeros(1, 9680), torch.ones(1, 9680, dtype=torch.long)),
+                                  str(staged), input_names=["input_values", "attention_mask"],
+                                  output_names=["hidden_states"], opset_version=17, dynamo=False)
+            s = ort.InferenceSession(str(staged), providers=["CPUExecutionProvider"])
+            shp = s.get_outputs()[0].shape
+            del s
+            if not shp or int(shp[-1]) != 256:
+                fail(11, "v1 content encoder export shape invalid: %r" % (shp,), json_mode)
+            os.replace(staged, existing)
     except SystemExit:
         raise
     except Exception as e:
@@ -271,17 +276,23 @@ def import_pth(source, target, json_mode=False, speaker_id=0):
         inputs = (torch.zeros(1, 60, phone_dim), torch.randn(1, 192, 60), speaker_tensor)
         input_names = ["phone", "noise", "speaker_id"]
     try:
-        with torch.no_grad():
-            torch.onnx.export(net, inputs, str(target / "voice.onnx"), input_names=input_names,
-                              output_names=["audio"], opset_version=17, dynamo=False)
-            sess = ort.InferenceSession(str(target / "voice.onnx"), providers=["CPUExecutionProvider"])
-            out = sess.run(None, {i.name: v.numpy() for i, v in zip(sess.get_inputs(), inputs)})[0]
+        # The previous voice graph may be hard-linked to another speaker.
+        # Export and check a private file, then replace only this directory entry.
+        with tempfile.TemporaryDirectory(dir=target, prefix=".tf-export-") as work:
+            staged = Path(work) / "voice.onnx"
+            with torch.no_grad():
+                torch.onnx.export(net, inputs, str(staged), input_names=input_names,
+                                  output_names=["audio"], opset_version=17, dynamo=False)
+                sess = ort.InferenceSession(str(staged), providers=["CPUExecutionProvider"])
+                out = sess.run(None, {i.name: v.numpy() for i, v in zip(sess.get_inputs(), inputs)})[0]
+                del sess
+            if out.shape != (1, 1, out_samples) or not np.isfinite(out).all():
+                fail(12, "bad ONNX output shape %r (expected (1, 1, %d))" % (tuple(out.shape), out_samples), json_mode)
+            if version == "v1":
+                ensure_v1_content(target, json_mode)
+            os.replace(staged, target / "voice.onnx")
     except Exception as e:
         fail(2, "ONNX export failed: " + str(e), json_mode)
-    if out.shape != (1, 1, out_samples) or not np.isfinite(out).all():
-        fail(12, "bad ONNX output shape %r (expected (1, 1, %d))" % (tuple(out.shape), out_samples), json_mode)
-    if version == "v1":
-        ensure_v1_content(target, json_mode)
     meta = {
         "speakerId": speaker_id,
         "speakerCount": n_spk,

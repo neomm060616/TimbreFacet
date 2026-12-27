@@ -15,6 +15,7 @@ import importlib.util
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -279,6 +280,17 @@ def build_filelist(exp_dir, src, sr, version, if_f0, multi, manifest, spk_id):
         f.write("\n".join(opt))
     log_line("filelist: %d 条" % len(opt))
     return len(opt), active_names
+
+
+def experiment_indexes(models, exp, version, multi):
+    """Do not pick up a newer index written by a different experiment."""
+    speaker = r"_spkid[0-9]+" if multi else ""
+    literal = re.escape(exp)
+    pattern = re.compile(literal + r"_added_IVF[0-9]+_Flat_nprobe_[0-9]+_" +
+                         literal + "_" + re.escape(version) + speaker + r"\.index")
+    with os.scandir(models) as entries:
+        matches = [p.path for p in entries if pattern.fullmatch(p.name) and p.is_file(follow_symlinks=False)]
+    return sorted(matches, key=os.path.getmtime, reverse=True)
 
 
 def backup_outputs(src, models, exp, exp_dir):
@@ -585,13 +597,9 @@ def main():
                 imode = "multi" if args.mode == "multi" else "single"
             run([py, "-X", "utf8", "-B", "-c", MODULE_ENTRY, "train.train_index", exp, args.version, models,
                  str(max(1, int(args.index_cpu))), imode], src, env, "训练索引")
-            index_candidates = [p for p in glob.glob(os.path.join(models, "*.index")) if os.path.isfile(p)]
+            index_candidates = experiment_indexes(models, exp, args.version, imode == "multi")
 
         pth = os.path.join(models, exp + ".pth")
-        if not os.path.isfile(pth):
-            cands = [p for p in glob.glob(os.path.join(models, "*.pth")) if os.path.isfile(p)]
-            if cands:
-                pth = max(cands, key=os.path.getmtime)
         if not pth or not os.path.isfile(pth):
             raise RuntimeError("训练结束但未找到导出的 .pth 权重")
         emit("PTH", pth)
@@ -667,20 +675,22 @@ def main():
                     alt = os.path.join(models, exp + "_s%d" % sid)
                     os.makedirs(alt, exist_ok=True)
                     for srcf, dstf in ((main_voice, os.path.join(alt, "voice.onnx")), (main_content, os.path.join(alt, "content.onnx"))):
-                        if os.path.exists(dstf):
-                            os.remove(dstf)
-                        try:
-                            os.link(srcf, dstf)
-                        except OSError:
-                            shutil.copy2(srcf, dstf)
+                        with tempfile.TemporaryDirectory(dir=alt, prefix=".tf-link-") as work:
+                            staged = os.path.join(work, os.path.basename(dstf))
+                            try:
+                                os.link(srcf, staged)
+                            except OSError:
+                                shutil.copy2(srcf, staged)
+                            os.replace(staged, dstf)
                     if os.path.isfile(main_meta_path):
-                        try:
-                            meta = _json.load(open(main_meta_path, "r", encoding="utf-8"))
-                            meta["speakerId"] = sid
-                            with open(os.path.join(alt, "voice.meta.json"), "w", encoding="utf-8") as mf:
+                        with open(main_meta_path, "r", encoding="utf-8") as mf:
+                            meta = _json.load(mf)
+                        meta["speakerId"] = sid
+                        with tempfile.TemporaryDirectory(dir=alt, prefix=".tf-meta-") as work:
+                            staged = os.path.join(work, "voice.meta.json")
+                            with open(staged, "x", encoding="utf-8") as mf:
                                 _json.dump(meta, mf, ensure_ascii=False, indent=2)
-                        except Exception:
-                            pass
+                            os.replace(staged, os.path.join(alt, "voice.meta.json"))
                     alt_idx = ""
                     for cand in index_candidates:
                         if cand.endswith("_spkid%d.index" % sid):

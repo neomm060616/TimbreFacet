@@ -135,6 +135,16 @@ internal static class LocalPaths014 {
   try{Check(h,path,false,unique);return new FileStream(h,FileAccess.Read,65536,false);}
   catch{h.Dispose();throw;}
  }
+ internal static bool SameFile(string a,string b){
+  using(var pins=new Pins()){
+   pins.Parent(a,false);pins.Parent(b,false);
+   using(var x=OpenRead(a,false))using(var y=OpenRead(b,false)){
+    var left=Check(x.SafeFileHandle,a,false,false);var right=Check(y.SafeFileHandle,b,false,false);
+    return left.Volume==right.Volume&&left.IndexHigh==right.IndexHigh&&left.IndexLow==right.IndexLow&&
+     (left.IndexHigh!=0||left.IndexLow!=0);
+   }
+  }
+ }
  internal static void DeleteChecked(FileStream file,string path){
   Check(file.SafeFileHandle,path,false,true);
   int yes=1;
