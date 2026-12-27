@@ -258,6 +258,7 @@ partial class MainWindow:Window {
  bool routed{get{return dest!=null&&(dest.cable||dest.vm);}}
  bool apply(){if(!syncMix())return false;if(running&&changeChecked(args,muted?1:0,listening?1:0,raw?1:0)==0){error="参数队列已满，本次参数提交未生效";return false;}return true;}
  void stop(){
+  stopAnalysis014(true);
   if(running){if(state!=null)state.Text="●  退出中";publish(0);fxApplying084=false;laneActive084=false;if(effectWindow084!=null)effectWindow084.Close();note("stop "+report());halt();stream084++;}
   sendMuted=true;Array.Clear(boardMeters,0,boardMeters.Length);routeMask=0;Array.Clear(endpoints,0,endpoints.Length);phase=blocks=0;workerMs=0;running=rec=listening=muted=raw=solo=false;
   Array.Clear(metrics,0,metrics.Length);if(logged)save();

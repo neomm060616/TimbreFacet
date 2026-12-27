@@ -34,6 +34,15 @@ class AnalysisProbe014 {
   float fi=(float)frame.GetType().GetField("PeakFreqIn").GetValue(frame),fo=(float)frame.GetType().GetField("PeakFreqOut").GetValue(frame);
   Check(Math.Abs(fi-440)<6,"FFT input 440Hz sine peak="+fi+" Hz");Check(Math.Abs(fo-660)<6,"FFT output 660Hz sine peak="+fo+" Hz");
   Check(!float.IsNaN((float)frame.GetType().GetField("CurrentF0In").GetValue(frame)),"F0 detected on sine");
+  float f0i=(float)Get(frame,"CurrentF0In"),f0o=(float)Get(frame,"CurrentF0Out");
+  Check(Math.Abs(f0i-440)<3&&Math.Abs(f0o-660)<4,"display F0 on reference tones "+f0i+" / "+f0o);
+  Set(conf,"analysisFft014",4096);Set(conf,"analysisWindow014","Hamming");Set(conf,"analysisScale014","线性频率");
+  var linear=Call(eng,"Analyze",conf);
+  Check((int)Get(linear,"FftSize")==4096&&(string)Get(linear,"Window")=="Hamming"&&Math.Abs((float)Get(linear,"PeakFreqIn")-440)<6,"FFT selection 4096 Hamming");
+  Set(conf,"analysisScale014","对数频率");
+  var curved=Call(eng,"Analyze",conf);
+  Check(!((float[])Get(linear,"FftDbIn")).SequenceEqual((float[])Get(curved,"FftDbIn")),"log and linear frequency mapping");
+  Set(conf,"analysisFft014",2048);Set(conf,"analysisWindow014","Hann");
   Array.Clear(inRing,0,total);Array.Clear(outRing,0,total);var silent=engType.GetMethod("Analyze",flags).Invoke(eng,new object[]{conf});Check(float.IsNaN((float)silent.GetType().GetField("CurrentF0In").GetValue(silent))&&float.IsNaN((float)silent.GetType().GetField("CurrentF0Out").GetValue(silent)),"silence keeps F0 as silent (NaN)");
   view.GetType().GetField("Frame",flags).SetValue(view,frame);view.GetType().GetField("Mode",flags).SetValue(view,0);((FrameworkElement)view).InvalidateVisual();Pump();Shot(w,Path.Combine(dir,"analysis-simple.png"));
   Set(conf,"analysisMode014",1);Call(w,"render");Pump();var pro=Get(w,"analysisView014");pro.GetType().GetField("Frame",flags).SetValue(pro,frame);((FrameworkElement)pro).InvalidateVisual();Pump();Shot(w,Path.Combine(dir,"analysis-pro.png"));
