@@ -1,6 +1,6 @@
-# TimbreFacet 0.1.4-rc.1 UI 设计说明
+# TimbreFacet 0.1.4-rc.1 / rc.2 UI 设计说明
 
-2026-12-24 · 适用 0.1.4-rc.1 本地构建（分支 `feature/ui-0.1.4`）。本文只描述代码中真实存在的界面结构，不把未实测项写成通过。
+2026-12-24（rc.1）/ 2026-12-27（rc.2） · 适用 0.1.4-rc.2 本地构建（分支 `feature/ui-0.1.4`）。本文只描述代码中真实存在的界面结构，不把未实测项写成通过。rc.2 变更见文末“rc.2 UI 修订与实测”。
 
 ## 1. 总体结构
 
@@ -70,3 +70,14 @@
 - `tests/studio014.ps1`、`tests/analysis014.ps1`、`tests/train014.ps1`、`tests/library014.ps1` 均通过，证据目录 `build/rc1-*`。
 - 历史阶段截图：`docs/alpha1`…`docs/alpha6`（未删除）。
 - 未验证：真实物理 DPI 缩放、多显示器拖拽/跨屏、高对比度系统主题、触摸/手写笔、超宽屏与竖屏物理显示器；探针只验证了逻辑 DIP 布局与 96 DPI 渲染。
+
+---
+
+## rc.2 UI 修订与实测（2026-12-27）
+
+- `src/Studio014.cs` 等：修复被布局裁切的控件，保留参数撤销/重做历史（不再因切页或重建丢失）；急停改由自有 WPF 窗口承载，避免依赖外部消息框/窗口归属。
+- `tests/desktop014_probe.cs` 是测试探针（非产品页面）：`tests\desktop014.ps1` 以隔离 profile 打开真实 WPF 主窗，验证 640/1280/最大化等尺寸、简洁/标准/专家模式、分析控件、训练操作、六种 F0 下拉（PM/YIN/RMVPE/FCPE/Harvest/CREPE）宽度与绑定；rc.2 实测 63 PASS、`FAILURES=0`。
+- `tests\ui014.ps1` rc.2 重跑 PASS：9 个可见入口/12 页名与旧编号映射、页面缓存/滚动恢复、参数滑杆不重建、三主题与自定义皮肤、逻辑 DIP 布局、配置持久化；主窗口标题实测 `音棱 TimbreFacet 0.1.4-rc.2`（启动画面 `splash=True elapsed_ms=1166`；无动画 `splash=False elapsed_ms=699`）。
+- 分析视图（`Analysis014.cs`）rc.2 修订：保留每个 scope 样本、后台分析有界、FFT/F0/声谱图按时间顺序绘制；`tests\analysis014.ps1` PASS，`tests\scope014.ps1` `FAILURES=0`（mean 1.096 ms、p95 1.497 ms）。
+- 任务/音色库/创作页：`task014`、`library014`、`library_safety014`、`creator014` 均 PASS；截图见 `docs\rc2\screenshots\`（12 张）。
+- 仍未验证：真实物理 DPI/多屏、高对比度、触摸/手写笔；`desktop014` 只验证逻辑 DIP 与 WPF 渲染。

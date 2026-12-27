@@ -1,6 +1,11 @@
 # TimbreFacet 回归测试
 
-所有命令在仓库根目录执行。0.1.4-rc.1 起 `tests\_portable.ps1` 统一解析便携目录：优先 `$env:TF_PORTABLE`，其次 `release\0.1.4\免安装版`，最后兼容旧 `release\免安装版`。全部 ps1 使用 UTF-8 BOM（Windows PowerShell 5.1 中文脚本必需）。
+所有命令在仓库根目录执行。0.1.4-rc.2 起 `tests\_portable.ps1` 统一解析便携目录：优先 `$env:TF_PORTABLE`，其次 `release\0.1.4-rc.2\免安装版`，再 `release\0.1.4\免安装版`，最后兼容旧 `release\免安装版`。全部 ps1 使用 UTF-8 BOM（Windows PowerShell 5.1 中文脚本必需）。
+
+0.1.4-rc.2 新增/重跑（详细结果见 `docs\TEST-REPORT-0.1.4.md` 第 5 节）：
+- `tests\build_ipc014.ps1` + `tests\ipc014.ps1`：生产 AiWorker 队列/Bridge 定时哈希回放；FCPE 20 s/90 ms、CREPE 20 s/140 ms 通过，Harvest 20 s/140 ms 与 5 s/90 ms 吞吐失败（exit 8/18）。
+- `tests\setup014.ps1`（受管载荷/迁移事务 fixture）、`tests\dataset014.ps1`、`tests\history014.ps1`、`tests\library_safety014.ps1`、`tests\scope014.ps1`、`tests\alias014_probe.cs`、`tests\desktop014.ps1`。
+- `tests\scope014.ps1` 的 `-OutputWav` 必须是已存在的 WAV（用于 In/Out 两路对照）；`ui014` 若 `startup timeout` 先检查残留 `TimbreFacet.exe` 占用单实例 mutex。
 
 0.1.4-rc.1 新增：
 - `tests\task014.ps1`（`task014_probe.cs`）：菜单 9 入口覆盖 12 页名、旧编号 2/3/5 映射、三创作页标题/缓存、第 11 页 process_ckpt 下拉、统一任务等待/运行/成功/失败/已取消/取消/重试/互斥/历史/面板渲染；截图写入 `docs\rc1\screenshots`。

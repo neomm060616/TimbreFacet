@@ -1,4 +1,6 @@
-# TimbreFacet 0.1.4-rc.1 性能对照记录
+# TimbreFacet 0.1.4-rc.1 / rc.2 性能对照记录
+
+> 第 1–6 节为 2026-12-24 的 **rc.1** 测量（保留原文）；**rc.2 的 IPC 队列/算法回放测量见第 7 节（2026-12-27）**。rc.2 没有重跑 rc.1 的启动/内存/页面切换近似对照。
 
 2026-12-24 · 对照对象：本机 `E:\实时变声器\软件\TimbreFacet-0.1.3-dev\源码\release\0.1.3\免安装版`（0.1.3 正式构建）与 0.1.4-rc.1 开发树构建（HEAD b5a5d50 + rc.1 修订）。所有数据为单机短时真实测量，不是统计显著基准，也不是端到端延迟。
 
@@ -66,3 +68,20 @@
 - 测试失败：共享内存回放 `stream_soak`（两版均 bridge fault 6）。
 - 设备限制：GPU/显存遥测不可用；仅一块 Realtek 内置麦克风 + RTX 4060 Laptop（DirectML）可用。
 - 未完成：8 小时/24 小时长稳、Voicemeeter 链路、主观音质与 ASR 相似度评估。
+
+## 7. rc.2 专项：生产 IPC 队列/算法回放（2026-12-27）
+
+测量对象：`tests\ipc014.ps1` 驱动的生产 `AiWorker` 队列/Bridge host（`build\rc2\ipc-host\ipc014.exe`），48 kHz、输入包 240、模型 QA_RC2（`content.onnx` 121,966,558 B + `voice.onnx` 190,515,539 B）、DirectML GPU（RTX 4060 Laptop）、`reserve=80`、哈希校验的 6 s 本地 SAPI 语音 PCM 连续回放，输出到本机内存 sink（不写物理设备）。`stats` 各列：块数、末秒均值、p95、最大、平均/有效、超预算块数、欠载块数；最后两个值 0/0 为该脚本固定输出。**这是处理耗时/预算测量，不是端到端延迟。**
+
+| 算法（F0） | 分块 | 时长 | runs | 单帧处理 ms（均/p95/最大） | over_budget | underruns | stalled | fault | 结果 |
+|---|---|---:|---:|---|---:|---:|---:|---:|---|
+| FCPE (3, ONNX) | 90 ms (hop 4320) | 20 s | 222 | 43.28 / 49.70 / 55.95 | 0 | 0 | 0 | 0 | **COMPLETE（exit 0）**，`CLOSE exit_code=0` |
+| CREPE (5, Python F0) | 140 ms (hop 6720) | 20 s | 142 | 89.18 / 90.65 / 92.80（max 93.19） | 0 | 0 | 0 | 0 | **COMPLETE（exit 0）**，`CLOSE exit_code=0`，冷启动 24.83 s |
+| Harvest (4, Python F0) | 140 ms | 20 s | 142 | 126.98 / 142.65 / 152.80（max 155.70） | 15 | 2 | 480 | 0 | **INCOMPLETE（exit 8）**，子进程仍 exit_code=0 |
+| Harvest (4, Python F0) | 90 ms | 5 s（1.09 s 中止） | 8 | 100.38 / 135.17 / 135.17 | 5 | 3 | 4560 | 8 | **INCOMPLETE（exit 18）** |
+
+- 回放 host 每次均输出 `SCHEDULER replay_mmcss=1 priority=13`，覆盖 rc.2 的 MMCSS `AudioTask014`。
+- FCPE/CREPE 的 `READY` 行给出 `gpu=1 hop=4320/6720 init_s=4.0593/24.83`；结束行 `late_wakes=0`、`max_wakeup_ms=1.8974/0.7583`、`peak=0.879965/0.865217`（输出非静音）。
+- CREPE 140 ms 的 20 s COMPLETE 是 rc.2 notify-event + 并行 encoder + 800 ms 关停宽限成功的实测证据；Harvest 虽能运行并正常关停，但 pyworld 单帧约 127–156 ms，超过 140 ms 预算，90 ms 下更触发 fault8。**不把 Harvest 计入实时达标。**
+- WIP 留存的 `build\rc2\short-rc2a.out` 另记录（同一 rc.2 WIP、QA_RC2、90 ms）：PM/YIN/RMVPE/FCPE 各 60 s 均 0 over_budget/0 underruns/0 fault，exit 0、MMCSS priority=13；Harvest 1.0 s fault8（exit 18）；CREPE 3.88 s fault8（exit 7）。该文件作为历史证据保留在构建机，不属于发行包。
+- 未测：CPU 后端、其他模型/采样率、长时（>20 s）队列曲线、真实设备端到端延迟。启动/内存/页面切换近似对照仍为 rc.1 数据，未在 rc.2 重跑。

@@ -1,5 +1,13 @@
 # TimbreFacet 更新日志
 
+## [0.1.4] — 2026-12-27（rc.2）
+
+- 修复提交 e5277ce..8a978b4：Setup 受管载荷校验/可恢复迁移、数据集副本源树外计划与链接穿越拒绝、任务历史筛选清理、版本化 CHANGELOG 校验、音色库共享资产保护、训练索引绑定 voice graph 与共享导出替换、生产 IPC 回放测试、分析 scope 全样本与时间顺序 FFT/F0、裁切控件/撤销/急停窗口修复。
+- 音频调度：MMCSS `Audio` 任务（`AudioTask014`）；Python F0 `--notify-event` 自动复位事件与管道写入字节检查；GPU 上 Python F0 与 encoder 并行；健康 Python F0 子进程 800 ms 关闭宽限。
+- 打包：拒绝覆盖已发布 OutputRoot；`TF_REUSE_PACKS014` 只读复用 Runtime/Weights 归档与硬链接；`TF_WINDOWS_ARCHIVE_DIR014` 跨卷存放完整 ZIP 并建符号链接；`SHA256-0.1.4.txt` 覆盖全部归档/内嵌文件/分离权重；`stage_runtime.py` 不改写硬链接配置；`installer_catalog014.py` 完整集合/名称/链接校验与原子写入。
+- 许可与文档：新增 GPLv3 全文与 `docs\RC2-LICENSE-AUDIT.md` 并并入 LICENSE.txt；README/CHANGELOG/矩阵/测试报告/性能/迁移/已知问题/UI 设计更新；新增 `docs\RC2-PROGRESS.md` 与 rc.2 实测截图。
+- 实测：应用与打包构建 exit 0；check_sync、host_protocol 7/7、rvc_math、unittest 14、ui014/studio014/analysis014/train014/library014/task014/creator014（101 PASS）/setup014/dataset014/history014/library_safety014/scope014/alias014/desktop014/offline_cli/f0_fallback/protect/auto_index/base_filter/native_inference 全部通过；IPC FCPE 20 s/90 ms 与 CREPE 20 s/140 ms 通过，Harvest 140 ms/90 ms 吞吐失败（exit 8/18）；完整 Setup 静默安装、真实训练与长稳未在 rc.2 重跑。详见 `docs\TEST-REPORT-0.1.4.md` 第 5 节与 `docs\KNOWN-ISSUES-0.1.4.md` 第 5 节。
+
 ## [0.1.4] — 2026-12-24（rc.1）
 
 - 离线发布升级：完整免安装 ZIP 含 runtime\python、assets、webui\rvc_webui 完整 283 源文件+10 assets、ffmpeg、pymss 5 ckpt+4 yaml、_base、全部工具与 rc.1 文档；新增分离权重 ZIP；Setup 自动校验 SHA256 并解压 PythonRuntime 与分离权重到安装目录（Setup 同目录或上级目录本地资源包），部署清单卸载清理，`/currentUser` 静默安装；`build.ps1` 保持 UTF-8 BOM 与显式 appFiles 清单。

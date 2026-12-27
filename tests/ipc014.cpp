@@ -183,6 +183,8 @@ int execute(wchar_t** argv){
  Report result(pitch,ai->hop,seconds,link.h);
  thread logs([&](){result.loop();});
  SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
+ isolated084::AudioTask014 audioTask;
+ cout<<"SCHEDULER replay_mmcss="<<(audioTask.task!=nullptr)<<" priority="<<GetThreadPriority(GetCurrentThread())<<endl;
  int at=0,expected=seconds*200;
  float x[240],y[240];Point p{};origin=Clock::now();
  int lastUnderrun=0;
@@ -207,7 +209,11 @@ int execute(wchar_t** argv){
    if(!metrics.put(p))lost=true;
    lastUnderrun=p.starved;
   }
-  if(!ok||p.err||lost)break;
+  if(!ok||p.err||lost){
+   if(p.err==8)cerr<<"fault8 elapsed_s="<<p.at<<" stalled="<<p.stalled<<" hop="<<ai->hop
+     <<" in="<<p.inq<<" out="<<p.outq<<" wakeup_late_ms="<<p.late<<endl;
+   break;
+  }
  }
  int target=(int)(240LL*p.packets/ai->hop);
  auto drain=Clock::now();
@@ -220,6 +226,7 @@ int execute(wchar_t** argv){
    result.total.late==p.budget&&!p.starved&&!p.err&&!lost&&!result.changes&&!result.fallbacks;
  ai=nullptr;worker.reset();
  DWORD childEnd=0;WaitForSingleObject(link.h,5000);GetExitCodeProcess(link.h,&childEnd);
+ if(childEnd!=0)passed=false;
  cout<<"CLOSE utc="<<stamp()<<" alive_before_close="<<alive<<" exit_code="<<childEnd<<" result="<<(passed?"COMPLETE":"INCOMPLETE")<<endl;
  if(p.err)return 10+p.err;
  return passed?0:8;

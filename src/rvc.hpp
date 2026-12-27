@@ -182,7 +182,9 @@ struct Model {
    return enc.Run(Ort::RunOptions{nullptr},cn,ci,2,co,1);
   };
   std::future<std::vector<Ort::Value>> pending;
-  if(useF0&&gpu&&useOnnx)pending=std::async(std::launch::async,encode);
+  // The Python pitch worker and the encoder only read the same PCM window.
+  // Overlap their independent work just as for the ONNX pitch backends.
+  if(useF0&&gpu&&(useOnnx||requestedF0==4||requestedF0==5))pending=std::async(std::launch::async,encode);
   if(useF0){
    if(requestedF0==4||requestedF0==5){onnxOk=pythonPitch.infer(requestedF0,samples.data(),hz);if(!onnxOk&&!warned){warned=true;fprintf(stderr,"Python F0 failed, check f0-worker.log; fallback PM\n");}}else if(useOnnx){
     onnxOk=f0->infer(samples.data(),(int)samples.size(),hz,60);

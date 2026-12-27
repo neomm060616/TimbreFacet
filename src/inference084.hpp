@@ -20,6 +20,7 @@ template<class Model> int serve(Frame& f,Model& m,HANDLE request,HANDLE response
  if(n<=0||n>6720||n%240)return 6;
  f.backend=m.gpu;f.hop=n;f.future=m.future;
  SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
+ isolated084::AudioTask014 audioTask;
  for(int i=0;i<(m.gpu?4:1);i++)m.convert(f.in,f.out);
  if constexpr(is_same_v<Model,vc::Model>)fill(m.tail.begin(),m.tail.end(),0.f);
  f.ack=0;unsigned expected=0;

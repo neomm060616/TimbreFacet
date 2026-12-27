@@ -15,6 +15,13 @@ def pitch(x,k):
         f[p<.1]=0
         return f[0,:60].cpu().numpy()
 if __name__=='__main__':
+    notify = None
+    if len(sys.argv) == 3 and sys.argv[1] == "--notify-event":
+        import ctypes
+        event = ctypes.c_void_p(int(sys.argv[2]))
+        notify = ctypes.WinDLL("kernel32", use_last_error=True).SetEvent
+        notify.argtypes = [ctypes.c_void_p]
+        notify.restype = ctypes.c_int
     while True:
         raw=sys.stdin.buffer.read(4)
         if not raw: break
@@ -23,3 +30,5 @@ if __name__=='__main__':
         if f.size!=60 or not np.isfinite(f).all(): raise ValueError('invalid F0')
         sys.stdout.buffer.write(f.tobytes())
         sys.stdout.buffer.flush()
+        if notify is not None:
+            notify(event)

@@ -18,6 +18,8 @@ Set-Location -LiteralPath $PSScriptRoot
 $requestedVersion=$Version
 $Version=(Get-Content -LiteralPath VERSION -Raw).Trim()
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw "Invalid VERSION: $Version"}
+# A recorded release is immutable. Rebuild into a fresh directory.
+if(Test-Path -LiteralPath (Join-Path $OutputRoot 'RELEASE-MANIFEST.md')){throw "Choose a new OutputRoot. Preserving release $OutputRoot"}
 $asmVersion="$Version.0"
 $milestone=''
 if(Test-Path (Join-Path $PSScriptRoot 'RELEASE_STAGE')){$milestone=(Get-Content (Join-Path $PSScriptRoot 'RELEASE_STAGE') -Raw).Trim()}
@@ -95,28 +97,46 @@ if($Stage -in 'All','App'){
  Write-Host "Compiled $portable\TimbreFacet.exe"
 }
 if($Stage -in 'All','Package','Installer'){
+ # Optional local space-saving paths. Only immutable package files can be
+ # shared. The catalog verifies every entry and the complete staged file set.
+ $reuse=$env:TF_REUSE_PACKS014
+ if($reuse){$reuse=(Resolve-Path -LiteralPath $reuse).Path}
+ function Copy-ImmutableResource014([string]$Source,[string]$Target){
+  $src=(Resolve-Path -LiteralPath $Source).Path
+  if($src -eq $Target){throw "Source and target are identical: $Target"}
+  if(Test-Path -LiteralPath $Target){
+   $entry=Get-Item -LiteralPath $Target -Force
+   if($entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unexpected staging path: $Target"}
+   if((Get-FileHash -LiteralPath $src).Hash -eq (Get-FileHash -LiteralPath $Target).Hash){return}
+   throw "Staged dependency differs. Choose an empty OutputRoot: $Target"
+  }
+  if($reuse -and [IO.Path]::GetPathRoot($src) -eq [IO.Path]::GetPathRoot($Target)){
+   New-Item -ItemType HardLink -Path $Target -Target $src -ErrorAction Stop | Out-Null
+  }else{[IO.File]::Copy($src,$Target,$false)}
+ }
  Add-Type -AssemblyName System.IO.Compression.FileSystem
  Add-Type -AssemblyName System.IO.Compression
  foreach($asset in @('onnxruntime.dll','DirectML.dll')){
-  if(Test-Path -LiteralPath (Join-Path $RuntimeRoot $asset)){Copy-Item -LiteralPath (Join-Path $RuntimeRoot $asset) -Destination $portable -Force}
+  if(Test-Path -LiteralPath (Join-Path $RuntimeRoot $asset)){Copy-ImmutableResource014 (Join-Path $RuntimeRoot $asset) (Join-Path $portable $asset)}
   elseif(!(Test-Path -LiteralPath (Join-Path $portable $asset))){throw "Missing runtime asset: $asset"}
  }
  $licenses=@('docs\native-notices\ffmpeg.txt','docs\native-notices\torchfcpe.txt','docs\native-notices\rvc-pitch.txt','vendor\vst3\pluginterfaces\LICENSE.txt','vendor\mobile-rvc\LICENSE','vendor\mobile-rvc\RVC-MIT.txt','vendor\mobile-rvc\LICENSE-ContentVec','vendor\mobile-rvc\Apache-2.0.txt','vendor\ort\LICENSE','vendor\ort\ThirdPartyNotices.txt','vendor\ort\DirectML-License.txt','vendor\ort\DirectML-ThirdParty.txt','vendor\RVC-Realtime\LICENSE')
- Get-Content -LiteralPath $licenses | Set-Content -LiteralPath "$portable\LICENSE.txt" -Encoding utf8
- Get-Content vendor\miniaudio.h -Tail 48 | Add-Content -LiteralPath "$portable\LICENSE.txt"
+ $licenses+='docs\native-notices\GPL-3.0.txt'
+ Get-Content -Encoding UTF8 -LiteralPath $licenses | Set-Content -LiteralPath "$portable\LICENSE.txt" -Encoding utf8
+ Get-Content vendor\miniaudio.h -Tail 48 -Encoding UTF8 | Add-Content -Encoding UTF8 -LiteralPath "$portable\LICENSE.txt"
  Get-Content -LiteralPath 'docs\native-notices\GCC-RUNTIME.txt','docs\native-notices\mingw-w64.txt','docs\native-notices\winpthreads.txt' -ErrorAction SilentlyContinue | Add-Content -LiteralPath "$portable\LICENSE.txt" -Encoding utf8
  New-Item -ItemType Directory -Force -Path "$portable\tools","$portable\webui","$portable\models\rvc" | Out-Null
  Copy-Item -LiteralPath tools\import_voice.py,tools\rvc_train_worker.py,tools\speaker_index.py,tools\separate.py,tools\f0_worker.py,tools\rvc_model_tools.py -Destination "$portable\tools" -Force
  Copy-Item -LiteralPath vendor\mobile-rvc\synth_modules.py -Destination "$portable\tools\synth_modules.py" -Force
  New-Item -ItemType Directory -Force -Path "$portable\tools\ffmpeg" | Out-Null
- Copy-Item -LiteralPath tools\ffmpeg\ffmpeg.exe -Destination "$portable\tools\ffmpeg\ffmpeg.exe" -Force
+ Copy-ImmutableResource014 tools\ffmpeg\ffmpeg.exe "$portable\tools\ffmpeg\ffmpeg.exe"
  foreach($doc in @('MODEL_GUIDE.md','README.md','CHANGELOG.md',('CHANGELOG-'+$Version+'.md'),'README-FOR-GEMINI.md')){
   if(Test-Path -LiteralPath (Join-Path $PSScriptRoot $doc)){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $doc) -Destination $portable -Force}
   else{throw "Missing release document: $doc"}
  }
  $files=@('TimbreFacet.exe','TimbreFacetCore.dll','onnxruntime.dll','DirectML.dll','LICENSE.txt','MODEL_GUIDE.md','README.md','CHANGELOG.md',('CHANGELOG-'+$Version+'.md'),'README-FOR-GEMINI.md','tools\import_voice.py','tools\speaker_index.py','tools\separate.py','tools\f0_worker.py','tools\rvc_model_tools.py','tools\synth_modules.py','tools\rvc_train_worker.py','tools\ffmpeg\ffmpeg.exe')
- # rc.1 release documents are embedded in Setup and included in the portable tree.
- $releaseDocs=@('UI-DESIGN-0.1.4.md','FEATURE-MATRIX-0.1.4.md','TEST-REPORT-0.1.4.md','PERFORMANCE-0.1.4.md','MIGRATION-0.1.4.md','KNOWN-ISSUES-0.1.4.md')
+ # Release documents are embedded in Setup and included in the portable tree.
+ $releaseDocs=@('UI-DESIGN-0.1.4.md','FEATURE-MATRIX-0.1.4.md','TEST-REPORT-0.1.4.md','PERFORMANCE-0.1.4.md','MIGRATION-0.1.4.md','KNOWN-ISSUES-0.1.4.md','RC2-LICENSE-AUDIT.md','RC2-PROGRESS.md')
  New-Item -ItemType Directory -Force -Path "$portable\docs"|Out-Null
  foreach($doc in $releaseDocs){
   $srcDoc=Join-Path $PSScriptRoot "docs\$doc"
@@ -126,13 +146,16 @@ if($Stage -in 'All','Package','Installer'){
  }
  $weights=@('models\rvc\_base\content.onnx','models\rvc\_base\rmvpe.onnx','models\rvc\_base\fcpe.onnx')
  New-Item -ItemType Directory -Force -Path "$portable\models\rvc\_base"|Out-Null
- foreach($file in $weights){Copy-Item -LiteralPath $file -Destination (Join-Path $portable $file) -Force}
+ foreach($file in $weights){Copy-ImmutableResource014 $file (Join-Path $portable $file)}
  $files+=$weights
- # Pack the complete upstream RVC source tree (MIT, commit 81eed5e), without trimming: 283 source files + 10 assets files.
+ # Pack the complete upstream RVC source tree (MIT, commit 81eed5e), without trimming: 283 files including 10 assets.
  $upstream=Join-Path $PSScriptRoot 'webui\rvc_webui'
  if(!(Test-Path -LiteralPath $upstream)){throw "Missing upstream RVC source tree: $upstream"}
  $dstRoot=Join-Path $portable 'webui\rvc_webui'
- if(Test-Path -LiteralPath $dstRoot){Remove-Item -LiteralPath $dstRoot -Recurse -Force}
+ if(Test-Path -LiteralPath $dstRoot){
+  if((Get-Item -LiteralPath $dstRoot -Force).Attributes -band [IO.FileAttributes]::ReparsePoint){throw "Redirected WebUI output: $dstRoot"}
+  if(Get-ChildItem -LiteralPath $dstRoot -Force -Recurse -Attributes ReparsePoint | Select-Object -First 1){throw "Unexpected reparse point under $dstRoot"}
+ }
  New-Item -ItemType Directory -Force -Path $dstRoot | Out-Null
  $excludeSegments=@('.venv','__pycache__','logs','TEMP','.git')
  $sourceRel=@()
@@ -147,12 +170,15 @@ if($Stage -in 'All','Package','Installer'){
   if($item.PSIsContainer){New-Item -ItemType Directory -Force -Path $dst | Out-Null}
   else{
    New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($dst)) | Out-Null
-   Copy-Item -LiteralPath $item.FullName -Destination $dst -Force
+   if($parts[0] -eq 'assets' -or (Test-Path -LiteralPath $dst)){Copy-ImmutableResource014 $item.FullName $dst}
+   else{[IO.File]::Copy($item.FullName,$dst,$false)}
    $sourceRel+=('webui\rvc_webui\'+$rel)
   }
  }
  $sourceRel=$sourceRel|Sort-Object
  if($sourceRel.Count -ne 283){throw "Upstream source pack must contain exactly 283 files, got $($sourceRel.Count)"}
+ $stagedWebUI=@(Get-ChildItem -LiteralPath $dstRoot -Recurse -Force -File | ForEach-Object {$_.FullName.Substring($portable.Length+1)})
+ if(Compare-Object -ReferenceObject $sourceRel -DifferenceObject $stagedWebUI -CaseSensitive){throw 'Unexpected files in WebUI staging. Use a clean package output.'}
  $files+=$sourceRel
  $manifestLines=@('static class SourceManifest {',' public static string[] Names = new string[] {')
  foreach($rel in $sourceRel){$manifestLines+=('  "'+$rel.Replace('\','\\')+'",')}
@@ -165,6 +191,14 @@ if($Stage -in 'All','Package','Installer'){
  if(!(Test-Path -LiteralPath "$portable\runtime\python\python.exe")){throw 'Staged runtime python.exe missing'}
  $extra=@([IO.Directory]::GetFiles("$portable\assets\pymss_weights") | Where-Object {$_ -match '\.(ckpt|yaml)$'})
  if(($extra | Where-Object {$_ -like '*.ckpt'}).Count -ne 5){throw 'Missing separation weights'}
+ if($reuse){
+  foreach($part in @('PythonRuntime','SeparateWeights')){
+   $existing=Join-Path $reuse "TimbreFacet-$Version-$part-x64.zip"
+   $name=Join-Path $OutputRoot "TimbreFacet-$packageVersion-$part-x64.zip"
+   Copy-ImmutableResource014 $existing $name
+   Write-Host "Staged for full content verification: $name"
+  }
+ }else{
  # 2) Standalone runtime archive.
  & .\tools\runtime_archive.ps1 $portable $runtimeZip
  if(!(Test-Path -LiteralPath $runtimeZip)){throw 'Runtime archive missing'}
@@ -178,6 +212,7 @@ if($Stage -in 'All','Package','Installer'){
   }
  }finally{$warchive.Dispose()}
  if(!(Test-Path -LiteralPath $weightsZip)){throw 'Separation weights archive missing'}
+ }
  # 4) Resource-pack metadata compiled into Setup (name / bytes / SHA256 / uncompressed bytes).
  function Get-ZipUncompressed([string]$zipPath){
   $a=[System.IO.Compression.ZipFile]::OpenRead($zipPath)
@@ -215,18 +250,31 @@ static class Packs014 {
  $runtimeRel=@([IO.Directory]::GetFiles("$portable\runtime",'*',[IO.SearchOption]::AllDirectories) | Where-Object {$_ -notmatch '\\__pycache__\\|\.pyc$'} | ForEach-Object {$_.Substring($portable.Length+1)})
  $allFiles=@($files)+@($extra | ForEach-Object {$_.Substring($portable.Length+1)})+@($runtimeRel)
  $allFiles=$allFiles|Sort-Object -Unique
- if(Test-Path -LiteralPath $zip){Remove-Item -LiteralPath $zip -Force}
- $archive=[System.IO.Compression.ZipFile]::Open($zip,[System.IO.Compression.ZipArchiveMode]::Create)
+ if(Test-Path -LiteralPath $zip){throw "Refusing to replace $zip"}
+ $archivePath=$zip
+ if($env:TF_WINDOWS_ARCHIVE_DIR014){
+  $storage=(Resolve-Path -LiteralPath $env:TF_WINDOWS_ARCHIVE_DIR014).Path
+  $archivePath=Join-Path $storage ([IO.Path]::GetFileName($zip))
+  if(Test-Path -LiteralPath $archivePath){throw "Refusing to replace $archivePath"}
+ }
+ $archive=[System.IO.Compression.ZipFile]::Open($archivePath,[System.IO.Compression.ZipArchiveMode]::Create)
  try{
   foreach($file in $allFiles){
    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $portable $file),$file.Replace('\','/')) | Out-Null
   }
  }finally{$archive.Dispose()}
+ if($archivePath -ne $zip){
+  New-Item -ItemType SymbolicLink -Path $zip -Target $archivePath -ErrorAction Stop | Out-Null
+  Write-Host "Full portable ZIP stored at $archivePath"
+ }
  if(!(Test-Path -LiteralPath $zip)){throw 'Portable zip packaging failed'}
  Write-Host "Packaged $zip ($($allFiles.Count) entries)"
  $hashLines=@()
- foreach($item in @($zip,$setup,$runtimeZip,$weightsZip,(Join-Path $portable 'CHANGELOG.md'),(Join-Path $portable ('CHANGELOG-'+$Version+'.md')))){
-  if(Test-Path -LiteralPath $item){$hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $item).Hash.ToLowerInvariant();$hashLines += "$hash  $([IO.Path]::GetFileName($item))"}
+ $hashItems=@($zip,$setup,$runtimeZip,$weightsZip)+@($files | ForEach-Object {Join-Path $portable $_})+@($extra)
+ foreach($item in $hashItems){
+  $hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $item).Hash.ToLowerInvariant()
+  $relative=$item.Substring($OutputRoot.TrimEnd('\').Length+1).Replace('\','/')
+  $hashLines += "$hash  $relative"
  }
- $hashLines | Set-Content -LiteralPath (Join-Path $OutputRoot "SHA256-$packageVersion.txt") -Encoding utf8
+ [IO.File]::WriteAllLines((Join-Path $OutputRoot "SHA256-$packageVersion.txt"),[string[]]$hashLines,(New-Object Text.UTF8Encoding($false)))
 }

@@ -8,7 +8,7 @@ usage: python tools/stage_runtime.py <portable-root> [--weights]
 Prints a one-line summary and fails with a non-zero exit code on incomplete input.
 """
 from pathlib import Path
-import os, sys, shutil
+import os, sys, shutil, tempfile
 
 root = Path(__file__).resolve().parents[1]
 venv = root / 'webui/rvc_webui/.venv'
@@ -31,17 +31,31 @@ if not (base / 'python.exe').exists():
     fail('base CPython home missing: ' + str(base))
 
 
+def private_config(path, content):
+    # Never edit a hard-linked Python configuration in place.
+    if path.is_file() and path.read_text(encoding="utf-8") == content and path.stat().st_nlink == 1:
+        return
+    with tempfile.TemporaryDirectory(dir=path.parent) as work:
+        tmp = Path(work) / path.name
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, path)
+
+
 def stage(src, output, link=False):
     copied = linked = 0
     for path, dirs, files in os.walk(src):
         dirs[:] = [n for n in dirs if n != '__pycache__']
         folder = output / Path(path).relative_to(src)
+        if folder.resolve() != folder.absolute():
+            fail('redirected staging directory: ' + str(folder))
         folder.mkdir(parents=True, exist_ok=True)
         for name in files:
             if name.endswith(('.pyc', '.part')) or name in ('pyvenv.cfg', '.lock'):
                 continue
             p = Path(path) / name
             q = folder / name
+            if q.is_symlink() or p.is_symlink():
+                fail('unexpected link in staging: ' + str(q))
             if q.exists() and not link and p.stat().st_size == q.stat().st_size and p.stat().st_mtime_ns == q.stat().st_mtime_ns:
                 copied += 1
                 continue
@@ -67,11 +81,9 @@ def stage(src, output, link=False):
 base_copied, _ = stage(base, dst)
 venv_copied, venv_linked = stage(venv, dst, link=True)
 pth = dst / 'python312._pth'
-if not pth.exists():
-    pth.write_text('python312.zip\n.\nDLLs\nLib\nLib/site-packages\nimport site\n')
+private_config(pth, 'python312.zip\n.\nDLLs\nLib\nLib/site-packages\nimport site\n')
 cfg = 'include-system-site-packages = false\nversion = 3.12\n'
-if not (dst / 'pyvenv.cfg').exists() or (dst / 'pyvenv.cfg').read_text() != cfg:
-    (dst / 'pyvenv.cfg').write_text(cfg)
+private_config(dst / 'pyvenv.cfg', cfg)
 if not (dst / 'python.exe').exists():
     fail('staged python.exe missing: ' + str(dst))
 

@@ -10,6 +10,26 @@
 #include <cstdint>
 #include "stream084.hpp"
 namespace isolated084 {
+// Only live audio threads request the standard Windows Audio task. Keep the
+// existing priority if MMCSS is absent, and leave the task on this same thread.
+struct AudioTask014 {
+ using Start=HANDLE(WINAPI*)(LPCWSTR,LPDWORD);
+ using End=BOOL(WINAPI*)(HANDLE);
+ HMODULE avrt=nullptr;
+ HANDLE task=nullptr;
+ End revert=nullptr;
+ AudioTask014(){
+  avrt=LoadLibraryExW(L"avrt.dll",nullptr,LOAD_LIBRARY_SEARCH_SYSTEM32);
+  if(!avrt)return;
+  auto start=reinterpret_cast<Start>(GetProcAddress(avrt,"AvSetMmThreadCharacteristicsW"));
+  revert=reinterpret_cast<End>(GetProcAddress(avrt,"AvRevertMmThreadCharacteristics"));
+  DWORD index=0;
+  if(start&&revert)task=start(L"Audio",&index);
+ }
+ ~AudioTask014(){if(task)revert(task);if(avrt)FreeLibrary(avrt);}
+ AudioTask014(const AudioTask014&)=delete;
+ AudioTask014& operator=(const AudioTask014&)=delete;
+};
 struct Handle {
  HANDLE h=nullptr;
  ~Handle(){if(h)CloseHandle(h);}
@@ -57,7 +77,11 @@ struct Bridge {
  ~Bridge(){
   if(!process.h)return;
   if(view.p&&request.h){view.p->stop=1;SetEvent(request.h);}
-  if(WaitForSingleObject(process.h,250)!=WAIT_OBJECT_0)TerminateProcess(process.h,7);
+  // A Python F0 worker may take up to 300 ms to drain after its pipe
+  // closes. Give the healthy child time to release it and the GPU sessions.
+  // Faulted/in-flight requests keep the existing kill deadline.
+  DWORD grace=view.p&&view.p->ack==seq&&!view.p->error&&actualF0>=4?800:250;
+  if(WaitForSingleObject(process.h,grace)!=WAIT_OBJECT_0)TerminateProcess(process.h,7);
  }
  void wait(DWORD timeout){
   HANDLE events[]={process.h,response.h};

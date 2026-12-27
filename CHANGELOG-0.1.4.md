@@ -1,4 +1,13 @@
-# TimbreFacet [0.1.4] — 0.1.4-rc.1
+# TimbreFacet [0.1.4] — 0.1.4-rc.2
+
+## 0.1.4-rc.2 回归修复、音频调度与发布工程加固（2026-12-27）
+
+- 纳入 e5277ce..8a978b4 九个修复提交：Setup 受管载荷校验与可恢复迁移事务；数据集副本源树外计划/校验/取消与链接穿越拒绝；任务历史筛选清理确认与持久化；Setup 清单强制版本化 CHANGELOG；音色库共享资产保护与分类/搜索动作；训练索引绑定同一 voice graph 与共享导出安全替换；生产 IPC 队列定时哈希回放测试；分析 scope 全样本保留/有界后台/时间顺序 FFT-F0；裁切控件恢复、撤销历史保留、急停自有 WPF 窗口。
+- 实时/原生：`AudioTask014` 为实时 worker、IPC 回放与推理子进程申请 MMCSS `Audio` 任务（失败保持原优先级）；`tools\f0_worker.py --notify-event <HANDLE>` 在结果 flush 后发自动复位事件，原生端改为等待事件/子进程而非固定轮询，并检查管道写入字节数；GPU 上 Harvest/CREPE Python F0 与 encoder 并行；健康 Python F0 子进程关闭宽限 250→800 ms。
+- 发布工程：`build.ps1` 拒绝覆盖已有 `RELEASE-MANIFEST.md` 的 OutputRoot；`TF_REUSE_PACKS014` 复用 rc.1 只读 Runtime/Weights 归档并硬链接同卷不可变资源；`TF_WINDOWS_ARCHIVE_DIR014` 将完整 ZIP 重定向到其他卷并建符号链接；`SHA256-0.1.4.txt` 扩展为归档+Setup+全部内嵌文件+分离权重的逐项清单；`stage_runtime.py` 用临时文件+`os.replace` 写 `python312._pth`/`pyvenv.cfg`，不原地改硬链接；`installer_catalog014.py` 完整核对暂存文件集合、归档条目/文件名/链接与原子写入。
+- 许可：新增 `docs\native-notices\GPL-3.0.txt`（GPLv3 全文）与 `docs\RC2-LICENSE-AUDIT.md`（FFmpeg 9.1-essentials_build-www.gyan.dev 实测哈希/配置/来源）；`LICENSE.txt` 拼接 GPLv3；`docs\RC2-LICENSE-AUDIT.md` 随免安装版与 Setup 文档发布。
+- 文档：更新 README、CHANGELOG、FEATURE-MATRIX、TEST-REPORT、PERFORMANCE、MIGRATION、KNOWN-ISSUES、UI-DESIGN；新增 `docs\RC2-PROGRESS.md` 与 `docs\rc2\screenshots\` 12 张实测截图。
+- 本地验收（详见 `docs\TEST-REPORT-0.1.4.md` 第 5 节）：Native/App/Installer 编译 exit 0；check_sync、host_protocol 7/7、rvc_math、unittest 14、ui014（标题 0.1.4-rc.2）、studio014、analysis014、train014、library014、task014、creator014（101 PASS）、setup014、dataset014、history014、library_safety014、scope014、alias014、desktop014、offline_cli、f0_fallback、protect、auto_index、base_filter、native_inference、catalog 负向 fixture 全部通过；IPC FCPE 20 s/90 ms 与 CREPE 20 s/140 ms 通过（MMCSS priority=13、child exit_code=0）；Harvest 20 s/140 ms 与 5 s/90 ms 均未达标（exit 8/18，超预算/欠载/fault8）；完整 Setup 静默安装与真实训练未在 rc.2 重跑（磁盘/耗时边界）。最终产物字节数/SHA 与 ZIP 校验见 `release\0.1.4-rc.2\RELEASE-MANIFEST.md`。
 
 ## 0.1.4-rc.1 综合优化、完整回归与离线发布准备（2026-12-24）
 

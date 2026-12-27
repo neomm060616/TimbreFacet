@@ -1,4 +1,6 @@
-# TimbreFacet 0.1.4-rc.1 已知问题与未验证边界
+# TimbreFacet 0.1.4-rc.1 / rc.2 已知问题与未验证边界
+
+> 第 1–4 节为 2026-12-24 的 **rc.1** 记录（保留原文）；**rc.2 新增/仍存在的边界见第 5 节（2026-12-27）**。
 
 2026-12-24 · 按“已实现未实测 / 测试失败 / 设备限制 / 未完成”分类；不把未测写成通过。环境：Windows 11 x64（中文，代码页 936）、.NET Framework 4.8、RTX 4060 Laptop（DirectML）、Realtek 内置麦克风、SAPI Huihui/Zira、VB-Audio Virtual Cable 已安装（未做路由验收）。
 
@@ -57,3 +59,35 @@
 - 单文件 Setup 受 PE/编译器资源体积限制，不内嵌 7.26 GB Python 运行库与 3.83 GB 分离权重；rc.1 采用“Setup.exe + 同目录/上级目录 PythonRuntime ZIP + SeparateWeights ZIP”的离线方案，由 Setup 校验 SHA256 后自动解压，不需要用户手动解压、配置 Python 或联网。分发时须保持 `TimbreFacet-0.1.4-rc.1-…` 三个文件在同一发布目录（Setup 位于 `安装包\`，资源包位于其上级 `0.1.4\`；或把三个文件放到同一文件夹）。
 - `workbenchPage014()` 中的 TTS/人声分离分支与 `InferencePage.modelLibraryPage()` 旧卡片页已不被导航路由，作为遗留代码保留（不影响功能，未删除以免破坏旧探针的反射/资源假设）；`workbenchPage014` 仅由 `modelToolsPage014()` 调用，已由 `task014` 验证第 11 页操作下拉为 merge/extract/info/inspect。
 - 旧 `tools/install_rvc_env.py` 的硬编码开发路径已改为按脚本位置推导（仅开发依赖安装工具，不随发行包）。
+
+## 5. rc.2 已知问题 / 未验证边界（2026-12-27）
+
+### 5.1 测试失败 / 性能不达标（如实记录）
+
+- **Python F0 Harvest 实时吞吐不足**：IPC 回放（真实 `AiWorker` 队列 + Bridge + QA_RC2 + DirectML）：
+  - 20 s / 140 ms：完成 142 块，`over_budget=15 underruns=2 stalled_samples=480 fault=0`，脚本结果 `INCOMPLETE`（exit 8）；单帧约 127–156 ms，超出 140 ms 预算。
+  - 5 s / 90 ms：1.09 s 后 `fault=8`，`over_budget=5 underruns=3 stalled_samples=4560`，exit 18。
+  - 判断：pyworld Harvest 的 Python/CPU 侧吞吐不满足当前 90/140 ms 实时预算；rc.2 的 MMCSS、notify-event、并行 encoder、800 ms 关停宽限均已生效（子进程 `exit_code=0`，无崩溃），但无法把 Harvest 算进实时达标。
+- **Python F0 CREPE**：140 ms / 20 s 回放通过（142 块、over=0、under=0、fault=0、child exit 0）；90 ms 分块未通过（WIP 留存 `short-rc2a.out`：3.88 s 后 fault8，child exit 7）；冷启动约 24.8 s，首次进实时有明显等待。未测 CPU 后端。
+- **Setup 完整静默安装未在 rc.2 重跑**：本机 C 盘可用约 14.4 GB、E 盘约 5 GB（最终构建后剩余更少），完整安装需求约 13 GB+ 且会占用系统盘；rc.2 以 `tests\setup014.ps1`（真实 `SetupDeployment014`/`SetupTransaction014` + `installer_catalog014.py`，10 PASS）与最终 Setup 内嵌 `Packs014` 元数据/外部 ZIP 的字节与 SHA256 核对替代。Setup 图形点击、`/remove` 交互、真实旧版原地升级仍未重验。
+- **真实训练未在 rc.2 重跑**：`tests\test_native_training.ps1`（40k/v2/F0/1 epoch）与多说话人/48k/32k/v1/续训等仍需重跑；rc.2 训练相关改动由 `alias014`（真实 rc2_multi 训练图 speaker 0/1 索引绑定，8 PASS）与 `tests.test_export014`（2 项隔离导出单测）覆盖，不据此声称完整训练链路退出码已复验。
+- **`tests\ui014.ps1` 首次失败为环境残留**：旧 rc.1 `TimbreFacet.exe` 进程占用单实例 mutex，清理后重跑 PASS；若 CI/本机再次出现 `startup timeout`，先检查残留 `TimbreFacet.exe`。
+- **`tests\scope014.ps1` 参数要求**：`-OutputWav` 必须是已存在的 WAV（探针用于 In/Out 两路对照）；首次误传新路径导致 `Resolve-Path` 失败，非产品问题。
+
+### 5.2 仍未实测 / 设备限制
+
+- 真实物理多显示器/DPI、高对比度、触摸/手写笔；`desktop014` 只验证逻辑 DIP 与 WPF 控件裁切。
+- Voicemeeter/CABLE 端到端路由、真实麦克风→耳机延迟、耳返/外发环回、USB/蓝牙声卡。
+- 8 小时/24 小时实时长稳与内存/句柄增长曲线；`stream_soak` 共享内存回放。
+- GPU 使用率/显存遥测不可用；仅一块 RTX 4060 Laptop（DirectML）实测。
+- 完整音质评估（主观/ASR/SDR）、全部音色/全部 TTS 语音、全部五个人声分离模型的 SDR。
+- 完整多说话人/多规格训练与训练取消计时、模型工具 UI 全点击流、音色库收藏/封面/物理删除等交互（rc.1 未测项仍保留）。
+- 正式代码签名、安装包签名、杀毒软件兼容性、Windows 10 实机。
+- 分卷 ZIP 生成/合并未实测（rc.2 完整 ZIP 单卷存放于 C 盘归档目录，发布目录符号链接；拷贝分发时需复制目标文件）。
+
+### 5.3 rc.2 环境/打包边界
+
+- E 盘余量不足（最终构建前约 5–6 GB）：rc.2 使用 `TF_REUSE_PACKS014='...\release\0.1.4'` 复用 rc.1 的 PythonRuntime/SeparateWeights 归档并硬链接同卷不可变资源；用 `TF_WINDOWS_ARCHIVE_DIR014='C:\TimbreFacet-0.1.4-rc.2-archive'` 把完整 Windows ZIP 写到 C 盘，`release\0.1.4-rc.2\TimbreFacet-0.1.4-Windows-x64.zip` 为符号链接。**复制/移动发布目录时需复制链接目标实际文件**。
+- `release\0.1.4\` 的 rc.1 产物保持只读未覆盖；`release\0.1.4-rc.2\` 为独立目录。已发布目录因 `RELEASE-MANIFEST.md` 存在而被 `build.ps1` 拒绝重写。
+- 完整 Windows ZIP 为单卷 7.9 GB 级归档，FAT32 单文件 4 GB 限制不适用；分卷方案说明沿用 rc.1 MANIFEST（不在本次重复测试）。
+- FFmpeg 为 GPLv3 二进制（`ffmpeg 9.1-essentials_build-www.gyan.dev`，`--enable-gpl --enable-version3`）；GPLv3 全文已并入 `LICENSE.txt`，对应源码获取方式与真实哈希见 `docs\RC2-LICENSE-AUDIT.md`；随包不含 FFmpeg 源码。

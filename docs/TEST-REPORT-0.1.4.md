@@ -1,4 +1,6 @@
-# TimbreFacet 0.1.4-rc.1 综合审计与回归测试报告
+# TimbreFacet 0.1.4-rc.1 / rc.2 综合审计与回归测试报告
+
+> 本文件第 0–4 节为 2026-12-24 的 **rc.1** 记录（保留原文）；**rc.2 的修复、真实测试与未实测项见第 5 节（2026-12-27）**。rc.2 最终发布产物字节数/SHA256/ZIP 校验见 `release\0.1.4-rc.2\RELEASE-MANIFEST.md`。
 
 2026-12-24 · 分支 `feature/ui-0.1.4`，起点 HEAD `b5a5d50`（alpha.6），rc.1 修订后本地提交见最终 git 记录。仅在本地构建/验收；未 push、未创建远端 Tag、未发布 Release；未改动 `TimbreFacet-0.1.3-dev` 与 `0.1.2` 原工程/归档（对 0.1.3 只做了读取与临时目录复制）。
 环境：Windows 11 x64 中文（ACP 936）、Windows PowerShell 5.1 + PowerShell 7、.NET Framework 4.8、MinGW-w64 g++、系统 Python（unittest）、RTX 4060 Laptop（DirectML）、Realtek 内置麦克风、SAPI Huihui/Zira。
@@ -178,3 +180,66 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Stage All -Vers
 ```
 
 产物清单、逐项字节数、SHA256、ZIP CRC 校验、WebUI 283 文件/10 assets 核对、runtime/pymss 权重/ffmpeg/_base 核对、Setup 静默安装（`/currentUser`）到隔离目录后文件哈希比对与清理结果，见 `release\0.1.4\RELEASE-MANIFEST.md`（构建后生成/更新）。本报告不预写尚未执行的校验结论。
+
+## 5. rc.2 回归与审计（2026-12-27）
+
+### 5.1 范围与构建
+
+- 代码起点 `8a978b4` + 本批 rc.2 WIP（`build.ps1`、`src/ai_worker.hpp`、`src/bridge084.hpp`、`src/inference084.hpp`、`src/python_f0.hpp`、`src/rvc.hpp`、`tests/ipc014.cpp`、`tools/f0_worker.py`、`tools/installer_catalog014.py`、`tools/stage_runtime.py`）；WIP 意图与完整性审计见 `docs/RC2-PROGRESS.md`。未修改 0.1.2/0.1.3，未覆盖 `release\0.1.4`。
+- Windows PowerShell 5.1 显式参数编译：`-Stage Native`、`-Stage App`、`-Stage Installer` 均 exit 0（暂存目录 `build\rc2\stage-release`，`-OutputRoot/-RuntimeRoot/-CredentialRoot` 全部显式）。App 仅既有 CS1998/CS0219/CS0649/CS0169/CS0414 警告；Native 无新增警告；`build.ps1` 保持 UTF-8 BOM（`EF BB BF`）。
+- 完整回归在暂存 rc.2 构建上执行；最终发布用同一源码重新 `-Stage All` 构建到 `release\0.1.4-rc.2`，最终 ZIP/Setup/关键文件复验记录在 `release\0.1.4-rc.2\RELEASE-MANIFEST.md`。
+- 测试环境：Windows 11 x64 中文、PowerShell 5.1、.NET Framework 4.8、MinGW g++、系统 Python 3.15（unittest）、随包 Python 3.12.16、RTX 4060 Laptop（DirectML）、SAPI Huihui/Zira。`TF_PORTABLE` 指向 rc.2 暂存便携版；测试用 QA 模型只在暂存目录硬链接，不进入最终发行包。
+
+### 5.2 全部通过的测试（真实 exit 码）
+
+| 命令/探针 | 结果 | 关键真实输出 |
+|---|---|---|
+| `powershell -File tools\check_sync.ps1` | exit 0 | `check_sync OK: VERSION=0.1.4 workbench sha256=90a71cc4b5fd6b58cf6c1f668708c95679ff54c39f346cc1cd716559faf4f9ea` |
+| `powershell -File tests\host_protocol.ps1` | exit 0（7/7 PASS） | hello/format/block、start+四环块、重复命令缓存、紧急停止、过期 revision、紧急后启动、identity 不匹配 |
+| `g++ -std=c++17 -O2 tests\test_rvc_math.cpp` + 运行 | exit 0 | `PASS rvc math: protect=0.50 zero diff, protect=0 keeps orig, indexRadius fallback, missing rmvpe -> PM` |
+| `python -m unittest tests.test_workbench tests.test_import_voice_cli tests.test_export014` | exit 0 | `Ran 14 tests in 1.527s` / `OK` |
+| `tests\ui014.ps1` | exit 0（重跑 35.33 s） | `PASS actual Main entry title=音棱 TimbreFacet 0.1.4-rc.2 splash=True elapsed_ms=1166 working_set=154324992`；`splash=False elapsed_ms=699 working_set=150425600`；全部布局/主题/导航/配置段 PASS |
+| `tests\studio014.ps1` | exit 0 | expert live mode / preset saved / A/B swap / console page / closed |
+| `tests\analysis014.ps1` | exit 0 | `display F0 on reference tones 440.367 / 657.5342`、FFT 4096 Hamming、静音 NaN、控件渲染 |
+| `tests\train014.ps1` | exit 0 | workbench opens、dataset scan valid wav 1s、project saved |
+| `tests\library014.ps1` | exit 0 | single/multi/broken scan、card view、broken diagnostic、search/filter |
+| `tests\task014.ps1` | exit 0 | 任务状态/重试/失败释放/互斥/面板渲染 PASS |
+| `tests\creator014.ps1`（默认） | exit 0（19.71 s） | 101 行 PASS、0 FAIL；真实 MediaPlayer/SAPI/分段合并/隔离副本/单次+批量+取消/pymss 分离；TTS→RVC `4.173 秒 · 峰值 -1.03 dB · RMS -19.18 dB · 3385 ms · F0 PM` |
+| `tests\test_config_migration014.ps1` | exit 0 | fresh/0.1.3 只读迁移/损坏 JSON/26→29/中文空格路径 |
+| `tests\setup014.ps1`（受管载荷、迁移事务 fixture） | exit 0 | 10 PASS：锁定载荷保留、重复移除重试、提交前/后退出恢复、硬链接/符号链接/修改文件保护、隔离 HKCU/卸载/用户数据 |
+| `tests\dataset014.ps1` | exit 0 | 14 PASS：锁定失败、已存在目标、无效输入、junction/symlink 拒绝、原文件哈希保持 |
+| `tests\history014.ps1` | exit 0 | 30 PASS：筛选清理后副本保留、重启仍干净、输出存在 |
+| `tests\library_safety014.ps1` | exit 0 | 23 PASS：搜索/卡片列表/隐藏保留文件/实时与离线应用 |
+| `tests\scope014.ps1` | exit 0 | `FAILURES=0`；`analysis timings n=90 mean_ms=1.096 p95_ms=1.497`；900 包无 gaps、回绕无旧样本、队列有界并报告丢弃 8 包 |
+| `tests\alias014_probe`（含真实 rc2_multi/rc2_multi_s1） | exit 0 | 8 PASS：speaker 0/1 各绑定同 voice graph 的 `features.f32`（838,656 B） |
+| `tests\desktop014.ps1` | exit 0 | 63 PASS、`FAILURES=0`：裁切控件、六种 F0 下拉、最大化/简洁模式/训练操作/分析控件 |
+| `tests\test_offline_cli.ps1` | exit 0 | `pitch0=0 pitch4=4 f0Used=pm protect=0.33 size0=576044 size4=576044` |
+| `tests\test_f0_fallback.ps1` | exit 0 | `corrupt/missing rmvpe -> f0Used=pm, fallback=True, output=576044 bytes` |
+| `tests\test_protect_steps.ps1` | exit 0 | `steps=51 rounded=29` |
+| `tests\test_auto_index.ps1` | exit 0 | valid features.f32 binds; invalid size clears |
+| `tests\test_base_filter.ps1` | exit 0 | `baseFiltered=True`、Setup dynamic CHANGELOG name |
+| `tests\test_native_inference.ps1 -InputWav build\speech.wav` | exit 0 | `完成 · 6.000 秒 · 峰值 -3.26 dB · RMS -19.37 dB · 4712 ms · F0 PM · 输出 48000 Hz`；`outputExists=True size=576044` |
+| `tests\build_ipc014.ps1` | exit 0 | 编译生产 `AiWorker` 队列/Bridge 回放 host 并记录源/二进制 SHA256 CSV |
+| IPC 回放 FCPE 20 s / 90 ms | exit 0 | `SCHEDULER replay_mmcss=1 priority=13`；`READY ... gpu=1 hop=4320 init_s=4.0593`；`END ... elapsed_s=20.029931 runs=222 over_budget=0 underruns=0 stalled_samples=0 fault=0 ... peak=0.879965 late_wakes=0 max_wakeup_ms=1.897400`；`CLOSE ... exit_code=0 result=COMPLETE` |
+| IPC 回放 CREPE（Python F0）20 s / 140 ms | exit 0 | `READY ... hop=6720 init_s=24.83`；`SCHEDULER replay_mmcss=1 priority=13`；`END ... elapsed_s=20.000087 runs=142 stats=142,89.179093,90.651802,92.802002,93.191597,0,0 over_budget=0 underruns=0 stalled_samples=0 fault=0 ... peak=0.865217 late_wakes=0`；`CLOSE ... exit_code=0 result=COMPLETE` |
+| 打包暂存构建（`-Stage Installer`，`TF_REUSE_PACKS014=release\0.1.4`） | exit 0 | `staged ... base_copied=2820 venv_files=29465 venv_linked=29465 weights_files=0 weights_linked=9`；`Setup verified content inventory: 32607 files`；Setup 编译成功 |
+| `installer_catalog014.py` 负向 fixture | exit 0 | 合法 3 文件 exit 0；暂存多文件→`pack omitted staged files`；归档多条目→`ValueError: runtime/python/ghost.py` |
+| 硬链接配置保护 | PASS | 暂存 `python312._pth` / `pyvenv.cfg` 的 `fsutil hardlink list` 各只返回暂存路径（nlink=1）；源 venv `pyvenv.cfg` 保持 uv 原文（SHA256 `e7e5fd341f1e6d2cb6950b557508d24ed8c67f8bf8dd6cde51cbc9b8fefdc0ab`） |
+
+### 5.3 rc.2 失败项（如实记录）
+
+| 项目 | 结果 | 现象与判断 |
+|---|---|---|
+| IPC 回放 Harvest 20 s / 140 ms | exit 8（INCOMPLETE） | `runs=142 over_budget=15 underruns=2 stalled_samples=480 fault=0`；`CLOSE ... exit_code=0 result=INCOMPLETE`。子进程正常退出、无崩溃，但 pyworld Harvest 单帧 127–156 ms 超过 140 ms 预算。 |
+| IPC 回放 Harvest 5 s / 90 ms | exit 18 | `runs=8 over_budget=5 underruns=3 stalled_samples=4560 fault=8`；`CLOSE ... exit_code=0 result=INCOMPLETE`；`fault8 ... wakeup_late_ms=0.1724`。90 ms 预算下吞吐不足触发队列故障保护。 |
+| IPC 回放 Harvest 60 s / CREPE 90 ms（WIP 留存） | 失败 | `build\rc2\short-rc2a.out`：Harvest 1.0 s 即 fault8；CREPE 90 ms 3.88 s fault8、child exit 7。CREPE 在 140 ms 分块下 rc.2 重跑通过。 |
+| `tests\ui014.ps1` 首次运行 | exit 1（环境残留） | 19:50 启动的 rc.1 测试进程 `release\免安装版\免安装版\TimbreFacet.exe`（PID 29924）占用单实例 mutex，`startup014_probe` 等待主窗口超时；结束该残留进程后重跑 exit 0。非 rc.2 产品缺陷。 |
+| `tests\scope014.ps1` 首次调用 | exit 1（调用参数） | 未传已存在的 `-OutputWav`，脚本第 11 行 `Resolve-Path` 失败；改用已存在的 `build\rc2\after-first\inferred.wav` 重跑 exit 0。 |
+
+### 5.4 rc.2 未实测/未重跑
+
+- 真实训练 `tests\test_native_training.ps1`（40k/v2/F0/1 epoch 等）未在 rc.2 重跑；rc.2 训练改动由 `alias014`（真实训练图索引绑定）与 `tests.test_export014` 覆盖，rc.1 记录见第 2.5 节。
+- 真实麦克风 `tests\live_probe.ps1`、8h/24h 长稳、Voicemeeter/CABLE 端到端、`stream_soak` 未在 rc.2 重跑。
+- Setup 完整静默安装（约 13 GB 解压）未在 rc.2 重跑（本机磁盘不足）；以 `setup014` fixture 与最终 Setup 内嵌 `Packs014` 元数据/外部 ZIP 核对替代，详见 MANIFEST。
+- Python F0 CPU 后端、多模型并发、长时回放下的事件/句柄行为未测。
+- 完整 Windows ZIP 的 CRC/关键文件检查在最终发布构建后执行，结果见 `release\0.1.4-rc.2\RELEASE-MANIFEST.md`。

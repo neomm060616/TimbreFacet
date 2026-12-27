@@ -1,6 +1,6 @@
-# TimbreFacet 0.1.4-rc.1 配置迁移与兼容说明
+# TimbreFacet 0.1.4-rc.1 / rc.2 配置迁移与兼容说明
 
-2026-12-24 · 证据：`tests/test_config_migration014.ps1`（rc.1 新增，全部 PASS）与 `tests/test_config_migration.ps1`（既有链式迁移，PASS）。所有测试使用 `build/rc1-config-*` 隔离 home，不读写用户真实配置目录。
+2026-12-24（rc.1）/ 2026-12-27（rc.2） · 证据：`tests/test_config_migration014.ps1`（rc.2 重跑全部 PASS）、`tests/setup014.ps1`（Setup 迁移事务 fixture，rc.2 PASS）与 `tests/test_config_migration.ps1`（既有链式迁移，rc.1 PASS，rc.2 未改该链路）。测试使用隔离 home，不读写用户真实配置目录。**rc.2 兼容性变化见文末第 6 节。**
 
 ## 1. 数据目录与首次启动
 
@@ -42,3 +42,12 @@
 - 未测试 0.1.1 独立目录（脚本覆盖 0.1.3/0.1.2/0.1.0 与无配置）；`Entry` 中 0.1.1 分支按同一代码路径处理但未单独造样本。
 - 未测试 0.1.3 含真实自定义皮肤图片（`customSkin.imageData/imageKey`）的迁移渲染；只测了 `ThemeImages` 文件复制与 palette/dark。
 - 未测试损坏配置中“字段级修复成功”分支（本轮只覆盖 JSON 不可解析与 26 槽自动迁移两种）。
+
+## 6. rc.2 迁移/兼容增量（2026-12-27）
+
+- 用户配置的数据目录、`preferences.json` 字段与 0.1.3/0.1.2/0.1.0 只读迁移逻辑未改变；rc.2 重跑 `tests\test_config_migration014.ps1` 全部 PASS（fresh、0.1.3 迁移与备份字节一致、损坏 JSON 保留原件、26→29 槽、中文/空格路径保存）。
+- `tests\test_config_migration.ps1` 旧链式迁移本轮未重跑（脚本未改、逻辑未改）；rc.2 没有新增配置字段到 runtime，`RELEASE_STAGE=rc.2` 不改变 `%LOCALAPPDATA%\TimbreFacet\0.1.4\...` 数据目录。
+- 安装器目录迁移（旧安装目录→新安装目录）改为 `SetupDeployment014`/`SetupTransaction014` 的受管载荷校验 + 可恢复提交，不覆盖用户配置/模型；`tests\setup014.ps1` 10 PASS 覆盖：锁定载荷保留并记录、重复移除/重试、提交前进程退出不破坏旧安装、提交后重启恢复、硬链接/符号链接/被修改文件保护、隔离 HKCU 下快捷方式/卸载/用户数据保留。
+- 数据集副本新增 `DatasetCopy014`：副本计划/校验/取消在源树外进行，拒绝 junction/symlink 穿越、源树内目标、已存在目标；`tests\dataset014.ps1` 14 PASS。副本位置仍为 `Documents\TimbreFacet\0.1.4\{Guest|Account}\DatasetCopies` 约定下的安全目标。
+- 训练导出的 speaker 索引绑定改为同一 voice graph（`<experiment>_s<ID>` sibling 必须与主模型 `voice.onnx` 为同一硬链接/文件，且 speakerId/speakerCount 匹配）；`alias014` 与 `tests.test_export014` PASS。旧 0.1.3 导出的独立 `features.f32` 仍按原规则读取，迁移无额外步骤。
+- 安装/运行目录：rc.2 交付使用新发布目录 `release\0.1.4-rc.2\`，不覆盖 `release\0.1.4\` 的 rc.1 记录；用户已有的 0.1.4 配置目录与模型目录不受发布目录变化影响。`release\0.1.4-rc.2\TimbreFacet-0.1.4-Windows-x64.zip` 在本机是指向 C 盘归档目录的符号链接（详见 MANIFEST）。

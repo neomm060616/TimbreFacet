@@ -46,6 +46,7 @@ struct AiWorker {
     isolated084::Bridge model(quit);model.start(runtime,dir);
     auto stream=[&](auto& model){
     SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
+    isolated084::AudioTask014 audioTask;
     processId=GetProcessId(model.process.h);
     gpu=model.gpu;hop=model.hop;preload=(gpu?hop/48+(hop==3360?65:95):400)+int(knobs[Reserve]);
     vector<float> in(hop),out(hop);

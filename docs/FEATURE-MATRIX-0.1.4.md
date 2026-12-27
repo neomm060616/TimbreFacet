@@ -1,7 +1,7 @@
-# TimbreFacet 0.1.3 → 0.1.4 功能与测试状态矩阵
+# TimbreFacet 0.1.3 → 0.1.4 功能与测试状态矩阵（rc.1 + rc.2）
 
-2026-12-24 · 状态口径：**已实现且测试通过** / **已实现未实测** / **测试失败** / **设备限制** / **未完成**。
-“通过”均指本机 0.1.4-rc.1 源码（HEAD b5a5d50 + rc.1 修订）构建产物的真实运行结果；命令与输出摘要见 `docs/TEST-REPORT-0.1.4.md`。
+2026-12-24（rc.1）/ 2026-12-27（rc.2） · 状态口径：**已实现且测试通过** / **已实现未实测** / **测试失败** / **设备限制** / **未完成**。
+“通过”指本机 0.1.4 相应阶段源码构建产物的真实运行结果；A–G 节为 rc.1 基线（HEAD b5a5d50 + rc.1 修订），**rc.2 增量与最新状态见文末 H 节**；命令与输出摘要见 `docs/TEST-REPORT-0.1.4.md` 第 1–4 节（rc.1）与第 5 节（rc.2）。
 
 ## A. 外壳、导航、主题与配置
 
@@ -84,3 +84,26 @@
 | Setup 离线安装 | 嵌入主程序/WebUI/_base，需手动解压 runtime 与复制 assets | 嵌入主程序/docs/tools/_base/WebUI；自动校验并解压同目录/上级目录的两个资源包到安装目录；支持 `/currentUser <dir>` 静默安装、卸载清理清单 | 构建并测试（结果见 RELEASE-MANIFEST） |
 | SHA256 清单 | 有 | 覆盖 ZIP/Setup/runtime/权重包与关键产物 | 同上 |
 | 第三方许可/权重来源 | 有 | 保留 LICENSE.txt 汇总 + docs/native-notices；权重来源见 `docs/pymss-sha256.txt` 与 manifest | 同上 |
+
+## H. rc.2 增量（2026-12-27，HEAD 8a978b4 + rc.2 WIP）
+
+| 功能/修复 | 状态 | 证据 / 边界 |
+|---|---|---|
+| Setup 受管载荷校验 + 可恢复迁移事务 | 已实现且测试通过 | `tests\setup014.ps1` 10 PASS（锁定载荷、提交前后退出恢复、硬链接/符号链接/修改文件保护、隔离 HKCU 卸载）；完整 13 GB 静默安装未重跑 |
+| 部署清单强制当前版本 CHANGELOG、完整文件集合/名称/链接校验 | 已实现且测试通过 | `installer_catalog014.py` 暂存构建 `32607 files`；负向 fixture 拒绝暂存多文件/归档多条目；`tools\legacy...` 不变 |
+| 数据集副本源树外计划/校验/取消/链接穿越拒绝 | 已实现且测试通过 | `tests\dataset014.ps1` 14 PASS |
+| 任务历史筛选清理确认与持久化 | 已实现且测试通过 | `tests\history014.ps1` 30 PASS |
+| 音色库共享模型资产保护、分类/搜索动作 | 已实现且测试通过 | `tests\library_safety014.ps1` 23 PASS；`library014.ps1` PASS；收藏/封面/物理删除点击流仍未逐项自动化 |
+| 训练索引绑定同一 voice graph、共享导出安全替换 | 已实现且测试通过（针对性） | `alias014` 8 PASS（真实 rc2_multi 训练图 speaker 0/1）；`test_export014` 2 项 OK；完整真实训练未在 rc.2 重跑 |
+| 分析 scope 全样本/有界后台/时间顺序 FFT-F0 | 已实现且测试通过 | `scope014.ps1` FAILURES=0、mean 1.096 ms/p95 1.497 ms、900 包无 gaps、回绕无旧样本、队列有界；`analysis014.ps1` PASS |
+| 裁切控件/撤销历史/急停窗口 | 已实现且测试通过 | `desktop014.ps1` 63 PASS、FAILURES=0；`ui014.ps1` PASS（标题 0.1.4-rc.2） |
+| MMCSS AudioTask（实时 worker/回放/推理子进程） | 已实现且测试通过 | IPC 回放三次日志均 `SCHEDULER replay_mmcss=1 priority=13`；不支持 MMCSS 时保持原优先级（代码路径，未在缺 avrt 环境实测） |
+| Python F0 notify-event + 管道写入字节检查 | 已实现且测试通过（GPU/DirectML） | CREPE 140 ms / 20 s：runs=142、over/under/fault=0、child exit_code=0；CPU 后端/多模型/长时未测 |
+| Python F0 与 encoder 并行 | 已实现且测试通过 | CREPE 140 ms 20 s 单帧均值约 89–93 ms，over_budget=0；Harvest 仍因 pyworld 吞吐不达标 |
+| Python F0 健康子进程 800 ms 关闭宽限 | 已实现且测试通过 | FCPE/CREPE 回放 `CLOSE ... exit_code=0 result=COMPLETE`；故障/在途仍 250 ms（代码路径） |
+| 暂存不改写硬链接配置 | 已实现且测试通过 | `fsutil hardlink list` 仅暂存路径（nlink=1）；源 venv `pyvenv.cfg` 哈希保持 |
+| 发布目录不可覆盖 / 复用 packs / 跨卷 ZIP / 全量 SHA | 已实现且测试通过（暂存 + 最终构建记录） | 暂存构建 exit 0；`TF_REUSE_PACKS014`、`TF_WINDOWS_ARCHIVE_DIR014` 实跑；最终字节/SHA/ZIP 复验见 `release\0.1.4-rc.2\RELEASE-MANIFEST.md` |
+| FFmpeg GPLv3 文本与审计 | 已实现且核对 | `docs\RC2-LICENSE-AUDIT.md`、`docs\native-notices\GPL-3.0.txt`；`LICENSE.txt` 拼接；随包文档 |
+| IPC 队列回放 FCPE/CREPE | 已实现且测试通过 | FCPE 20 s/90 ms exit 0；CREPE 20 s/140 ms exit 0 |
+| IPC 队列回放 Harvest | 测试失败（性能边界） | Harvest 20 s/140 ms exit 8（15 超预算/2 欠载）；5 s/90 ms exit 18（fault8）。详见 TEST-REPORT 5.3 / KNOWN-ISSUES 5.1 |
+| 真实训练、完整 Setup 静默安装、长稳、真实麦克风、Voicemeeter/CABLE | 未在 rc.2 重跑 | 边界见 KNOWN-ISSUES 第 5 节；不把 rc.1 记录当作 rc.2 新验证 |
