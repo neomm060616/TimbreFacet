@@ -1,5 +1,26 @@
 # 音棱 TimbreFacet v0.1.4-rc.2
 
+> **专业 Windows 本地 AI 音频工作站**：实时变声、专业调音台、音色库、音频分析与可视化、音频变声、人声分离、离线 TTS、模型训练与模型工具。全程本机离线运行，不依赖在线服务或浏览器页面。
+
+## 0.1.4-rc.2 宣传发布简介
+
+TimbreFacet 0.1.4 是一次面向“专业音频工作站”的整体升级。它保留 0.1.3 已打通的 RVC 实时变声、训练/导出与完整离线环境，同时重做了全局 WPF 界面、实时工作台、音色资产管理、音频分析、训练监控和音频创作工具，并提供完整免安装 ZIP 与 Setup + 本地资源包的离线交付方案。
+
+**核心亮点**
+
+- **专业工作站外壳**：可折叠导航、全局状态栏、右侧参数检查面板、底部任务/状态区；蓝白、深色、渐变紫主题；响应式布局与 0.1.3 配置只读备份迁移。
+- **实时变声三模式**：简洁/标准/专家；音色大卡片、说话人选择、收藏与预设、真实电平与处理耗时、全局急停；底层音频算法默认值保持不变。
+- **专业调音台与音效**：原有五通道/总线/路由/场景/Remote 能力保留；音量、三段 EQ、降噪、动态、效果器、检索与六种 F0（PM/YIN/RMVPE/FCPE/Harvest/CREPE）。
+- **音色资产管理**：搜索、收藏、最近使用、分类、标签、本机封面、模型诊断、重复提示、多说话人 Speaker 绑定、模型导入/移除/物理删除保护。
+- **真实音频分析与可视化**：基于原生 scope 输入/输出数据的双轨波形、FFT 频谱、声谱图、Peak/RMS/削波、F0 估计与性能统计；支持简洁/专业视图与关闭/暂停。
+- **训练工作台**：项目列表、八步流程概览、只读数据集扫描、真实 Epoch/Loss/CPU/内存监控、日志工具；保留完整训练参数与 worker 路径。
+- **音频创作工具**：统一任务管理、原生 WPF 播放器、独立离线参数与批量推理队列、五模型人声分离工作区、System.Speech 离线 TTS（含分段合成与可选 SAPI→RVC 工作流）。
+- **离线交付**：完整 Windows ZIP 内含 PythonRuntime、ffmpeg、pymss 权重、`_base` 与完整上游 RVC 源码；Setup 自动校验并部署本地资源包，无需手动复制 assets、配置 Python 或联网。
+
+**下载与校验**：发布产物位于 `release\0.1.4-rc.2\`；完整 Windows ZIP 因本机 E 盘空间限制存于 `C:\TimbreFacet-0.1.4-rc.2-archive\TimbreFacet-0.1.4-Windows-x64.zip`，发布目录中的同名文件是指向它的符号链接。分发时请复制链接目标实际文件或使用 GitHub Release 分卷合并后的完整 ZIP。SHA256 与文件清单见 `release\0.1.4-rc.2\SHA256-0.1.4.txt`、`RELEASE-MANIFEST.md`。
+
+**发布说明**：`rc.2` 是候选发布版，不是最终质量认证。已通过项目见 `docs\TEST-REPORT-0.1.4.md`；尚未实测、设备限制与已知问题（包括实时 Harvest/CREPE 高负载吞吐未达标、GPU 使用率/显存无遥测、物理多显示器/DPI、长稳与部分安装交互未重验）见 `docs\KNOWN-ISSUES-0.1.4.md`。请以 `docs\RELEASE-NOTES-0.1.4-rc.2.md` 作为发布页文案底稿。
+
 当前为 **0.1.4-rc.2 回归修复、并发/音频调度与离线发布准备版**（分支 `feature/ui-0.1.4`）。rc.2 在 rc.1 基础上纳入 e5277ce..8a978b4 九个修复提交和本批 WIP（MMCSS、Python F0 notify-event/并行编码器、桥接宽限、暂存硬链接保护、安装清单完整校验、可复用/重定向打包）。发布状态、功能矩阵、测试命令与未验证边界见 `docs\FEATURE-MATRIX-0.1.4.md`、`docs\TEST-REPORT-0.1.4.md`、`docs\KNOWN-ISSUES-0.1.4.md`、`docs\PERFORMANCE-0.1.4.md`、`docs\MIGRATION-0.1.4.md`、`docs\UI-DESIGN-0.1.4.md`、`docs\RC2-PROGRESS.md`、`docs\RC2-LICENSE-AUDIT.md`；阶段报告见 `docs\ALPHA1-PROGRESS.md` 至 `docs\ALPHA6-PROGRESS.md`。以下 0.1.3 离线版功能说明与运行/模型/训练文档仍然适用。
 
 ## 0.1.4-rc.2 发布要点
