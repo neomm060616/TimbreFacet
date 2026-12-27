@@ -136,7 +136,7 @@ partial class MainWindow {
   var account=box(stack(title("账号"),gap(18),row("* 140",label("account.user",user),btn(accountAction,logout))));
   var left=stack(preferences084(),gap(16),performancePanel(),gap(16),appearance,gap(16),files,gap(16),account);
   diag=T("",16);diag.LineHeight=36;
-  return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             "+BuildInfo.Version),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("模型推理",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
+  return row("1.54* 18 *",left,null,box(stack(title("诊断"),gap(32),T("音频设备     "+inputs.Count+" 输入  /  "+outputs.Count+" 输出"),line(),T("版本             "+BuildInfo.DisplayVersion),line(),T("配置             "+kind+" · 48 kHz · 立体声混音"),line(),diag,gap(16),btn("模型库",()=>go(6)),gap(),btn("模型推理",()=>go(7)),gap(),btn("↓   导出诊断",export,"accent"),gap(16),T("日志不包含音频内容或登录凭据",14,"sub"))));
  }
  void go(int n){navigateSection084(n,-1);}
  void navigateSection084(int target,int section){navigate014(target,section);}

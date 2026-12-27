@@ -58,7 +58,7 @@ partial class MainWindow {
    using(var r=new StreamReader(asm.GetManifestResourceStream("account")))account=r.ReadToEnd().Trim();
   }
   Directory.CreateDirectory(home);cfg=Path.Combine(home,"preferences.json");session=Path.Combine(home,"session.bin");log=Path.Combine(home,"events.log");
-  PreviewKeyDown+=workspaceKeys;
+  installOwnedKeys014();PreviewKeyDown+=workspaceKeys;
   if(guest||(accountAvailable&&remembered()))openProfile();
   render();
   SizeChanged+=delegate{resizeWorkspace014();};

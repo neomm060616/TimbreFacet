@@ -280,7 +280,7 @@ partial class MainWindow {
    try{textBox.Text=ReadTextAuto014(d.FileName);ttsStatusMessage014="已导入文本："+Path.GetFileName(d.FileName);if(ttsRefresh014!=null)ttsRefresh014();}catch(Exception ex){ttsStatusMessage014="TXT 导入失败："+ex.Message;if(ttsRefresh014!=null)ttsRefresh014();}
   });
   var clear=btn("清空",delegate{textBox.Text="";textBox.Focus();});
-  var middleCard=box(stack(title("合成文本"),gap(5),textBox,gap(4),row("* 8 96 8 78 8 *",count,null,importTxt,null,clear),gap(4),wrapNote("TXT 导入自动识别 UTF-8/UTF-16 BOM，非法 UTF-8 时按系统 ANSI 编码（中文 Windows 为 GBK）读取；文本只保存在本机偏好配置中，不会上传。")),"card",12);
+  var middleCard=box(stack(title("合成文本"),gap(5),textBox,gap(4),row("* 8 96 8 78",count,null,importTxt,null,clear),gap(4),wrapNote("TXT 导入自动识别 UTF-8/UTF-16 BOM，非法 UTF-8 时按系统 ANSI 编码（中文 Windows 为 GBK）读取；文本只保存在本机偏好配置中，不会上传。")),"card",12);
 
   // Right: SAPI settings + output + segmentation mode.
   Func<string,int,double,double,string,Action<int>,F> ttsControl=delegate(string caption,int value,double min,double max,string unit,Action<int> write){

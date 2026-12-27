@@ -22,6 +22,8 @@ static class Icon084 {
  };
  public static string Line014(string id){
   switch(id){
+   case "param.lock":return "M4,10 L20,10 L20,22 L4,22 Z M7,10 L7,7 A5,5 0 0 1 17,7 L17,10 M12,15 L12,18";
+   case "param.unlock":return "M4,10 L20,10 L20,22 L4,22 Z M7,10 L7,7 A5,5 0 0 1 17,7 M12,15 L12,18";
    case "nav.menu":return "M2,4 L22,4 M2,12 L22,12 M2,20 L22,20";
    case "nav.workspace":case "nav.voice":return "M2,10 L2,14 M7,5 L7,19 M12,2 L12,22 M17,6 L17,18 M22,10 L22,14";
    case "nav.mixer":return "M4,2 L4,22 M12,2 L12,22 M20,2 L20,22 M1,7 L7,7 M9,16 L15,16 M17,10 L23,10";

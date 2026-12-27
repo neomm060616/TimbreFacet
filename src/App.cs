@@ -325,6 +325,20 @@ partial class MainWindow:Window {
   updateWorkspace014();
   if((page==1||page==2)&&diag!=null)diag.Text="设备占用     "+(externalRvcActive?"RVC 原窗":running?kind:"无内置会话")+"\n"+(running&&routed?"虚拟输出     "+outputMode()+"\n":"")+"欠载次数     "+(metrics[10]+metrics[16])+"\n录音丢块     "+metrics[5]+"\n队列深度     "+metrics[11]+" / "+metrics[17]+"\n时钟修正     "+metrics[13]+" / "+metrics[19]+" ppm\n内部 P50 / P95   "+metrics[22].ToString("F2")+" / "+metrics[23].ToString("F2")+" ms\n本机虚拟麦克风 P95    未测量";
  }
+ static bool ownedKeysInstalled014;
+ static void installOwnedKeys014(){
+  if(ownedKeysInstalled014)return;
+  // Owned WPF windows have their own routed input tree. Forward only the
+  // emergency shortcut, without registering or intercepting a system hotkey.
+  EventManager.RegisterClassHandler(typeof(Window),Keyboard.PreviewKeyDownEvent,new KeyEventHandler(delegate(object sender,KeyEventArgs e){
+   if(e.Key!=Key.F12||Keyboard.Modifiers!=ModifierKeys.Control)return;
+   for(var owner=((Window)sender).Owner;owner!=null;owner=owner.Owner){
+    var main=owner as MainWindow;
+    if(main!=null){main.workspaceKeys(sender,e);return;}
+   }
+  }),true);
+  ownedKeysInstalled014=true;
+ }
  void workspaceKeys(object sender,KeyEventArgs e){
   if(logged&&e.Key==Key.F12&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;if(!e.IsRepeat&&!emergency)emergencyAction(false);return;}
  }

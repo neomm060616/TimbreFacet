@@ -19,7 +19,7 @@ class ResponsiveGrid014:Grid {
   int stars=ColumnDefinitions.Count(x=>x.Width.IsStar);
   double threshold=fixedWidth+stars*96;
   // Large paired cards become a single column before their fields compress.
-  if(stars==2&&fixedWidth<=32&&Children.Count<=3)threshold=840;
+  if(stars==2&&fixedWidth<=32&&Children.Count<=3&&Children.OfType<Button>().Count()!=2)threshold=840;
   bool next=!double.IsInfinity(constraint.Width)&&constraint.Width<threshold&&Children.Count>1;
   if(next!=stacked){
    stacked=next;RowDefinitions.Clear();
@@ -128,7 +128,9 @@ partial class MainWindow {
    }
   }
   var auto=btn(compact?(object)icon("nav.auto"):"自动适应宽度",()=>{conf.navigation014=0;save();resizeWorkspace014();},"plain");if(compact)auto.Padding=new Thickness(4);auto.ToolTip="按窗口宽度自动展开或收起";System.Windows.Automation.AutomationProperties.SetName(auto,"自动适应宽度");navigation014.Children.Add(pad(auto,0,16));
-  navigation014.Children.Add(pad(T(compact?"α1":BuildInfo.DisplayVersion+" · 本地离线",11,"sub"),8,12));
+  string compactVersion=BuildInfo.DisplayVersion.Substring(BuildInfo.DisplayVersion.LastIndexOf('-')+1);
+  var versionLabel=T(compact?compactVersion:BuildInfo.DisplayVersion+" · 本地离线",11,"sub");versionLabel.ToolTip=BuildInfo.DisplayVersion;
+  navigation014.Children.Add(pad(versionLabel,compact?0:8,12));
  }
  void resizeWorkspace014(){
   if(workspace014==null)return;

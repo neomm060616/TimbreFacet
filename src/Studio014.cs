@@ -24,11 +24,21 @@ partial class MainWindow : Window {
  readonly Stack<string> undo014=new Stack<string>();
  readonly Stack<string> redo014=new Stack<string>();
  bool studioKeys014;
+ Mix historyMix014;
+ string historyContext014;
+ void checkHistoryContext014(){
+  var current=mix;
+  string scope=(aiMode?"RVC":"DSP")+"|"+current.dir+"|"+current.speakerId+"|"+current.index;
+  if(ReferenceEquals(historyMix014,current)&&historyContext014==scope)return;
+  historyMix014=current;historyContext014=scope;
+  undo014.Clear();redo014.Clear();
+ }
  readonly List<Action> studioUpdates014=new List<Action>();
 
  void installStudio014(){
   if(studioKeys014)return;studioKeys014=true;
   PreviewKeyDown+=delegate(object s,KeyEventArgs e){
+   if(e.Handled||page!=0||Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase||Keyboard.FocusedElement is PasswordBox)return;
    if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.Z){Undo014();e.Handled=true;return;}
    if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.Y){Redo014();e.Handled=true;return;}
   };
@@ -40,6 +50,7 @@ partial class MainWindow : Window {
   dst.id=src.id==null?null:(float[])src.id.Clone();dst.k=src.k==null?new Mix().k:(float[])src.k.Clone();
  }
  void PushUndo014(){
+  checkHistoryContext014();
   string now=json.Serialize(mix);
   if(undo014.Count==0||undo014.Peek()!=now)undo014.Push(now);
   while(undo014.Count>60){var a=undo014.ToArray();undo014.Clear();for(int i=a.Length-2;i>=0;i--)undo014.Push(a[i]);}
@@ -49,17 +60,20 @@ partial class MainWindow : Window {
   try{var m=json.Deserialize<Mix>(state);CopyMix014(mix,m);syncMix();save();render();}catch(Exception e){error="撤销/重做失败: "+e.Message;render();}
  }
  void Undo014(){
+  checkHistoryContext014();
   if(undo014.Count==0){error="没有可撤销的参数变更";return;}
   string now=json.Serialize(mix);redo014.Push(now);Restore014(undo014.Pop());error="";
  }
  void Redo014(){
+  checkHistoryContext014();
   if(redo014.Count==0){error="没有可重做的参数变更";return;}
   string now=json.Serialize(mix);undo014.Push(now);Restore014(redo014.Pop());error="";
  }
  bool IsLocked014(int i){return conf.lockedParams014.Contains(i);}
  F lock014(int i){
   bool on=IsLocked014(i);
-  var b=btn(on?"锁":"",delegate{if(on)conf.lockedParams014.Remove(i);else conf.lockedParams014.Add(i);save();render();},on?"selected":"plain");
+  var glyph=icon(on?"param.lock":"param.unlock",on?"primary":"sub");glyph.Width=glyph.Height=15;
+  var b=btn(glyph,delegate{if(on)conf.lockedParams014.Remove(i);else conf.lockedParams014.Add(i);save();render();},on?"selected":"plain");
   b.MinHeight=26;b.Height=26;b.Padding=new Thickness(2);b.Width=28;b.ToolTip=on?"已锁定：参数修改不会写入引擎，点击解锁":"点击锁定参数";
   System.Windows.Automation.AutomationProperties.SetName(b,"锁定 "+i);return b;
  }
@@ -68,6 +82,7 @@ partial class MainWindow : Window {
    if(IsLocked014(i))return;
    PushUndo014();mix.k[i]=x;if(aiMode)syncMix();else apply();
   },small,whole);
+  ctl.IsEnabled=!IsLocked014(i);
   return row("* 6 28",ctl,null,lock014(i));
  }
  F value014(string caption,float current,double lo,double hi,string unit,Action<float> write,bool whole=false){
@@ -76,7 +91,8 @@ partial class MainWindow : Window {
 
  // ---- three realtime display modes -------------------------------------
  F studioCard014(string caption,string value,string sub){
-  return box(stack(T(caption,12,"sub"),gap(4),T(value,15,"ink",true),gap(2),T(sub,12,"sub")),"card",12);
+  var card=box(stack(T(caption,12,"sub"),gap(4),T(value,15,"ink",true),gap(2),T(sub,12,"sub")),"card",12);
+  card.ToolTip=caption+" · "+value+" · "+sub;return card;
  }
  F studioControlBar014(){
   var run=btn(running?"停止变声":"开始变声",delegate{if(!running&&!needScan)selectEngine(true);toggle();},"main");run.Height=46;run.MinWidth=132;
@@ -85,10 +101,10 @@ partial class MainWindow : Window {
   var recBtn=btn(rec?"停止录音":"开始录音",recordToggle,rec?"selected":"");recBtn.IsEnabled=running;
   var send=btn(sendMuted?"开启外发":"关闭外发",sendSwitch,sendMuted?"selected":"");send.IsEnabled=running&&hasSend()&&!externalRvcActive;
   var estop=btn(emergency?"解除急停":"外发急停",delegate{emergencyAction(emergency);},"danger");
-  return box(row("* 8 * 8 * 8 * 8 * 8 * 8 * 8 *",run,null,mute,null,listen,null,recBtn,null,send,null,estop),"card",10);
+  return box(row("132 8 * 8 * 8 * 8 * 8 *",run,null,mute,null,listen,null,recBtn,null,send,null,estop),"card",10);
  }
  F studioStandard014(){
-  installStudio014();studioUpdates014.Clear();undo014.Clear();redo014.Clear();
+  installStudio014();studioUpdates014.Clear();checkHistoryContext014();
   string devIn=mic==null?"未选择":mic.name;
   string devOut=dest==null?"未选择":dest.name;
   string compute=running?(aiMode?(gpuActive()!=0?"DirectML GPU":"CPU"):"CPU / DSP"):"不可用（引擎未启动）";
@@ -110,7 +126,7 @@ partial class MainWindow : Window {
   compare.PreviewMouseLeftButtonUp+=delegate{raw=false;apply();};
   compare.LostMouseCapture+=delegate{raw=false;apply();};
   F left=box(stack(title("当前音色"),gap(10),cover,gap(10),T(modelName,22,"ink",true),gap(4),T(aiMode?"RVC · "+kind:"DSP 直通",13,"sub"),gap(8),speakerPicker(false),gap(8),
-    row("* 6 48 6 48",btn("上一个",delegate{step(-1);}),null,btn("下一个",delegate{step(1);})),
+    row("* 8 *",btn("上一个",delegate{step(-1);}),null,btn("下一个",delegate{step(1);})),
     row("* 6 *",fav,null,btn("打开音色库",()=>go(6),"accent")),gap(6),compare,gap(4),T("当前模型目录  "+modelDir,12,"sub")),"card",14);
   // Quick parameters and presets (all writes go through real Mix/Config).
   string currentVoice=aiMode?conf.aiName:conf.selected;
@@ -124,7 +140,7 @@ partial class MainWindow : Window {
    value014("共振峰",mix.k[14],-8,8,"半音",delegate(float x){mix.k[14]=x;syncMix();}),
    noiseFor(mix,16,"输入降噪"),
    gap(6),T("常用效果预设（按模型记录）",13,"sub"),gap(4),
-   row("* 8 72",presetCombo,null,btn("恢复默认",delegate{if(aiMode)voice("默认音色");else choose("自然男声");},"accent")),
+   row("* 8 100",presetCombo,null,btn("恢复默认",delegate{if(aiMode)voice("默认音色");else choose("自然男声");},"accent")),
    gap(6),new WrapPanel{Children={btn("另存预设",savePresetDialog014),btn("重命名",renamePreset014),btn("复制",duplicatePreset014),btn("删除",deletePreset014),btn("导入",importPreset014),btn("导出",exportPreset014),btn("A/B 存",saveAB014),btn("A/B 切换",swapAB014),btn("撤销",Undo014),btn("重做",Redo014)}},
    gap(4),T(conf.abMix014==null?"A/B 未保存":"A/B 已保存 · 模型 "+conf.abName014,12,"sub"));
   F right=box(quick,"card",14);
@@ -138,12 +154,12 @@ partial class MainWindow : Window {
   return body;
  }
  F studioSimple014(){
-  installStudio014();undo014.Clear();redo014.Clear();
+  installStudio014();checkHistoryContext014();
   string devIn=mic==null?"未选择":mic.name;string devOut=dest==null?"未选择":dest.name;
   var modelList=sharedModelNames().ToList();if(modelList.Count==0)modelList.Add(conf.aiName);
   var model=combo(modelList,modelList.Contains(conf.aiName)?conf.aiName:modelList[0],delegate(string s){selectSharedModel(s);});
-  return stack(box(row("* 8 *",studioCard014("输入",devIn,"麦克风"),null,studioCard014("输出",devOut,"监听 / 虚拟输出"),null,studioCard014("引擎",kind,running?"运行中":"待启动")),"card",10),gap(12),
-   box(stack(title("简洁模式"),gap(10),row("* 10 150",T("当前音色",14,"sub"),model,btn("音色库",()=>go(6),"accent")),gap(10),
+  return stack(box(row("* 8 * 8 *",studioCard014("输入",devIn,"麦克风"),null,studioCard014("输出",devOut,"监听 / 虚拟输出"),null,studioCard014("引擎",kind,running?"运行中":"待启动")),"card",10),gap(12),
+   box(stack(title("简洁模式"),gap(10),row("88 8 * 8 100",T("当前音色",14,"sub"),null,model,null,btn("音色库",()=>go(6),"accent")),gap(10),
     value014("音高偏移",mix.pitch,-24,24,"半音",delegate(float x){mix.pitch=x;syncMix();},true),gap(8),
     T("展开高级设置可调共振峰、检索、保护和算法。",13,"sub")),"card",14),gap(12),studioControlBar014());
  }

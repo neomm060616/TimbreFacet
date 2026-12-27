@@ -105,7 +105,7 @@ partial class MainWindow {
   var right=box(stack(title("检索与音高"),line(),
    param(27,"检索半径",0,1000,"",true),
    gap(6),
-   row("104 8 * 8 * 8 * 8 *",T("音高算法"),pm,null,yin,null,rm,null,fc),
+   row("104 8 * 8 * 8 * 8 *",T("音高算法"),null,pm,null,yin,null,rm,null,fc),
    row("* 8 *",btn("Harvest",()=>{k[21]=4;touch();render();},k[21]==4?"selected":""),null,btn("CREPE",()=>{k[21]=5;touch();render();},k[21]==5?"selected":"")),
    gap(4),algoNote,line(),
    row("104 *",T("输出采样率"),resamplePick),line(),
@@ -182,7 +182,7 @@ partial class MainWindow {
    wrapNote("输出命名规则：{name} 原文件名 · {index} 序号 · {model} 模型目录名 · {date} 时间。输出统一为 WAV（PCM16，遵循上方输出采样率）；每项 ≤60 秒。"),
    row("* 8 112 8 112",outBox,null,chooseOut,null,btn("输出目录",(Action)delegate{try{if(!string.IsNullOrWhiteSpace(conf.inferBatchOut014)&&Directory.Exists(conf.inferBatchOut014))Process.Start("explorer.exe","\""+conf.inferBatchOut014+"\"");}catch{}})),
    gap(4),row("* 8 128 8 112",ruleBox,null,formatPick,null,btn("恢复默认命名",delegate{ruleBox.Text="{name}_rvc";})),
-   gap(6),row("* 8 * 8 * 8 * 8 * 8 *",addFiles,null,addFolder,null,clearQueue,null,startBatch,null,cancelAll),
+   gap(6),row("* 8 * 8 * 8 * 8 *",addFiles,null,addFolder,null,clearQueue,null,startBatch,null,cancelAll),
    gap(3),row("* 8 *",retryFailed,null,wrapNote("批量与单项共用同一互斥条件：实时变声运行时请先停止实时；同一时间仅允许一个高负载任务。")),
    gap(4),batchSummary,gap(3),batchRows),"card",14);
   rebuildBatch();

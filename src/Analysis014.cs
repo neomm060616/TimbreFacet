@@ -364,12 +364,14 @@ partial class MainWindow {
   var scale=combo(new[]{"对数频率","线性频率"},conf.analysisScale014,s=>{conf.analysisScale014=s;save();render();});
   var color=combo(new[]{"蓝白","热力","灰度"},conf.analysisColor014,s=>{conf.analysisColor014=s;save();render();});
   var fps=combo(new[]{"15","30","60"},conf.analysisFps014.ToString(),s=>{conf.analysisFps014=int.Parse(s);save();render();});
-  var smooth=new Slider{Minimum=0,Maximum=.95,Value=conf.analysisSmooth014,SmallChange=.05,Width=100,ToolTip="频谱平滑系数"};smooth.ValueChanged+=delegate{conf.analysisSmooth014=smooth.Value;};
-  var tzoom=new Slider{Minimum=.5,Maximum=4,Value=conf.analysisTimeZoom014,SmallChange=.1,Width=100,ToolTip="波形时间缩放"};tzoom.ValueChanged+=delegate{conf.analysisTimeZoom014=tzoom.Value;};
-  var azoom=new Slider{Minimum=.5,Maximum=4,Value=conf.analysisAmpZoom014,SmallChange=.1,Width=100,ToolTip="波形振幅缩放"};azoom.ValueChanged+=delegate{conf.analysisAmpZoom014=azoom.Value;};
+  var smooth=new Slider{Minimum=0,Maximum=.95,Value=conf.analysisSmooth014,SmallChange=.05,HorizontalAlignment=HorizontalAlignment.Stretch,ToolTip="频谱平滑系数"};smooth.ValueChanged+=delegate{conf.analysisSmooth014=smooth.Value;};
+  var tzoom=new Slider{Minimum=.5,Maximum=4,Value=conf.analysisTimeZoom014,SmallChange=.1,HorizontalAlignment=HorizontalAlignment.Stretch,ToolTip="波形时间缩放"};tzoom.ValueChanged+=delegate{conf.analysisTimeZoom014=tzoom.Value;};
+  var azoom=new Slider{Minimum=.5,Maximum=4,Value=conf.analysisAmpZoom014,SmallChange=.1,HorizontalAlignment=HorizontalAlignment.Stretch,ToolTip="波形振幅缩放"};azoom.ValueChanged+=delegate{conf.analysisAmpZoom014=azoom.Value;};
   return box(stack(row("* 8 * 8 * 8 *",btn(conf.analysisMode014==0?"打开专业分析工作台":"回到简洁视图",delegate{conf.analysisMode014=conf.analysisMode014==0?1:0;save();render();},"accent"),null,btn(conf.analysisEnabled014?"关闭可视化":"开启可视化",delegate{conf.analysisEnabled014=!conf.analysisEnabled014;save();render();}),null,btn(conf.analysisPaused014?"继续观察":"暂停观察",delegate{conf.analysisPaused014=!conf.analysisPaused014;save();render();}),null,btn("停止试听",LibraryStopPreview014)),
-   gap(6),row("* 8 * 8 * 8 * 8 * 8 *",T("FFT",12,"sub"),fft,T("窗",12,"sub"),win,T("频率",12,"sub"),scale,T("颜色",12,"sub"),color,T("FPS",12,"sub"),fps),
-   gap(6),row("* 8 * 8 * 8 *",T("平滑",12,"sub"),smooth,T("时间缩放",12,"sub"),tzoom,T("振幅缩放",12,"sub"),azoom),
+   gap(8),row("* 8 * 8 * 8 * 8 *",
+    stack(T("FFT",12,"sub"),fft),null,stack(T("窗",12,"sub"),win),null,stack(T("频率",12,"sub"),scale),null,
+    stack(T("颜色",12,"sub"),color),null,stack(T("FPS",12,"sub"),fps)),
+   gap(8),row("* 8 * 8 *",stack(T("平滑",12,"sub"),smooth),null,stack(T("时间缩放",12,"sub"),tzoom),null,stack(T("振幅缩放",12,"sub"),azoom)),
    gap(8),box(analysisView014,"field",0,8,false),
    wrapNote("真实数据来自引擎 scope 环形缓冲区（容量 32 块，满时跳过新到的分析帧）。输入和输出未做延迟补偿。F0 显示来自自相关估计，无声帧不连线。估计类指标不等同主观音质或音色相似度。")));
  }

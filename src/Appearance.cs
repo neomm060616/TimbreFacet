@@ -221,7 +221,7 @@ partial class MainWindow {
  }
  void editSkin(){showSkin(copySkin());}
  void showSkin(Skin084 themeData){
-  var w=new Window{Owner=this,Title="主题预览 · 保存后生效",Width=600,Height=620,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Background,Resources=Resources};
+  var w=new Window{Owner=this,Title="主题预览 · 保存后生效",Width=Math.Min(600,Math.Max(356,ActualWidth-16)),Height=Math.Min(620,Math.Max(272,ActualHeight-16)),WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Background,Resources=Resources};
   var panel=stack();var status=T("",14,"bad");
   if(paletteId==0&&conf.customSkin==null)panel.Children.Add(wrapNote("蓝白主题的编辑副本会提高次级文字与状态色对比度，以满足自定义主题校验。"));
   var example=box(stack(T("音棱 TimbreFacet",22,"ink",true),T("预览文字",15,"primary")));
@@ -268,7 +268,7 @@ partial class MainWindow {
    example.Background=bg;example.CornerRadius=new CornerRadius(themeData.radius);
    w.Background=skinBrush(themeData);
    var a=T(themeData.name,22,"ink",true);a.Foreground=brush(themeData.tokens["ink"]);a.FontFamily=new FontFamily(themeData.font["ui"]);
- var b=T("音棱 TimbreFacet "+BuildInfo.Version,14);b.Foreground=brush(themeData.tokens["primary"]);example.Child=stack(a,b);status.Text="预览已更新";
+ var b=T("音棱 TimbreFacet "+BuildInfo.DisplayVersion,14);b.Foreground=brush(themeData.tokens["primary"]);example.Child=stack(a,b);status.Text="预览已更新";
   };
   var dock=new DockPanel();var actions=stack(status,gap(),row("* 8 * 8 *",btn("预览",delegate{try{preview();}catch(Exception e){status.Text=e.Message;}}),null,
    btn("取消",w.Close),null,btn("保存并应用",delegate{

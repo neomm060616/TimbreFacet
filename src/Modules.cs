@@ -85,7 +85,7 @@ partial class MainWindow {
     param(14,"共振峰后处理",-8,8,"半音"),
     string.IsNullOrEmpty(m.index)?pad(T("检索比例   ·   选取索引后可调",14,"sub"),0,6,0,6):param(22,"检索比例",0,100,"%"),
     radius,protect,param(15,"响度跟随",0,100,"%"),param(2,"音量增益",-18,12,"dB"),gap(8),
-    row("114 8 * 8 * 8 * 8 *",T("音高算法"),btn("PM",()=>{k[21]=0;touch();render();},k[21]==0?"selected":""),null,btn("YIN",()=>{k[21]=1;touch();render();},k[21]==1?"selected":""),null,rm,null,fc),row("* 8 *",btn("Harvest",()=>{k[21]=4;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==4?"selected":""),null,btn("CREPE",()=>{k[21]=5;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==5?"selected":"")),algoNote));
+    row("114 8 * 8 * 8 * 8 *",T("音高算法"),null,btn("PM",()=>{k[21]=0;touch();render();},k[21]==0?"selected":""),null,btn("YIN",()=>{k[21]=1;touch();render();},k[21]==1?"selected":""),null,rm,null,fc),row("* 8 *",btn("Harvest",()=>{k[21]=4;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==4?"selected":""),null,btn("CREPE",()=>{k[21]=5;if(running&&isRvc){stop();toggle();}else touch();render();},k[21]==5?"selected":"")),algoNote));
   var modes=new[]{"自动选择","CPU","DirectML · GPU"};var sizes=new[]{"自动","70 ms","90 ms","110 ms","140 ms"};
   var chunk=combo(sizes,m.chunk==0?sizes[0]:m.chunk+" ms",x=>{m.chunk=x==sizes[0]?0:int.Parse(x.Split(' ')[0]);save();});chunk.IsEnabled=k[18]!=1;
   var reload=stack(row("114 * 8 82 *",T("推理后端"),combo(modes,modes[(int)k[18]],x=>{k[18]=Array.IndexOf(modes,x);save();render();}),null,T("GPU 分块"),chunk),
